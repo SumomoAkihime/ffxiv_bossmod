@@ -846,7 +846,7 @@
       "offlineTestsRun": true,
       "validationLevel": "Release构建与完整离线回归，实机待验证",
       "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1401\\源码清单.json",
-      "sourceManifestSHA256": "21f298e38ce7bfe3f2401ecdb3a5e5482f319f5253185c534edbe67611ecb313",
+      "sourceManifestSHA256": "3e9c7709410d7300c81a4ab0612895c6657eed8623834571eb638cc7c74b78d0",
       "releaseDLLSHA256": "12259c8610c083715310d4c7ac6d15ab15151108b98fdb8d78ea7e572fcbf027",
       "runtimeDependencies": {
         "BossMod.dll": "12259c8610c083715310d4c7ac6d15ab15151108b98fdb8d78ea7e572fcbf027",
@@ -1013,7 +1013,16 @@
           "BossMod/Modules/Stormblood/Alliance/A35UltimaP2/A35UltimaP2.cs",
           "BossMod/Modules/Stormblood/Alliance/A35UltimaP2/A35UltimaP2States.cs"
         ],
-        "originalFilesPreserved": true
+        "originalFilesPreserved": true,
+        "sourceCommitMatchesManifest": true,
+        "checkoutTextNormalization": [
+          "BossMod/Framework/Fonts/BuildArenaFont.bat",
+          "BossMod/Framework/Fonts/arena-icons.charset",
+          "BossMod/Framework/Fonts/arena-text.charset",
+          "BossMod/Framework/Shaders/CompileShaders.bat",
+          "BossMod/Framework/Shaders/zone_wave.hlsli",
+          "BossMod/ThirdParty/.editorconfig"
+        ]
       }
     }
   ],
@@ -1032,7 +1041,7 @@
     "offlineTestsRun": true,
     "validationLevel": "Release构建与完整离线回归，实机待验证",
     "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1401\\源码清单.json",
-    "sourceManifestSHA256": "21f298e38ce7bfe3f2401ecdb3a5e5482f319f5253185c534edbe67611ecb313",
+    "sourceManifestSHA256": "3e9c7709410d7300c81a4ab0612895c6657eed8623834571eb638cc7c74b78d0",
     "releaseDLLSHA256": "12259c8610c083715310d4c7ac6d15ab15151108b98fdb8d78ea7e572fcbf027",
     "runtimeDependencies": {
       "BossMod.dll": "12259c8610c083715310d4c7ac6d15ab15151108b98fdb8d78ea7e572fcbf027",
@@ -1199,7 +1208,16 @@
         "BossMod/Modules/Stormblood/Alliance/A35UltimaP2/A35UltimaP2.cs",
         "BossMod/Modules/Stormblood/Alliance/A35UltimaP2/A35UltimaP2States.cs"
       ],
-      "originalFilesPreserved": true
+      "originalFilesPreserved": true,
+      "sourceCommitMatchesManifest": true,
+      "checkoutTextNormalization": [
+        "BossMod/Framework/Fonts/BuildArenaFont.bat",
+        "BossMod/Framework/Fonts/arena-icons.charset",
+        "BossMod/Framework/Fonts/arena-text.charset",
+        "BossMod/Framework/Shaders/CompileShaders.bat",
+        "BossMod/Framework/Shaders/zone_wave.hlsli",
+        "BossMod/ThirdParty/.editorconfig"
+      ]
     }
   },
   "lastRelease": {
