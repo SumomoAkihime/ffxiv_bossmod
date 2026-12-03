@@ -25,7 +25,25 @@ abstract class Circle6(BossModule module, uint aid) : Components.SimpleAOEs(modu
 class GarleanFire(BossModule module) : Circle6(module, (uint)AID.GarleanFire);
 class SelfDetonate(BossModule module) : Circle6(module, (uint)AID.SelfDetonate);
 
-class RearguardMine(BossModule module) : Components.Voidzone(module, 0.9f, m => m.Enemies((uint)OID.RearguardMine).Where(x => !x.IsDead), 10);
+class RearguardMine(BossModule module) : Components.Voidzone(module, 0.9f, GetVoidzones, 10)
+{
+    public static Actor[] GetVoidzones(BossModule module)
+    {
+        var enemies = module.Enemies((uint)OID.RearguardMine);
+        var count = enemies.Count;
+        if (count == 0)
+            return [];
+        var voidzones = new Actor[count];
+        var index = 0;
+        for (var i = 0; i < count; ++i)
+        {
+            var z = enemies[i];
+            if (!z.IsDead)
+                voidzones[index++] = z;
+        }
+        return voidzones[..index];
+    }
+}
 
 class D041MagitekRearguardStates : StateMachineBuilder
 {

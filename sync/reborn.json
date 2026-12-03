@@ -1,12 +1,12 @@
 ﻿{
   "schemaVersion": 1,
-  "updated": "2026-11-26",
+  "updated": "2026-12-03",
   "source": {
     "repository": "https://github.com/FFXIV-CombatReborn/BossmodReborn",
-    "commit": "1aa85181088a2f4f12c694f6ade96e14b6ce7d64",
-    "releaseTag": "7.5.8.10",
-    "releaseCommit": "05bdf3abd1963c84105784273a8c171bb7cf0b7c",
-    "status": "Reborn 7.5.8.10标签后目标及awgil v7.5.8.5的选择性整合已随7.5.8.1001发布，包含Reborn界面迁移；具体范围见本批审计与lastRelease。"
+    "commit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+    "releaseTag": "7.5.8.14",
+    "releaseCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+    "status": "Reborn 7.5.8.14 及 awgil v7.5.8.14 已选择性整合于未提交工作区，Release 与完整离线回归通过；范围见 upstream-20261203.json。"
   },
   "forkBaseline": "787148f34",
   "purpose": "以 Reborn 雷达与共享支撑为主体，融合 awgil 职业循环及移动、保留多预设与外部插件联动、自建雷达和已验证修复。",
@@ -1454,6 +1454,193 @@
         "author": "veyn&Sumomo"
       },
       "validationEvidence": "D:\\mod-source\\outputs\\ui-migration-20261125"
+    },
+    {
+      "date": "2026-12-03",
+      "baseCommit": "4ed0722e71132582da8e4d8f17392c196eaefebb",
+      "sourceState": "未提交工作区，HEAD 不含本批产品修改",
+      "version": "7.5.8.1001",
+      "sourceManifest": "D:\\mod-source\\outputs\\sync-20261203\\源码清单.json",
+      "sourceManifestSHA256": "35e1966761e2e976555313beb5820571e6a3bc623c87a8f19b415246ab0bb807",
+      "testManifestSHA256": "558b8ae5a58a3517d5947a35fdf9c444f716261ca2301eabd0747947c5999502",
+      "releaseBuild": "零警告、零错误",
+      "buildCommand": [
+        "dotnet",
+        "build",
+        "BossMod/BossMod.csproj",
+        "-c",
+        "Release",
+        "--no-restore"
+      ],
+      "buildLog": "D:\\mod-source\\outputs\\sync-20261203\\build-acceptance.log",
+      "compiled": true,
+      "offlineTestsRun": true,
+      "runtimeDependencies": {
+        "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+        "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+        "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+      },
+      "sdkAssemblies": {
+        "Dalamud.dll": "7a4504ca78557b0cbd073e44ef6a4d81ccb15043795c17e9e9dea50be3a761cc",
+        "Dalamud.Bindings.ImGui.dll": "e6d48cb249152c9667df16da5c0e0b7b652437422bd52f9de23853b57ccb398a",
+        "FFXIVClientStructs.dll": "4c90a20c30556df993e2383a4926f0c91f70519fa70021b0dd23fab8fceb9005",
+        "Lumina.dll": "576fb020c87598753f2a460f15fe47dd81921ffc90978169048707761f04cf28",
+        "Lumina.Excel.dll": "5be5c95f6d6f5887ba7ef9913e99728f029629673a6cc5c21fc44cef2e3523cd"
+      },
+      "testCopiesMatch": true,
+      "environment": {
+        "PowerShell": "7.6.9",
+        "dotnetSDK": "10.0.203",
+        "DALAMUD_HOME": "D:/mod-source/_dalamud_tmp",
+        "sqpack": "D:/最终幻想XIV/game/sqpack"
+      },
+      "checks": [
+        {
+          "project": "RotationMovement",
+          "command": [
+            "dotnet",
+            "run",
+            "--project",
+            "Tests/RotationMovement",
+            "-c",
+            "Release",
+            "--no-build",
+            "--",
+            "--sqpack",
+            "D:/最终幻想XIV/game/sqpack"
+          ],
+          "assertions": 2395,
+          "exitCode": 0,
+          "log": "D:\\mod-source\\outputs\\sync-20261203\\rotation-verified.log",
+          "logSHA256": "2e6588c653e36475b5682d3d4fc9e74d30f2ea07d2a8e2bb2a7c4abd14f37cb9",
+          "runtimeDependencies": {
+            "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+            "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+            "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+          }
+        },
+        {
+          "project": "SupportJobs",
+          "command": [
+            "dotnet",
+            "run",
+            "--project",
+            "Tests/SupportJobs",
+            "-c",
+            "Release",
+            "--no-build",
+            "--",
+            "--sqpack",
+            "D:/最终幻想XIV/game/sqpack"
+          ],
+          "assertions": 331,
+          "exitCode": 0,
+          "log": "D:\\mod-source\\outputs\\sync-20261203\\support-verified.log",
+          "logSHA256": "620440e07435c30d6050db4440414b35a1b382491488ada958b0158f4eaad23a",
+          "runtimeDependencies": {
+            "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+            "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+            "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+          }
+        },
+        {
+          "project": "PolygonQueries",
+          "command": [
+            "dotnet",
+            "run",
+            "--project",
+            "Tests/PolygonQueries",
+            "-c",
+            "Release",
+            "--no-build"
+          ],
+          "assertions": 33959,
+          "exitCode": 0,
+          "log": "D:\\mod-source\\outputs\\sync-20261203\\polygon-verified.log",
+          "logSHA256": "2546ed745ca259ce8948a51e1cd5f07059720e08901dda4588e4fb7756ad1d48",
+          "runtimeDependencies": {
+            "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+            "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+            "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+          }
+        },
+        {
+          "project": "PolygonQueries",
+          "command": [
+            "dotnet",
+            "run",
+            "--project",
+            "Tests/PolygonQueries",
+            "-c",
+            "Release",
+            "--no-build",
+            "--",
+            "--distance-first"
+          ],
+          "assertions": 33963,
+          "exitCode": 0,
+          "log": "D:\\mod-source\\outputs\\sync-20261203\\polygon-distance-verified.log",
+          "logSHA256": "a7f081b0d82fa184c25bef11d88b1cfcd5fb97cc7e099d5d52b4b99e1a2a31d2",
+          "runtimeDependencies": {
+            "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+            "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+            "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+          }
+        }
+      ],
+      "movementAndIPCAssertions": 2395,
+      "registeredIPCInterfaces": 73,
+      "supportJobsAssertions": 331,
+      "polygonDefaultAssertions": 33959,
+      "polygonDistanceFirstAssertions": 33963,
+      "totalOfflineAssertions": 70648,
+      "priorWorktreeFilesPreserved": 33,
+      "towerAndMapFilesPreserved": 433,
+      "gameTestRun": false,
+      "visualTestRun": false,
+      "realBattleReplayTestRun": false,
+      "actualPluginIntegrationTestRun": false,
+      "committed": false,
+      "pushed": false,
+      "published": false,
+      "limitations": [
+        "QTE 固定客户端布局与签名尚未经过实机验证",
+        "界面、真实战斗回放和真实跨插件联动尚未验证"
+      ],
+      "staticChecks": {
+        "gitDiffCheck": {
+          "exitCode": 0,
+          "log": "D:\\mod-source\\outputs\\sync-20261203\\gitDiffCheck.log"
+        },
+        "protectedComparator": {
+          "exitCode": 1,
+          "log": "D:\\mod-source\\outputs\\sync-20261203\\protectedComparator.log",
+          "meaning": "8个已审查的修道院独立组件追加，逐项见保护核对.json。"
+        },
+        "projectRules": {
+          "exitCode": 0,
+          "changedCSharpFiles": 568,
+          "log": "D:\\mod-source\\outputs\\sync-20261203\\projectRules.log",
+          "logSHA256": "1cd44848820a0042c9483157ed65ba0f0658d6b130e5576f89a464e6d845b03b"
+        },
+        "sourceManifestsMatch": true,
+        "originalWorktreeFilesMatch": 33,
+        "towerAndMapFilesMatch": 433
+      },
+      "testHarnesses": {
+        "RotationMovement": {
+          "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\RotationMovement\\bin\\Release\\net10.0-windows10.0.26100.0\\RotationMovement.dll",
+          "sha256": "2d5982216aa57fd2c4600c3ab0401e641a79edc0b66fae95f237cfa113211d80"
+        },
+        "SupportJobs": {
+          "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\SupportJobs\\bin\\Release\\net10.0-windows10.0.26100.0\\SupportJobs.dll",
+          "sha256": "1e7166653f2396cdf6febd44aaaeaf91f8931b596cda8a514eca541213df9893"
+        },
+        "PolygonQueries": {
+          "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\PolygonQueries\\bin\\Release\\net10.0-windows10.0.26100.0\\PolygonQueries.dll",
+          "sha256": "98e4128bc7a968f4870c21a70c9b63f7ac8f0c1d2fa448beb40002a0be37af6e"
+        }
+      }
     }
   ],
   "workingTreeIntegrationHistory": [
@@ -1476,6 +1663,219 @@
         "terraFXVersion": "10.0.28000",
         "committed": false
       }
+    },
+    {
+      "date": "2026-12-03",
+      "baseCommit": "4ed0722e71132582da8e4d8f17392c196eaefebb",
+      "rebornCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+      "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
+      "sourceState": "未提交工作区",
+      "sourceManifestSHA256": "35e1966761e2e976555313beb5820571e6a3bc623c87a8f19b415246ab0bb807",
+      "audit": "upstream-20261203.json",
+      "validationEvidence": "D:\\mod-source\\outputs\\sync-20261203",
+      "committed": false,
+      "pushed": false,
+      "published": false
     }
-  ]
+  ],
+  "workingTreeIntegration": {
+    "date": "2026-12-03",
+    "baseCommit": "4ed0722e71132582da8e4d8f17392c196eaefebb",
+    "rebornCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+    "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
+    "sourceState": "未提交工作区",
+    "sourceManifestSHA256": "35e1966761e2e976555313beb5820571e6a3bc623c87a8f19b415246ab0bb807",
+    "audit": "upstream-20261203.json",
+    "validationEvidence": "D:\\mod-source\\outputs\\sync-20261203",
+    "committed": false,
+    "pushed": false,
+    "published": false
+  },
+  "workingTreeValidation": {
+    "date": "2026-12-03",
+    "baseCommit": "4ed0722e71132582da8e4d8f17392c196eaefebb",
+    "sourceState": "未提交工作区，HEAD 不含本批产品修改",
+    "version": "7.5.8.1001",
+    "sourceManifest": "D:\\mod-source\\outputs\\sync-20261203\\源码清单.json",
+    "sourceManifestSHA256": "35e1966761e2e976555313beb5820571e6a3bc623c87a8f19b415246ab0bb807",
+    "testManifestSHA256": "558b8ae5a58a3517d5947a35fdf9c444f716261ca2301eabd0747947c5999502",
+    "releaseBuild": "零警告、零错误",
+    "buildCommand": [
+      "dotnet",
+      "build",
+      "BossMod/BossMod.csproj",
+      "-c",
+      "Release",
+      "--no-restore"
+    ],
+    "buildLog": "D:\\mod-source\\outputs\\sync-20261203\\build-acceptance.log",
+    "compiled": true,
+    "offlineTestsRun": true,
+    "runtimeDependencies": {
+      "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+      "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+      "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+    },
+    "sdkAssemblies": {
+      "Dalamud.dll": "7a4504ca78557b0cbd073e44ef6a4d81ccb15043795c17e9e9dea50be3a761cc",
+      "Dalamud.Bindings.ImGui.dll": "e6d48cb249152c9667df16da5c0e0b7b652437422bd52f9de23853b57ccb398a",
+      "FFXIVClientStructs.dll": "4c90a20c30556df993e2383a4926f0c91f70519fa70021b0dd23fab8fceb9005",
+      "Lumina.dll": "576fb020c87598753f2a460f15fe47dd81921ffc90978169048707761f04cf28",
+      "Lumina.Excel.dll": "5be5c95f6d6f5887ba7ef9913e99728f029629673a6cc5c21fc44cef2e3523cd"
+    },
+    "testCopiesMatch": true,
+    "environment": {
+      "PowerShell": "7.6.9",
+      "dotnetSDK": "10.0.203",
+      "DALAMUD_HOME": "D:/mod-source/_dalamud_tmp",
+      "sqpack": "D:/最终幻想XIV/game/sqpack"
+    },
+    "checks": [
+      {
+        "project": "RotationMovement",
+        "command": [
+          "dotnet",
+          "run",
+          "--project",
+          "Tests/RotationMovement",
+          "-c",
+          "Release",
+          "--no-build",
+          "--",
+          "--sqpack",
+          "D:/最终幻想XIV/game/sqpack"
+        ],
+        "assertions": 2395,
+        "exitCode": 0,
+        "log": "D:\\mod-source\\outputs\\sync-20261203\\rotation-verified.log",
+        "logSHA256": "2e6588c653e36475b5682d3d4fc9e74d30f2ea07d2a8e2bb2a7c4abd14f37cb9",
+        "runtimeDependencies": {
+          "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+        }
+      },
+      {
+        "project": "SupportJobs",
+        "command": [
+          "dotnet",
+          "run",
+          "--project",
+          "Tests/SupportJobs",
+          "-c",
+          "Release",
+          "--no-build",
+          "--",
+          "--sqpack",
+          "D:/最终幻想XIV/game/sqpack"
+        ],
+        "assertions": 331,
+        "exitCode": 0,
+        "log": "D:\\mod-source\\outputs\\sync-20261203\\support-verified.log",
+        "logSHA256": "620440e07435c30d6050db4440414b35a1b382491488ada958b0158f4eaad23a",
+        "runtimeDependencies": {
+          "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+        }
+      },
+      {
+        "project": "PolygonQueries",
+        "command": [
+          "dotnet",
+          "run",
+          "--project",
+          "Tests/PolygonQueries",
+          "-c",
+          "Release",
+          "--no-build"
+        ],
+        "assertions": 33959,
+        "exitCode": 0,
+        "log": "D:\\mod-source\\outputs\\sync-20261203\\polygon-verified.log",
+        "logSHA256": "2546ed745ca259ce8948a51e1cd5f07059720e08901dda4588e4fb7756ad1d48",
+        "runtimeDependencies": {
+          "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+        }
+      },
+      {
+        "project": "PolygonQueries",
+        "command": [
+          "dotnet",
+          "run",
+          "--project",
+          "Tests/PolygonQueries",
+          "-c",
+          "Release",
+          "--no-build",
+          "--",
+          "--distance-first"
+        ],
+        "assertions": 33963,
+        "exitCode": 0,
+        "log": "D:\\mod-source\\outputs\\sync-20261203\\polygon-distance-verified.log",
+        "logSHA256": "a7f081b0d82fa184c25bef11d88b1cfcd5fb97cc7e099d5d52b4b99e1a2a31d2",
+        "runtimeDependencies": {
+          "BossMod.dll": "82fe6d2abb810ad5a54e797c4984b9eed873bea1847ba15367be319a4bee8cac",
+          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+        }
+      }
+    ],
+    "movementAndIPCAssertions": 2395,
+    "registeredIPCInterfaces": 73,
+    "supportJobsAssertions": 331,
+    "polygonDefaultAssertions": 33959,
+    "polygonDistanceFirstAssertions": 33963,
+    "totalOfflineAssertions": 70648,
+    "priorWorktreeFilesPreserved": 33,
+    "towerAndMapFilesPreserved": 433,
+    "gameTestRun": false,
+    "visualTestRun": false,
+    "realBattleReplayTestRun": false,
+    "actualPluginIntegrationTestRun": false,
+    "committed": false,
+    "pushed": false,
+    "published": false,
+    "limitations": [
+      "QTE 固定客户端布局与签名尚未经过实机验证",
+      "界面、真实战斗回放和真实跨插件联动尚未验证"
+    ],
+    "staticChecks": {
+      "gitDiffCheck": {
+        "exitCode": 0,
+        "log": "D:\\mod-source\\outputs\\sync-20261203\\gitDiffCheck.log"
+      },
+      "protectedComparator": {
+        "exitCode": 1,
+        "log": "D:\\mod-source\\outputs\\sync-20261203\\protectedComparator.log",
+        "meaning": "8个已审查的修道院独立组件追加，逐项见保护核对.json。"
+      },
+      "projectRules": {
+        "exitCode": 0,
+        "changedCSharpFiles": 568,
+        "log": "D:\\mod-source\\outputs\\sync-20261203\\projectRules.log",
+        "logSHA256": "1cd44848820a0042c9483157ed65ba0f0658d6b130e5576f89a464e6d845b03b"
+      },
+      "sourceManifestsMatch": true,
+      "originalWorktreeFilesMatch": 33,
+      "towerAndMapFilesMatch": 433
+    },
+    "testHarnesses": {
+      "RotationMovement": {
+        "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\RotationMovement\\bin\\Release\\net10.0-windows10.0.26100.0\\RotationMovement.dll",
+        "sha256": "2d5982216aa57fd2c4600c3ab0401e641a79edc0b66fae95f237cfa113211d80"
+      },
+      "SupportJobs": {
+        "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\SupportJobs\\bin\\Release\\net10.0-windows10.0.26100.0\\SupportJobs.dll",
+        "sha256": "1e7166653f2396cdf6febd44aaaeaf91f8931b596cda8a514eca541213df9893"
+      },
+      "PolygonQueries": {
+        "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\PolygonQueries\\bin\\Release\\net10.0-windows10.0.26100.0\\PolygonQueries.dll",
+        "sha256": "98e4128bc7a968f4870c21a70c9b63f7ac8f0c1d2fa448beb40002a0be37af6e"
+      }
+    }
+  }
 }

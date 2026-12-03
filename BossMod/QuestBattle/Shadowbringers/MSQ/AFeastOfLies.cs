@@ -11,7 +11,7 @@ public class AFeastOfLies(WorldState ws) : QuestBattle(ws)
                 hints.PathfindMapBounds = new ArenaBoundsRect(8f, 20f);
             })
             .With(obj => {
-                obj.OnEventObjectStateChanged += (act, state) => obj.CompleteIf(act.OID == 0x1EACEFu && state == 2);
+                obj.OnEventObjectAnimation += (act, _, _) => obj.CompleteIf(act.OID == 0x1EACEFu && act.TimelineState == 2);
             }),
 
         new QuestObjective(ws)

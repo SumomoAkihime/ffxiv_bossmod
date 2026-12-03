@@ -211,6 +211,8 @@ public sealed class ActionDefinitions
     public static readonly ActionID IDGeneralDuty1 = new(ActionType.General, 26);
     public static readonly ActionID IDGeneralDuty2 = new(ActionType.General, 27);
 
+    public static readonly ActionID IDGeneralSetDown = new(ActionType.General, 18);
+
     public static readonly ActionDefinitions Instance = new();
 
     public Func<uint, bool>? UnlockCheck;
@@ -245,6 +247,8 @@ public sealed class ActionDefinitions
         RegisterItem(IDPopcorn, 2.1f);
 
         RegisterItem(IDMiscItemGreens, 1.1f);
+
+        Register(IDGeneralSetDown, new(IDGeneralSetDown) { InstantAnimLock = 0.6f });
 
         // special content actions - bozja, deep dungeons, etc
         for (var i = BozjaHolsterID.None + 1; i < BozjaHolsterID.Count; ++i)
@@ -312,7 +316,7 @@ public sealed class ActionDefinitions
 
         // TODO: check against action's animation lock duration instead of constant 0.8?
         var (mode, deadline, _) = hints.ImminentSpecialMode;
-        if (mode is AIHints.SpecialMode.Pyretic or AIHints.SpecialMode.PyreticMove && deadline <= ws.FutureTime(0.8f))
+        if (mode.HasFlag(AIHints.SpecialMode.NoMovement) && deadline <= ws.FutureTime(0.8f))
             return true;
 
         return IsDashDangerous(src, src + dir.ToDirection() * MathF.Max(0, dist), hints);

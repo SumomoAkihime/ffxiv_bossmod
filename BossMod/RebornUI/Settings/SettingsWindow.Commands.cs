@@ -7,38 +7,7 @@ namespace BossMod.RebornUI;
 
 internal sealed partial class SettingsWindow
 {
-    private static readonly (string, string)[] _availableAICommands =
-    [
-        ( "on", Loc.Tr("Enables the AI.") ),
-        ( "off", Loc.Tr("Disables the AI.") ),
-        ( "toggle", Loc.Tr("Toggles the AI on/off.") ),
-        ( "targetmaster", Loc.Tr("Toggles the focus on target leader.") ),
-        ( "follow slotX", Loc.Tr("Follows the specified slot, eg. Slot1.") ),
-        ( "follow name", Loc.Tr("Follows the specified party member by name.") ),
-        ( "ui", Loc.Tr("Toggles the AI menu.") ),
-        ( "forbidactions", Loc.Tr("Toggles the forbidding of actions. (only for autorotation)") ),
-        ( "forbidactions on/off", Loc.Tr("Sets forbid actions to on or off. (only for autorotation)") ),
-        ( "forbidmovement", Loc.Tr("Toggles the forbidding of movement.") ),
-        ( "forbidmovement on/off", Loc.Tr("Sets forbid movement to on or off.") ),
-        ( "idlewhilemounted", Loc.Tr("Toggles the idling while mounted.") ),
-        ( "idlewhilemounted on/off", Loc.Tr("Sets idle while mounted to on or off.") ),
-        ( "followcombat", Loc.Tr("Toggles following during combat.") ),
-        ( "followcombat on/off", Loc.Tr("Sets following during combat to on or off.") ),
-        ( "followmodule", Loc.Tr("Toggles following during active boss module.") ),
-        ( "followmodule on/off", Loc.Tr("Sets following during active boss module to on or off.") ),
-        ( "followoutofcombat", Loc.Tr("Toggles following during out of combat.") ),
-        ( "followoutofcombat on/off", Loc.Tr("Sets following target out of combat to on or off.") ),
-        ( "followtarget", Loc.Tr("Toggles following targets during combat.") ),
-        ( "followtarget on/off", Loc.Tr("Sets following target during combat to on or off.") ),
-        ( "positional X", Loc.Tr("Switch to positional when following targets. (any, rear, flank, front)") ),
-        ( "maxdistancetarget X", Loc.Tr("Sets max distance to target. (default = 2.6)") ),
-        ( "maxdistanceslot X", Loc.Tr("Sets max distance to slot. (default = 1)") ),
-        ( "mindistance X", Loc.Tr("Sets min distance to hitbox. (default = 0)") ),
-        ( "prefdistance X", Loc.Tr("Sets preferred distance to forbidden zones. (default = 0)") ),
-        ( "movedelay X", Loc.Tr("Sets AI movement decision delay. (default = 0)") ),
-        ( "obstaclemaps", Loc.Tr("Toggles loading obstacle maps.") ),
-        ( "obstaclemaps on/off", Loc.Tr("Sets the loading of obstacle maps to on or off.") ),
-    ];
+    private static readonly (string, string)[] _availableAICommands = AI.AIManager.Commands;
 
     private static readonly (string, string)[] _autorotationCommands =
     [

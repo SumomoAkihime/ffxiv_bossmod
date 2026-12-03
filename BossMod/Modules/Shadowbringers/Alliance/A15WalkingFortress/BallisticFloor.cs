@@ -1,53 +1,95 @@
 namespace BossMod.Shadowbringers.Alliance.A15WalkingFortress;
 
-class BallisticFloor(BossModule module) : Components.GenericAOEs(module, (uint)AID.BallisticImpactFloor)
+sealed class BallisticFloor(BossModule module) : Components.GenericAOEs(module, (uint)AID.BallisticImpactFloor)
 {
-    record struct Pattern(List<WPos> Tiles, DateTime Appear, int Order, DateTime Activate);
+    private sealed class Pattern(WPos firstTile, DateTime appear, DateTime activate)
+    {
+        public readonly List<WPos> Tiles = [firstTile];
+        public readonly DateTime Appear = appear;
+        public DateTime Activate = activate;
+    }
 
+    private static readonly AOEShapeRect square = new(7.5f, 7.5f, 7.5f);
     private readonly List<Pattern> _patterns = [];
+    private readonly List<AOEInstance> _aoes = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
-        if ((IconID)iconID == IconID.BallisticImpactGroundSquare)
+        if (iconID != (uint)IconID.BallisticImpactGroundSquare)
         {
-            if (_patterns.Count > 0 && _patterns[^1].Appear.AddSeconds(2) > WorldState.CurrentTime)
-                _patterns[^1].Tiles.Add(actor.Position);
-            else
-                _patterns.Add(new([actor.Position], WorldState.CurrentTime, _patterns.Count, WorldState.FutureTime(6.1f)));
+            return;
+        }
 
-            var startDelay = _patterns.Count switch
-            {
-                2 => 6.1f,
-                3 => 9.2f,
-                _ => 0
-            };
+        var count = _patterns.Count;
+        if (count != 0 && _patterns[count - 1].Appear.AddSeconds(2d) > WorldState.CurrentTime)
+        {
+            _patterns[count - 1].Tiles.Add(actor.Position);
+        }
+        else
+        {
+            _patterns.Add(new(actor.Position, WorldState.CurrentTime, WorldState.FutureTime(5.1d)));
+            ++count;
+        }
 
-            if (startDelay > 0)
+        var startDelay = count switch
+        {
+            2 => 6.1d,
+            3 => 9.2d,
+            _ => default
+        };
+
+        if (startDelay != default)
+        {
+            var activation = _patterns[0].Appear.AddSeconds(startDelay);
+            for (var i = 0; i < count; ++i)
             {
-                var appear1 = _patterns[0].Appear.AddSeconds(startDelay);
-                for (var i = 0; i < _patterns.Count; i++)
-                {
-                    _patterns.Ref(i).Activate = appear1;
-                    appear1 = appear1.AddSeconds(2.1f);
-                }
+                _patterns[i].Activate = activation;
+                activation = activation.AddSeconds(2.1d);
             }
         }
+        UpdateAOEs();
     }
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => _patterns.Take(1).SelectMany(p => p.Tiles.Select(t => new AOEInstance(new AOEShapeRect(7.5f, 7.5f, 7.5f), t, default, p.Activate))).ToArray();
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == WatchedAction)
         {
-            NumCasts++;
-            if (_patterns.Count > 0)
+            ++NumCasts;
+            if (_patterns.Count != 0)
             {
-                _patterns[0].Tiles.RemoveAll(t => t.AlmostEqual(caster.Position, 1));
-                if (_patterns[0].Tiles.Count == 0)
+                var tiles = _patterns[0].Tiles;
+                var pos = caster.Position;
+                for (var i = tiles.Count - 1; i >= 0; --i)
+                {
+                    if (tiles[i].AlmostEqual(pos, 1f))
+                    {
+                        tiles.RemoveAt(i);
+                    }
+                }
+                if (tiles.Count == 0)
+                {
                     _patterns.RemoveAt(0);
+                }
+                UpdateAOEs();
             }
+        }
+    }
+
+    private void UpdateAOEs()
+    {
+        _aoes.Clear();
+        if (_patterns.Count == 0)
+        {
+            return;
+        }
+        var p = _patterns[0];
+        var tiles = p.Tiles;
+        var count = tiles.Count;
+        for (var i = 0; i < count; ++i)
+        {
+            _aoes.Add(new(square, tiles[i], default, p.Activate));
         }
     }
 }

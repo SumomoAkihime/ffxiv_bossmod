@@ -159,15 +159,10 @@ public sealed class NormalMovement : RotationModule
                 return; // knockback positions are taken at resolve time
             }
 
-            if (Hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Pyretic && Hints.ImminentSpecialMode.activation <= World.FutureTime(1))
-            {
-                Hints.ForceCancelCast = true; // this is only useful if autopyretic tweak is disabled
-                ResetDecision();
-                TimeToMove = null;
-                return; // pyretic is imminent, do not move
-            }
+            if (Hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoActions) && Hints.ImminentSpecialMode.activation <= World.FutureTime(1))
+                Hints.ForceCancelCast = true;
 
-            if (Hints.ImminentSpecialMode.mode is AIHints.SpecialMode.PyreticMove or AIHints.SpecialMode.NoMovement && Hints.ImminentSpecialMode.activation <= World.FutureTime(1))
+            if (Hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoMovement) && Hints.ImminentSpecialMode.activation <= World.FutureTime(1))
             {
                 ResetDecision();
                 TimeToMove = null;

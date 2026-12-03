@@ -188,7 +188,7 @@ sealed class WaterPuddles(BossModule module) : BossComponent(module)
         return filteredWater;
     }
 
-    public override void AddGlobalHints(GlobalHints hints)
+    public override void AddGlobalHints(Actor actor, GlobalHints hints)
     {
         var orbs = GetPuddles(Module);
 
@@ -274,7 +274,12 @@ sealed class IcicleSummon(BossModule module) : Components.GenericAOEs(module)
         {
             {
                 // We clean up the aoe that matches the casting OID position.
-                _aoes.RemoveAll(c => c.Origin == caster.Position.Quantized());
+                var origin = caster.Position.Quantized();
+                for (var i = _aoes.Count - 1; i >= 0; --i)
+                {
+                    if (_aoes[i].Origin == origin)
+                        _aoes.RemoveAt(i);
+                }
                 ++NumCasts;
             }
         }
@@ -365,7 +370,64 @@ sealed class TailSlap(BossModule module) : Components.SimpleAOEGroups(module, [(
     }
 }
 
-sealed class Raidwides(BossModule module) : Components.RaidwideCasts(module, [(uint)AID.IceStormRaidwide, (uint)AID.Protostar, (uint)AID.DarkMatter, (uint)AID.JudgmentBolt, (uint)AID.EarthenFury]);
+sealed class Raidwides(BossModule module) : Components.RaidwideCasts(module, [(uint)AID.IceStorm, (uint)AID.Protostar, (uint)AID.DarkMatter, (uint)AID.JudgmentBolt, (uint)AID.EarthenFury,
+(uint)AID.Hellfire, (uint)AID.DiamondDust, (uint)AID.MeteorImpact1]);
+
+sealed class Paralysis(BossModule module) : BossComponent(module)
+{
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (!actor.Class.CanEsuna())
+            return;
+        var party = Raid.WithoutSlot();
+        for (var i = 0; i < party.Length; ++i)
+        {
+            var member = party[i];
+            if (!member.IsDead && member.PendingDispels.Count == 0 && member.FindStatus((uint)SID.Paralysis) != null)
+                hints.Add($"Cleanse {member.Name}!");
+        }
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        var party = Raid.WithSlot();
+        for (var i = 0; i < party.Length; ++i)
+        {
+            var (partySlot, member) = party[i];
+            if (!member.IsDead && member.FindStatus((uint)SID.Paralysis) != null)
+                hints.ShouldCleanse.Set(partySlot);
+        }
+    }
+}
+
+sealed class AkhRhai(BossModule module) : Components.GenericAOEs(module)
+{
+    private static readonly AOEShapeCircle _shape = new(4f);
+    private readonly List<AOEInstance> _aoes = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID is not ((uint)AID.AkhRhai or (uint)AID.AkhRhai1))
+            return;
+        var pos = spell.TargetXZ;
+        if (pos == default)
+            pos = caster.Position;
+        _aoes.Add(new(_shape, pos, default, WorldState.FutureTime(6d)));
+        ++NumCasts;
+    }
+
+    public override void Update()
+    {
+        var now = WorldState.CurrentTime;
+        for (var i = _aoes.Count - 1; i >= 0; --i)
+        {
+            if (_aoes[i].Activation < now)
+                _aoes.RemoveAt(i);
+        }
+    }
+}
 
 // Shinryu slaps fist down in center tile of arena.
 sealed class Dragonfist(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DragonfistVisual, 16f);
@@ -413,7 +475,6 @@ sealed class AerialBlast(BossModule module) : Components.SimpleKnockbacks(module
 
 sealed class Hypernova(BossModule module) : Components.StackWithIcon(module, (uint)IconID.HyperNovaStackIcon, (uint)AID.Hypernova, 7f, 6d);
 
-[SkipLocalsInit]
 sealed class ShinryuStates : StateMachineBuilder
 {
     public ShinryuStates(BossModule module) : base(module)
@@ -444,8 +505,8 @@ sealed class ShinryuStates : StateMachineBuilder
             .ActivateOnEnter<BlazingTrail>()
             .ActivateOnEnter<Fetters>()
             .ActivateOnEnter<Raidwides>()
-            .ActivateOnEnter<SuperCycloneHits>()
-            .ActivateOnEnter<IceStormRaidwide>()
+            .ActivateOnEnter<Paralysis>()
+            .ActivateOnEnter<AkhRhai>()
 
             //Phase 3 : new arena with sections that can be destroyed.
             .ActivateOnEnter<GyreCharge>()
@@ -477,9 +538,4 @@ sealed class ShinryuStates : StateMachineBuilder
     SortOrder = 1,
     PlanLevel = 0)]
 
-[SkipLocalsInit]
 public sealed class T03Shinryu(WorldState ws, Actor primary) : BossModule(ws, primary, default, new ArenaBoundsSquare(20f, mapResolution: 0.3f));
-
-class SuperCycloneHits(BossModule module) : Components.RaidwideMultiHit(module, (uint)AID.AerialBlastKB, [(uint)AID.SuperCycloneKB], -6.1f, 2.1f, 3);
-
-class IceStormRaidwide(BossModule module) : Components.RaidwideCastDelay(module, (uint)AID.IceStorm, (uint)AID.IceStormRaidwide, 0.6f);

@@ -1,5 +1,4 @@
 ﻿namespace BossMod.Shadowbringers.Raid.E02Voidwalker;
-//TODO: Determine why AI is not looking away from either Gaze mechanic.  Doesn't stop fight from being cleared MINE.
 
 public enum OID : uint
 {
@@ -23,7 +22,7 @@ public enum AID : uint
     PunishingRay = 15943, // Helper->self, no cast, range 80 circle, tower check, small damage if success.
     UnholyDarknessDelayed = 15937, // Helper->player, no cast, single-target
     DarkFireIIIDelayed = 15940, // Helper->player, no cast, single-target
-    ShadoweyeUnknown = 16567, // Helper->self, no cast, ???
+    ShadoweyeGaze = 16567, // Helper->self, no cast, range 100 circle gaze
     ShadoweyeNormal = 16566, //Boss->self
     ShadoweyeDelayed = 16568, // Helper->player, no cast, single-target
     DoomvoidSlicer = 15932, // Boss->self, 4.0s cast, range ?-30 donut
@@ -63,102 +62,101 @@ class EmptyHateKnockback(BossModule module) : Components.SimpleKnockbacks(module
     }
 }
 
-class DarkFireIIINormal(BossModule module) : Components.IconStackSpread(module, 0, (uint)IconID.DarkFireIII, 0, (uint)AID.DarkFireIIINormal, 0, 8, 0);
+sealed class DarkFireIIINormal(BossModule module) : Components.IconStackSpread(module, 0, (uint)IconID.DarkFireIII, default, (uint)AID.DarkFireIIINormal, 0, 8, 0);
 
-class UnholyDarknessNormal(BossModule module) : Components.IconStackSpread(module, (uint)IconID.UnholyDarkness, 0, (uint)AID.UnholyDarknessNormal, 0, 6, 0, 0);
+sealed class UnholyDarknessNormal(BossModule module) : Components.IconStackSpread(module, (uint)IconID.UnholyDarkness, 0, (uint)AID.UnholyDarknessNormal, default, 6, 0, 0);
 
-//Stubs for missing implementation. This mechanic happens very late into the fight, and may not have to deal with it.
-//Look away from the person with the gaze icon, immediately.
-//Icon appears before spell cast. Spell cast target seems not to work in default CastGaze component. Spell cast IS useful for the timing of icon decay however.
-//This works on radar, and a player-controlled character automatically gazes away with the VBM setting, but AI-controlled characters seem to ignore it.
-//might need to add some kind of AI hint, or it might be an autorotation setting somewhere
-class ShadowEye(BossModule module) : Components.GenericGaze(module)
+sealed class ShadowEye(BossModule module) : Components.GenericGaze(module)
 {
     public Actor? ShadowEyeTarget;
     public DateTime Activation;
-    public override ReadOnlySpan<Eye> ActiveEyes(int slot, Actor actor) => ShadowEyeTarget != null ? new Eye[] { new(ShadowEyeTarget.Position, Activation) } : [];
+    public override ReadOnlySpan<Eye> ActiveEyes(int slot, Actor actor)
+        => ShadowEyeTarget is Actor t && t != actor ? new Eye[1] { new(t.Position, Activation) } : [];
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
         if (iconID == (uint)IconID.ShadowEye)
         {
             ShadowEyeTarget = actor;
+            Activation = WorldState.FutureTime(6d);
         }
     }
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        base.OnCastStarted(caster, spell);
-        if (spell.Action.ID == (uint)AID.ShadoweyeNormal)
+        if (spell.Action.ID == (uint)AID.ShadoweyeNormal && ShadowEyeTarget != null)
         {
-            Activation = Module.CastFinishAt(spell);
+            Activation = Module.CastFinishAt(spell, 0.9d);
         }
     }
-    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        base.OnCastFinished(caster, spell);
-        if (spell.Action.ID == (uint)AID.ShadoweyeNormal)
+        if (spell.Action.ID == (uint)AID.ShadoweyeGaze)
         {
             ShadowEyeTarget = null;
         }
     }
 }
 
-//When the Spell-in-waiting: Shadoweye debuff expires, everyone must look away from that person.
-class SpellInWaitingShadowEye(BossModule module) : Components.GenericGaze(module)
+sealed class SpellInWaitingShadowEye(BossModule module) : Components.GenericGaze(module)
 {
     public Actor? ShadowEyeTarget;
     public DateTime Activation;
-    public override ReadOnlySpan<Eye> ActiveEyes(int slot, Actor actor) => ShadowEyeTarget != null ? new Eye[] { new(ShadowEyeTarget.Position, Activation) } : [];
+    public override ReadOnlySpan<Eye> ActiveEyes(int slot, Actor actor)
+        => ShadowEyeTarget is Actor t && t != actor ? new Eye[1] { new(t.Position, Activation) } : [];
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
         if (status.ID == (uint)SID.SpellInWaitingShadoweye)
         {
             ShadowEyeTarget = actor;
-            Activation = status.ExpireAt;
+            Activation = status.ExpireAt.AddSeconds(0.2d);
         }
     }
-    public override void OnStatusLose(Actor actor, ref ActorStatus status)
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (status.ID == (uint)SID.SpellInWaitingShadoweye)
+        if (spell.Action.ID == (uint)AID.ShadoweyeGaze && ShadowEyeTarget != null && WorldState.CurrentTime >= Activation.AddSeconds(-2d))
+        {
+            ShadowEyeTarget = null;
+        }
+    }
+    public override void OnActorDeath(Actor actor)
+    {
+        if (actor == ShadowEyeTarget)
         {
             ShadowEyeTarget = null;
         }
     }
 }
 
-class SpellInWaitingStackSpread(BossModule module) : Components.GenericStackSpread(module)
+sealed class SpellInWaitingStackSpread(BossModule module) : Components.GenericStackSpread(module)
 {
     public float StackRadius = 6;
     public float SpreadRadius = 8;
     public int MinStackSize = 4;
     public int MaxStackSize = 8;
 
-    public IEnumerable<Actor> ActiveStackTargets => ActiveStacks.Select(s => s.Target);
-    public IEnumerable<Actor> ActiveSpreadTargets => ActiveSpreads.Select(s => s.Target);
-
     public void AddStack(Actor target, DateTime activation = default, BitMask forbiddenPlayers = default) => Stacks.Add(new(target, StackRadius, MinStackSize, MaxStackSize, activation, forbiddenPlayers));
     public void AddSpread(Actor target, DateTime activation = default) => Spreads.Add(new(target, SpreadRadius, activation));
 
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
-        switch ((SID)status.ID)
+        switch (status.ID)
         {
-            case SID.SpellInWaitingDarkFireIII:
+            case (uint)SID.SpellInWaitingDarkFireIII:
                 AddSpread(actor, status.ExpireAt);
                 break;
-            case SID.SpellInWaitingUnholyDarkness:
+            case (uint)SID.SpellInWaitingUnholyDarkness:
                 AddStack(actor, status.ExpireAt);
                 break;
         }
     }
     public override void OnStatusLose(Actor actor, ref ActorStatus status)
     {
-        switch ((SID)status.ID)
+        switch (status.ID)
         {
-            case SID.SpellInWaitingDarkFireIII:
-                Spreads.Clear();
+            case (uint)SID.SpellInWaitingDarkFireIII:
+                Spreads.RemoveAll(s => s.Target == actor);
                 break;
-            case SID.SpellInWaitingUnholyDarkness:
-                Stacks.Clear();
+            case (uint)SID.SpellInWaitingUnholyDarkness:
+                Stacks.RemoveAll(s => s.Target == actor);
                 break;
 
         }
@@ -172,7 +170,7 @@ class SpellInWaitingStackSpread(BossModule module) : Components.GenericStackSpre
 //Additional complication: OnActorCreated building a towers list ends up with different orders on different clients.  M1 might get assigned to top left on one client, and middle left on another, despite being M1 on both.
 //To be consistent, we need to sort them either by position or instanceID.
 //Since we are tracking positions instead of actors, it is better to sort by X,Z, maybe?
-class BleedTower(BossModule module) : Components.GenericTowers(module)
+sealed class BleedTower(BossModule module) : Components.GenericTowers(module)
 {
     public List<Tower> futureTowers = [];
     public DateTime activationTime;
@@ -195,9 +193,16 @@ class BleedTower(BossModule module) : Components.GenericTowers(module)
             }
             if (!towerAlreadyInPosition)
             {
-                futureTowers.Add(new(actor.Position, 2, 1, 1, default, WorldState.FutureTime(towerLifespanSeconds)));
+                futureTowers.Add(new(actor.Position, 2f, 1, 1, default, WorldState.FutureTime(towerLifespanSeconds)));
+                // keep a deterministic order (by X, then Z) so every client assigns the same tower to the same role
+                futureTowers.Sort(static (a, b) => a.Position.X != b.Position.X ? a.Position.X.CompareTo(b.Position.X) : a.Position.Z.CompareTo(b.Position.Z));
             }
-            activationTime = futureTowers.MinBy(t => t.Activation).Activation;
+            activationTime = DateTime.MaxValue;
+            for (var i = 0; i < futureTowers.Count; ++i)
+            {
+                if (futureTowers[i].Activation < activationTime)
+                    activationTime = futureTowers[i].Activation;
+            }
         }
     }
 
@@ -205,7 +210,11 @@ class BleedTower(BossModule module) : Components.GenericTowers(module)
     {
         if (actor.OID == (uint)OID.BleedTower)
         {
-            Towers.RemoveAll(t => t.Position.AlmostEqual(actor.Position, 1));
+            for (var i = Towers.Count - 1; i >= 0; --i)
+            {
+                if (Towers[i].Position.AlmostEqual(actor.Position, 1f))
+                    Towers.RemoveAt(i);
+            }
             if (Towers.Count == 0)
             {
                 futureTowers.Clear();
@@ -233,7 +242,6 @@ class BleedTower(BossModule module) : Components.GenericTowers(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        futureTowers = [.. futureTowers.OrderBy(t => t.Position.X).ThenBy(t => t.Position.Z)];
         if (Towers.Count == 0 || !EnableHints)
             return;
 
@@ -249,22 +257,36 @@ class BleedTower(BossModule module) : Components.GenericTowers(module)
 
         // we consider some list of towers part of the same "group" if their activations are within 500ms, as there can be varying delays between helper actors in an encounter casting the "same" spell
         // generally, successive towers that are meant to be soaked by one player (i.e. in quest battles) activate no more frequently than about 2 seconds apart, so this is pretty conservative
-        var firstActivation = Towers.MinBy(t => t.Activation).Activation;
-        var deadline = firstActivation.AddSeconds(0.5f);
+        var count = Towers.Count;
+        var firstActivation = DateTime.MaxValue;
+        for (var i = 0; i < count; ++i)
+        {
+            if (Towers[i].Activation < firstActivation)
+                firstActivation = Towers[i].Activation;
+        }
+        var deadline = firstActivation.AddSeconds(0.5d);
 
         var soakingPlayers = new BitMask();
+        var party = Raid.WithSlot();
 
         // first see if we have one or more towers we need to soak - if so, add hints to take one of them
         // if there are no towers to soak, add hints to avoid forbidden ones
         // note that if we're currently inside a tower that has min number of soakers, we can't leave it
         List<ShapeDistance> zones = [];
         List<ShapeDistance> forbiddenZones = [];
-        bool haveTowersToSoak = false;
-        foreach (var t in Towers.Where(t => t.Activation <= deadline))
+        var haveTowersToSoak = false;
+        for (var ti = 0; ti < count; ++ti)
         {
-            if (Towers.IndexOf(t) == assignmentTower || assignmentTower == 5) // should be 5 towers, 3 players should remain to flex soak
+            var t = Towers[ti];
+            if (t.Activation > deadline)
+                continue;
+            if (ti == assignmentTower || assignmentTower == 5) // should be 5 towers, 3 players should remain to flex soak
             {
-                soakingPlayers |= Raid.WithSlot().InRadius(t.Position, 2).Mask();
+                for (var p = 0; p < party.Length; ++p)
+                {
+                    if (t.IsInside(party[p].Item2))
+                        soakingPlayers.Set(party[p].Item1);
+                }
 
                 var effNumSoakers = t.ForbiddenSoakers[slot] ? int.MaxValue : t.NumInside(Module);
                 if (effNumSoakers < t.MinSoakers || effNumSoakers == t.MinSoakers && t.IsInside(actor))
@@ -275,33 +297,33 @@ class BleedTower(BossModule module) : Components.GenericTowers(module)
                         zones.Clear();
                         haveTowersToSoak = true;
                     }
-                    zones.Add(new SDCircle(t.Position, 2));
+                    zones.Add(new SDCircle(t.Position, 2f));
                 }
                 else if (effNumSoakers > t.MaxSoakers && !haveTowersToSoak)
                 {
                     // this tower needs to be avoided; if we already have towers to soak, do nothing - presumably soaking other tower will automatically avoid this one
-                    zones.Add(new SDCircle(t.Position, 2));
+                    zones.Add(new SDCircle(t.Position, 2f));
                 }
                 else if (t.ForbiddenSoakers[slot])
-                    forbiddenZones.Add(new SDCircle(t.Position, 2));
+                    forbiddenZones.Add(new SDCircle(t.Position, 2f));
             }
         }
         if (zones.Count > 0)
         {
-            ShapeDistance zoneUnion = haveTowersToSoak ? new SDInvertedUnion(zones.ToArray()) : new SDUnion(zones.ToArray());
-            hints.AddForbiddenZone(zoneUnion, firstActivation);
+            hints.AddForbiddenZone(haveTowersToSoak ? new SDInvertedUnion([.. zones]) : new SDUnion([.. zones]), firstActivation);
         }
         if (forbiddenZones.Count > 0)
         {
-            var fzu = new SDUnion(forbiddenZones.ToArray());
-            hints.AddForbiddenZone(fzu, firstActivation);
+            hints.AddForbiddenZone(new SDUnion([.. forbiddenZones]), firstActivation);
         }
         if (soakingPlayers.Any() && DamageType != AIHints.PredictedDamageType.None)
             hints.AddPredictedDamage(soakingPlayers, firstActivation, DamageType);
     }
 }
-class BleedTowerDanger(BossModule module) : Components.Voidzone(module, 2f, m => m.Enemies((uint)OID.BleedTower).Where(z => z.EventState != 7))
+sealed class BleedTowerDanger(BossModule module) : Components.GenericAOEs(module)
 {
+    private static readonly AOEShapeCircle Shape = new(2f);
+    private readonly List<AOEInstance> _aoes = [];
     public struct TowerPosition(WPos position, DateTime activation = default)
     {
         public WPos Position = position;
@@ -314,7 +336,6 @@ class BleedTowerDanger(BossModule module) : Components.Voidzone(module, 2f, m =>
 
     public override void OnActorCreated(Actor actor)
     {
-        base.OnActorCreated(actor);
         if (actor.OID == (uint)OID.BleedTower)
         {
             var alreadyKnownTowerPosition = false;
@@ -327,8 +348,13 @@ class BleedTowerDanger(BossModule module) : Components.Voidzone(module, 2f, m =>
             }
             if (!alreadyKnownTowerPosition)
             {
-                TowerPositions.Add(new TowerPosition(actor.Position, WorldState.FutureTime(9f)));
-                Activation = TowerPositions.MinBy(t => t.Activation).Activation;
+                TowerPositions.Add(new TowerPosition(actor.Position, WorldState.FutureTime(9d)));
+                Activation = DateTime.MaxValue;
+                for (var i = 0; i < TowerPositions.Count; ++i)
+                {
+                    if (TowerPositions[i].Activation < Activation)
+                        Activation = TowerPositions[i].Activation;
+                }
             }
         }
     }
@@ -338,19 +364,17 @@ class BleedTowerDanger(BossModule module) : Components.Voidzone(module, 2f, m =>
         {
             TowerPositions.Clear();
         }
-        base.OnActorDestroyed(actor);
     }
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        List<AOEInstance> aoes = [];
-        foreach (var towerPosition in TowerPositions)
+        _aoes.Clear();
+        var now = WorldState.CurrentTime;
+        for (var i = 0; i < TowerPositions.Count; ++i)
         {
-            if (WorldState.CurrentTime < towerPosition.Activation)
-            {
-                aoes.Add(new AOEInstance(Shape, towerPosition.Position));
-            }
+            if (now < TowerPositions[i].Activation)
+                _aoes.Add(new(Shape, TowerPositions[i].Position));
         }
-        return aoes.ToArray();
+        return CollectionsMarshal.AsSpan(_aoes);
     }
 
     //need to clear any forbidden zones associated with no-longer ActiveAOES.
@@ -371,28 +395,30 @@ class BleedTowerDanger(BossModule module) : Components.Voidzone(module, 2f, m =>
     }
 }
 
-class DoomvoidGuillotine(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DoomvoidGuillotine, new AOEShapeRect(50f, 5f));
-class EntropyRaidwide(BossModule module) : Components.RaidwideCast(module, (uint)AID.EntropyRaidwide);
-class EmptyHateDamage(BossModule module) : Components.RaidwideCast(module, (uint)AID.EmptyHateDamage);
-class DoomvoidSlicer(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DoomvoidSlicer, new AOEShapeDonut(5f, 30));
-class Shadowflame(BossModule module) : Components.SingleTargetCast(module, (uint)AID.Shadowflame);
-class Shadowflame1(BossModule module) : Components.SingleTargetCast(module, (uint)AID.Shadowflame1);
+sealed class DoomvoidGuillotine(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DoomvoidGuillotine, new AOEShapeRect(50f, 5f));
+sealed class EntropyRaidwide(BossModule module) : Components.RaidwideCast(module, (uint)AID.EntropyRaidwide);
+sealed class EmptyHateDamage(BossModule module) : Components.RaidwideCast(module, (uint)AID.EmptyHateDamage);
+sealed class DoomvoidSlicer(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DoomvoidSlicer, new AOEShapeDonut(5f, 30));
+sealed class Shadowflame(BossModule module) : Components.SingleTargetCast(module, (uint)AID.Shadowflame);
+sealed class Shadowflame1(BossModule module) : Components.SingleTargetCast(module, (uint)AID.Shadowflame1);
 
 //Nyx radius seems more like 2, but janky
-class Nyx(BossModule module) : Components.Voidzone(module, 4f, m => m.Enemies((uint)OID.Nyx).Where(z => z.EventState != 7))
+sealed class Nyx(BossModule module) : Components.Voidzone(module, 4f, m => m.Enemies((uint)OID.Nyx))
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        var Nyxes = Module.Enemies((uint)OID.Nyx);
-        foreach (var n in Nyxes)
+        var nyxes = Module.Enemies((uint)OID.Nyx);
+        var count = nyxes.Count;
+        for (var i = 0; i < count; ++i)
         {
-            hints.AddForbiddenZone(new AOEShapeRect(7, 2, 4), n.Position, n.Rotation);
+            var n = nyxes[i];
+            hints.AddForbiddenZone(new SDRect(n.Position, n.Rotation, 7f, 4f, 2f));
         }
         base.AddAIHints(slot, actor, assignment, hints);
     }
 }
 
-class E02VoidwalkerStates : StateMachineBuilder
+sealed class E02VoidwalkerStates : StateMachineBuilder
 {
     public E02VoidwalkerStates(BossModule module) : base(module)
     {
@@ -416,4 +442,4 @@ class E02VoidwalkerStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "AndMyAxe", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 684, NameID = 8382)]
-public class E02Voidwalker(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsRect(15f, 20f));
+public sealed class E02Voidwalker(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsRect(15f, 20f));

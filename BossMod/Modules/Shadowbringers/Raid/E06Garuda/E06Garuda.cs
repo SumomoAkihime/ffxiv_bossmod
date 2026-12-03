@@ -70,7 +70,7 @@ public enum TetherID : uint
     StormOfFury = 109, // player->Boss/Raktapaksa
 }
 
-class Ferostorm(BossModule module) : Components.GenericAOEs(module)
+sealed class Ferostorm(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly List<AOEInstance> _aoes = [];
     private static readonly AOEShapeCone _shape = new(40, 45.Degrees());
@@ -106,36 +106,27 @@ class Ferostorm(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
-class Superstorm(BossModule module) : Components.RaidwideCast(module, (uint)AID.Superstorm);
-class Firestorm(BossModule module) : Components.RaidwideCast(module, (uint)AID.Firestorm);
-class InfernoHowl(BossModule module) : Components.RaidwideCast(module, (uint)AID.InfernoHowl);
+sealed class Superstorm(BossModule module) : Components.RaidwideCast(module, (uint)AID.Superstorm);
+sealed class InfernoHowl(BossModule module) : Components.RaidwideCast(module, (uint)AID.InfernoHowl);
 
-class AirBump(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.AirBump, 4, 2, 2);
-class Thorns(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Thorns, 4);
+sealed class AirBump(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.AirBump, 4, 2, 2);
+sealed class Thorns(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Thorns, 4);
 
-class Downburst(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.Downburst, (uint)AID.DownburstRaktapaksa], new AOEShapeCircle(8));
-class DownburstKnockback(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.DownburstKnockback, 7);
+sealed class Downburst(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.Downburst, (uint)AID.DownburstRaktapaksa], new AOEShapeCircle(8));
+sealed class DownburstKnockback(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.DownburstKnockback, 7);
 
-class StormOfFury(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.StormOfFury, (uint)AID.StormOfFuryRaktapaksa], new AOEShapeCircle(11));
-class StormOfFuryTether(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeCone(40, 15.Degrees()), (uint)TetherID.StormOfFury); // TODO: verify angle
+sealed class StormOfFury(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.StormOfFury, (uint)AID.StormOfFuryRaktapaksa], new AOEShapeCircle(11));
+sealed class StormOfFuryTether(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeCone(40, 15.Degrees()), (uint)TetherID.StormOfFury); // TODO: verify angle
 
-class VacuumSlice(BossModule module) : Components.GenericAOEs(module, (uint)AID.VacuumSlice)
+sealed class VacuumSlice(BossModule module) : Components.GenericAOEs(module, (uint)AID.VacuumSlice)
 {
     public static readonly AOEShapeRect Shape = new(42, 4, 42);
-    private AOEInstance? _aoe;
+    private AOEInstance[] _aoe = [];
 
     public WPos? LineOrigin { get; private set; }
     public Angle? LineRotation { get; private set; }
 
-    private readonly AOEInstance[] _active = new AOEInstance[1];
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-    {
-        if (_aoe is not { } aoe)
-            return [];
-        _active[0] = aoe;
-        return _active;
-    }
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
@@ -143,7 +134,7 @@ class VacuumSlice(BossModule module) : Components.GenericAOEs(module, (uint)AID.
         {
             LineOrigin = caster.Position;
             LineRotation = spell.Rotation;
-            _aoe = new(Shape, caster.Position, spell.Rotation, Module.CastFinishAt(spell));
+            _aoe = [new(Shape, caster.Position, spell.Rotation, Module.CastFinishAt(spell))];
         }
     }
 
@@ -158,7 +149,7 @@ class VacuumSlice(BossModule module) : Components.GenericAOEs(module, (uint)AID.
         // idx 1: 0x00800040 / 0x00020001 appear, 0x02000004 / 0x00080004 clear
         if (index == 1 && state is 0x02000004 or 0x00080004)
         {
-            _aoe = null;
+            _aoe = [];
             LineOrigin = null;
             LineRotation = null;
         }
@@ -240,29 +231,33 @@ class IrresistiblePull(BossModule module) : Components.GenericKnockback(module, 
     }
 }
 
-class Explosion(BossModule module) : Components.GenericAOEs(module, (uint)AID.Explosion)
+sealed class Explosion(BossModule module) : Components.GenericAOEs(module, (uint)AID.Explosion)
 {
     private readonly List<Actor> _orbs = [];
-    private DateTime _activation;
-    private static readonly AOEShapeCircle _shape = new(8);
-
     private readonly List<AOEInstance> _aoes = [];
+    private DateTime _activation;
+    private static readonly AOEShapeCircle _shape = new(8f);
+    private IrresistiblePull? _pull;
+    private VacuumSlice? _vacuum;
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _activation != default && _orbs.Count > 0 ? CollectionsMarshal.AsSpan(_aoes) : [];
-
-    public override void Update()
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         _aoes.Clear();
         if (_activation == default || _orbs.Count == 0)
-            return;
-        var pull = Module.FindComponent<IrresistiblePull>();
-        var vacuum = Module.FindComponent<VacuumSlice>();
-        var predict = pull?.Active == true && vacuum?.LineOrigin is not null && vacuum.LineRotation is not null;
-        foreach (var orb in _orbs)
+            return [];
+
+        _pull ??= Module.FindComponent<IrresistiblePull>();
+        _vacuum ??= Module.FindComponent<VacuumSlice>();
+        // orbs get pulled toward the vacuum line too, so show where they will end up
+        var predict = _pull?.Active == true && _vacuum?.LineOrigin is not null;
+
+        for (var i = 0; i < _orbs.Count; ++i)
         {
-            var pos = predict ? IrresistiblePull.Predict(orb.Position, vacuum!.LineOrigin!.Value, vacuum.LineRotation!.Value) : orb.Position;
+            var orb = _orbs[i];
+            var pos = predict ? IrresistiblePull.Predict(orb.Position, _vacuum!.LineOrigin!.Value, _vacuum.LineRotation!.Value) : orb.Position;
             _aoes.Add(new(_shape, pos, default, _activation));
         }
+        return CollectionsMarshal.AsSpan(_aoes);
     }
 
     public override void OnActorCreated(Actor actor)
@@ -306,20 +301,22 @@ class Explosion(BossModule module) : Components.GenericAOEs(module, (uint)AID.Ex
     }
 }
 
-class Touchdown(BossModule module) : Components.ProximityAOEs(module, (uint)AID.Touchdown, 15);
+sealed class Touchdown(BossModule module) : Components.ProximityAOEs(module, (uint)AID.Touchdown, 15);
 
-class HandsOfFlame(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(40, 3), (uint)TetherID.HandsOfFlame, (uint)AID.HandsOfFlameCharge)
+sealed class HandsOfFlame(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(40, 3), (uint)TetherID.HandsOfFlame, (uint)AID.HandsOfFlameCharge)
 {
     public override void Update()
     {
-        base.Update();
-        foreach (ref var b in CollectionsMarshal.AsSpan(CurrentBaits))
+        // the charge goes exactly to the tether target, so stretch the rect to it (only reallocate when it actually changes)
+        var baits = CollectionsMarshal.AsSpan(CurrentBaits);
+        for (var i = 0; i < baits.Length; ++i)
         {
+            ref var b = ref baits[i];
             if (b.Shape is AOEShapeRect shape)
             {
                 var length = (b.Target.Position - b.Source.Position).Length();
-                if (shape.LengthFront != length)
-                    b.Shape = new AOEShapeRect(length, shape.HalfWidth, shape.LengthBack, shape.DirectionOffset, shape.InvertForbiddenZone);
+                if (Math.Abs(shape.LengthFront - length) > 0.1f)
+                    b.Shape = new AOEShapeRect(length, shape.HalfWidth);
             }
         }
     }
@@ -353,13 +350,13 @@ class HandsOfHell(BossModule module) : Components.BaitAwayTethers(module, new AO
     }
 }
 
-class InstantIncineration(BossModule module) : Components.SingleTargetCast(module, (uint)AID.InstantIncineration);
-class Eruption(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Eruption, 8);
-class RadiantPlume(BossModule module) : Components.SimpleAOEs(module, (uint)AID.RadiantPlume, 8);
-class HeatBurst(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HeatBurst, new AOEShapeRect(37, 40));
-class ConflagStrike(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ConflagStrike, new AOEShapeCone(40, 135.Degrees()));
+sealed class InstantIncineration(BossModule module) : Components.SingleTargetCast(module, (uint)AID.InstantIncineration);
+sealed class Eruption(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Eruption, 8);
+sealed class RadiantPlume(BossModule module) : Components.SimpleAOEs(module, (uint)AID.RadiantPlume, 8);
+sealed class HeatBurst(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HeatBurst, new AOEShapeRect(37, 40));
+sealed class ConflagStrike(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ConflagStrike, new AOEShapeCone(40, 135.Degrees()));
 
-class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)AID.SpikeOfFlame)
+sealed class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)AID.SpikeOfFlame)
 {
     private readonly List<AOEInstance> _aoes = [];
     private static readonly AOEShapeCircle _shape = new(10);
@@ -368,20 +365,38 @@ class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)AID.Spik
 
     private void Predict(WPos ifritPos, DateTime activation, bool refreshActivation = false)
     {
-        var orbs = Module.Enemies((uint)OID.GreatBallOfFire).Where(o => !o.IsDeadOrDestroyed).ToList();
-        if (orbs.Count == 0)
-            return;
-
+        var orbs = Module.Enemies((uint)OID.GreatBallOfFire);
         if (_aoes.Count == 0)
         {
-            var kicked = orbs.MinBy(o => (o.Position - ifritPos).LengthSq())!; // ifrit tps next to the orb that gets kicked to center
-            foreach (var orb in orbs)
-                _aoes.Add(new(_shape, orb == kicked ? Arena.Center : orb.Position, default, activation));
+            // ifrit tps next to the orb that gets kicked to center
+            Actor? kicked = null;
+            var best = float.MaxValue;
+            for (var i = 0; i < orbs.Count; ++i)
+            {
+                var o = orbs[i];
+                if (o.IsDeadOrDestroyed)
+                    continue;
+                var d = (o.Position - ifritPos).LengthSq();
+                if (d < best)
+                {
+                    best = d;
+                    kicked = o;
+                }
+            }
+            if (kicked == null)
+                return;
+            for (var i = 0; i < orbs.Count; ++i)
+            {
+                var orb = orbs[i];
+                if (!orb.IsDeadOrDestroyed)
+                    _aoes.Add(new(_shape, orb == kicked ? Arena.Center : orb.Position, default, activation));
+            }
         }
         else if (refreshActivation)
         {
-            for (var i = 0; i < _aoes.Count; ++i)
-                _aoes[i] = _aoes[i] with { Activation = activation };
+            var aoes = CollectionsMarshal.AsSpan(_aoes);
+            for (var i = 0; i < aoes.Length; ++i)
+                aoes[i].Activation = activation;
         }
     }
 
@@ -395,7 +410,11 @@ class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)AID.Spik
                 break;
             case (uint)AID.SpikeOfFlame:
                 ++NumCasts;
-                _aoes.RemoveAll(a => a.Origin.AlmostEqual(caster.Position, 1.5f));
+                for (var i = _aoes.Count - 1; i >= 0; --i)
+                {
+                    if (_aoes[i].Origin.AlmostEqual(caster.Position, 1.5f))
+                        _aoes.RemoveAt(i);
+                }
                 break;
         }
     }
@@ -407,7 +426,7 @@ class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)AID.Spik
     }
 }
 
-class E06GarudaStates : StateMachineBuilder
+sealed class E06GarudaStates : StateMachineBuilder
 {
     private readonly E06Garuda _module;
 
@@ -417,7 +436,6 @@ class E06GarudaStates : StateMachineBuilder
         TrivialPhase()
             .ActivateOnEnter<Ferostorm>()
             .ActivateOnEnter<Superstorm>()
-            .ActivateOnEnter<Firestorm>()
             .ActivateOnEnter<InfernoHowl>()
             .ActivateOnEnter<AirBump>()
             .ActivateOnEnter<Thorns>()
@@ -442,7 +460,7 @@ class E06GarudaStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 719, NameID = 9287, PrimaryActorOID = (uint)OID.Boss)]
-public class E06Garuda(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsCircle(19.5f))
+public sealed class E06Garuda(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsCircle(19.5f))
 {
     private Actor? _ifrit;
     private Actor? _raktapaksa;
@@ -453,8 +471,8 @@ public class E06Garuda(WorldState ws, Actor primary) : BossModule(ws, primary, n
 
     protected override void UpdateModule()
     {
-        _ifrit ??= Enemies((uint)OID.Ifrit).FirstOrDefault(a => a.IsTargetable);
-        var rakta = Enemies((uint)OID.Raktapaksa).FirstOrDefault(a => a.IsTargetable);
+        _ifrit ??= FirstTargetable((uint)OID.Ifrit);
+        var rakta = FirstTargetable((uint)OID.Raktapaksa);
         if (rakta != null)
         {
             _raktapaksa = rakta;
@@ -462,11 +480,22 @@ public class E06Garuda(WorldState ws, Actor primary) : BossModule(ws, primary, n
         }
     }
 
+    private Actor? FirstTargetable(uint oid)
+    {
+        var actors = Enemies(oid);
+        for (var i = 0; i < actors.Count; ++i)
+        {
+            if (actors[i].IsTargetable)
+                return actors[i];
+        }
+        return null;
+    }
+
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {
-        Arena.Actor(PrimaryActor, Colors.Enemy);
-        Arena.Actor(_ifrit, Colors.Enemy);
-        Arena.Actor(_raktapaksa, Colors.Enemy);
+        Arena.Actor(PrimaryActor);
+        Arena.Actor(_ifrit);
+        Arena.Actor(_raktapaksa);
     }
 }
 

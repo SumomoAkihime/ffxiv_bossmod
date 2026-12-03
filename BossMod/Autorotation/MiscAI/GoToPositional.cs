@@ -23,7 +23,7 @@ public sealed class GoToPositional(RotationModuleManager manager, Actor player) 
     public override void Execute(StrategyValues strategy, ref Actor? primaryTarget, float estimatedAnimLockDelay, bool isMoving)
     {
         if (!Player.InCombat
-            || Player.FindStatus(ClassShared.AID.TrueNorth) != null
+            || Player.FindStatus((uint)ClassShared.SID.TrueNorth) != null
             || primaryTarget == null
             || primaryTarget is { Omnidirectional: true }
             || primaryTarget is { TargetID: var t, CastInfo: null, IsStrikingDummy: false } && t == Player.InstanceID)

@@ -47,18 +47,18 @@ public enum TetherID : uint
 {
     ViceAndVirtue = 17, // player->Boss
 }
-class FragorMaximus(BossModule module) : Components.RaidwideCast(module, (uint)AID.FragorMaximus);
-class ManaBurst(BossModule module) : Components.RaidwideCast(module, (uint)AID.ManaBurst);
-class EdensGravity(BossModule module) : Components.RaidwideCast(module, (uint)AID.EdensGravity);
-class DimensionalShift(BossModule module) : Components.RaidwideCast(module, (uint)AID.DimensionalShift);
-class ParadisalDive(BossModule module) : Components.ProximityAOEs(module, (uint)AID.ParadisalDive, 20f);
-class EdensFlare(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EdensFlare, new AOEShapeDonut(5f, 60f));
-class EdensBlizzardIII(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EdensBlizzardIII, new AOEShapeCircle(10f));
-class EdensFireIII(BossModule module) : Components.IconStackSpread(module, 0, (uint)IconID.FireIIISpread, 0, (uint)AID.EdensFireIII, 0, 5, 0);
-class EdensThunderIII(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EdensThunderIII, new AOEShapeRect(40f, 5f));
-class PureBeam(BossModule module) : Components.SimpleAOEs(module, (uint)AID.PureBeam, new AOEShapeRect(60f, 2f));
-class ParadiseLost(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ParadiseLost, new AOEShapeCircle(6));
-class ViceAndVirtueGravity(BossModule module) : Components.IconStackSpread(module, 0, (uint)IconID.GravitySpread, 0, (uint)AID.ViceOfApathy, 0, 5, 3.2f)
+sealed class FragorMaximus(BossModule module) : Components.RaidwideCast(module, (uint)AID.FragorMaximus);
+sealed class ManaBurst(BossModule module) : Components.RaidwideCast(module, (uint)AID.ManaBurst);
+sealed class EdensGravity(BossModule module) : Components.RaidwideCast(module, (uint)AID.EdensGravity);
+sealed class DimensionalShift(BossModule module) : Components.RaidwideCast(module, (uint)AID.DimensionalShift);
+sealed class ParadisalDive(BossModule module) : Components.ProximityAOEs(module, (uint)AID.ParadisalDive, 20f);
+sealed class EdensFlare(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EdensFlare, new AOEShapeDonut(5f, 60f));
+sealed class EdensBlizzardIII(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EdensBlizzardIII, new AOEShapeCircle(10f));
+sealed class EdensFireIII(BossModule module) : Components.IconStackSpread(module, 0, (uint)IconID.FireIIISpread, default, (uint)AID.EdensFireIII, 0, 5, 0);
+sealed class EdensThunderIII(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EdensThunderIII, new AOEShapeRect(40f, 5f));
+sealed class PureBeam(BossModule module) : Components.SimpleAOEs(module, (uint)AID.PureBeam, new AOEShapeRect(60f, 2f));
+sealed class ParadiseLost(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ParadiseLost, new AOEShapeCircle(6));
+sealed class ViceAndVirtueGravity(BossModule module) : Components.IconStackSpread(module, 0, (uint)IconID.GravitySpread, default, (uint)AID.ViceOfApathy, 0, 5, 3.2f)
 {
     public DateTime Activation;
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
@@ -77,23 +77,25 @@ class ViceAndVirtueGravity(BossModule module) : Components.IconStackSpread(modul
             //Don't drop void zone under boss.
             hints.AddForbiddenZone(new SDCircle(Module.PrimaryActor.Position, 6f), Activation);
             //Spread further than the minimum 5 units to ensure there is a path to run between puddles.
-            foreach (var spreadTarget in ActiveSpreads.Select(s => s.Target))
+            var spreads = ActiveSpreads;
+            var count = spreads.Count;
+            for (var i = 0; i < count; ++i)
             {
-                hints.AddForbiddenZone(new SDCircle(spreadTarget.Position, 6f), Activation);
+                hints.AddForbiddenZone(new SDCircle(spreads[i].Target.Position, 6f), Activation);
             }
         }
         base.AddAIHints(slot, actor, assignment, hints);
     }
 }
 
-class ViceAndVirtueLines(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(100f, 3f), (uint)TetherID.ViceAndVirtue, (uint)AID.ViceAndVirtueLines);
-class GravityPuddle(BossModule module) : Components.VoidzoneAtCastTarget(module, 5, (uint)AID.ViceOfApathy, m => m.Enemies((uint)OID.GravityPuddle).Where(z => z.EventState != 7), 0);
-class PureLight(BossModule module) : Components.SimpleAOEs(module, (uint)AID.PureLight, new AOEShapeRect(60f, 60f));
-class GuardianOfParadise(BossModule module) : Components.Adds(module, (uint)OID.GuardianOfParadise);
-class ManaSlice(BossModule module) : Components.Cleave(module, (uint)AID.ManaSlice, new AOEShapeCone(15, 45.Degrees()), [(uint)OID.GuardianOfParadise]); // TODO: verify angle. Radius definitely larger than 6y, likely 10. 15 for safety
-class SpearOfParadise(BossModule module) : Components.SingleTargetCast(module, (uint)AID.SpearOfParadise);
+sealed class ViceAndVirtueLines(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(100f, 3f), (uint)TetherID.ViceAndVirtue, (uint)AID.ViceAndVirtueLines);
+sealed class GravityPuddle(BossModule module) : Components.VoidzoneAtCastTarget(module, 5, (uint)AID.ViceOfApathy, m => m.Enemies((uint)OID.GravityPuddle), 0);
+sealed class PureLight(BossModule module) : Components.SimpleAOEs(module, (uint)AID.PureLight, new AOEShapeRect(60f, 60f));
+sealed class GuardianOfParadise(BossModule module) : Components.Adds(module, (uint)OID.GuardianOfParadise);
+sealed class ManaSlice(BossModule module) : Components.Cleave(module, (uint)AID.ManaSlice, new AOEShapeCone(15, 45.Degrees()), [(uint)OID.GuardianOfParadise]); // TODO: verify angle. Radius definitely larger than 6y, likely 10. 15 for safety
+sealed class SpearOfParadise(BossModule module) : Components.SingleTargetCast(module, (uint)AID.SpearOfParadise);
 
-class DeltaAttack(BossModule module) : BossComponent(module)
+sealed class DeltaAttack(BossModule module) : BossComponent(module)
 {
     public DateTime activation;
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
@@ -134,7 +136,7 @@ class DeltaAttack(BossModule module) : BossComponent(module)
     }
 }
 
-class E01EdenPrimeStates : StateMachineBuilder
+sealed class E01EdenPrimeStates : StateMachineBuilder
 {
     public E01EdenPrimeStates(BossModule module) : base(module)
     {
@@ -162,4 +164,4 @@ class E01EdenPrimeStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "AndMyAxe", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 653, NameID = 8345)]
-public class E01EdenPrime(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsSquare(19.5f)); //death wall at ~20
+public sealed class E01EdenPrime(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsSquare(19.5f)); //death wall at ~20

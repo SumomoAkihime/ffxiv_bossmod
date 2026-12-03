@@ -64,10 +64,14 @@ class SeduceOld(BossModule module) : Components.GenericAOEs(module)
         }
     }
 
+    private AOEInstance[] _aoesBuffer = [];
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         var count = openChests.Count;
-        var aoes = new AOEInstance[count + 1];
+        var aoesLen = count + 1;
+        if (_aoesBuffer.Length < aoesLen)
+            _aoesBuffer = new AOEInstance[aoesLen];
+        var aoes = _aoesBuffer;
         for (var i = 0; i < count; ++i)
         {
             aoes[i] = new(circle, openChests[i].Center);
@@ -77,7 +81,7 @@ class SeduceOld(BossModule module) : Components.GenericAOEs(module)
             aoe.InvertForbiddenZone = !IsOld(actor) && active;
             aoes[count] = new(aoe, Arena.Center, color: IsOld(actor) || !active ? default : Colors.SafeFromAOE);
         }
-        return aoes;
+        return aoes.AsSpan(0, aoesLen);
     }
 
     public override void OnActorEAnim(Actor actor, uint state)

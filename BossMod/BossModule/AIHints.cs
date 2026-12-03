@@ -55,14 +55,17 @@ public sealed class AIHints
         public void ForcePriority(int priority) => _priority = priority;
     }
 
+    [Flags]
     public enum SpecialMode
     {
-        Normal,
-        Pyretic, // pyretic/acceleration bomb type of effects - no movement, no actions, no casting allowed at activation time
-        PyreticMove, // movement-only pyretic condition - movement is forbidden, actions may still be allowed
-        NoMovement, // no movement allowed
-        Freezing, // should be moving at activation time
-        Misdirection, // temporary misdirection - if current time is greater than activation, use special pathfinding codepath
+        Normal = 0,
+        NoMovement = 1 << 0,
+        NoActions = 1 << 1,
+        MustMove = 1 << 2,
+        Misdirection = 1 << 3,
+        Freezing = MustMove,
+        Pyretic = NoMovement | NoActions,
+        PyreticMove = NoMovement,
     }
 
     public enum PredictedDamageType
@@ -590,7 +593,7 @@ public sealed class AIHints
     }
 
     // simple goal zone that returns 1 if target is in range (usually melee), 2 if it's also in correct positional
-    public static Func<WPos, float> GoalSingleTarget(WPos target, Angle rotation, Positional positional, float radius)
+    public static Func<WPos, float> GoalSingleTarget(WPos target, Angle rotation, Positional positional, float radius, float cushion = 0f)
     {
         if (positional == Positional.Any)
         {
@@ -599,6 +602,7 @@ public sealed class AIHints
 
         var effRsq = radius * radius;
         var targetDir = rotation.ToDirection();
+        var cushionThreshold = cushion * 1.41421356f;
         return p =>
         {
             var offset = p - target;
@@ -612,19 +616,19 @@ public sealed class AIHints
             var side = Math.Abs(targetDir.Dot(offset.OrthoL()));
             var inPositional = positional switch
             {
-                Positional.Flank => side > Math.Abs(front),
-                Positional.Rear => -front > side,
-                Positional.Front => front > side, // TODO: reconsider this, it's not a real positional?..
+                Positional.Flank => side - Math.Abs(front) > cushionThreshold,
+                Positional.Rear => -front - side > cushionThreshold,
+                Positional.Front => front - side > cushionThreshold, // TODO: reconsider this, it's not a real positional?..
                 _ => false
             };
             return inPositional ? 2f : 1f;
         };
     }
-    public static Func<WPos, float> GoalSingleTarget(Actor target, Positional positional, float range = 2.6f) => GoalSingleTarget(target.Position, target.Rotation, positional, range + target.HitboxRadius);
+    public static Func<WPos, float> GoalSingleTarget(Actor target, Positional positional, float range = 2.6f, float cushion = 0f) => GoalSingleTarget(target.Position, target.Rotation, positional, range + target.HitboxRadius, cushion);
 
-    public Func<WPos, float> GoalSingleTarget(Actor target, Positional positional, Actor player, ActorState actorState, float range = 2.6f)
+    public Func<WPos, float> GoalSingleTarget(Actor target, Positional positional, Actor player, ActorState actorState, float range = 2.6f, float cushion = 0f)
     {
-        var f = GoalSingleTarget(target.Position, target.Rotation, positional, range + target.HitboxRadius);
+        var f = GoalSingleTarget(target.Position, target.Rotation, positional, range + target.HitboxRadius, cushion);
         var g = FollowTarget(target, player, actorState, range);
 
         return p => f(p) + g(p);

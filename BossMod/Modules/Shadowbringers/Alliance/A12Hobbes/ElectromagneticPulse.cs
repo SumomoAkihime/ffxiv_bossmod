@@ -1,53 +1,51 @@
 namespace BossMod.Shadowbringers.Alliance.A12Hobbes;
 
-class ElectromagneticPulse(BossModule module) : Components.GenericAOEs(module, (uint)AID.ElectromagneticPulse)
+sealed class ElectromagneticPulse(BossModule module) : Components.GenericAOEs(module, (uint)AID.ElectromagneticPulse)
 {
-    enum Pattern
-    {
-        None,
-        Odd,
-        Even
-    }
-    private Pattern _pattern;
+    private static readonly AOEShapeRect rect = new(5f, 20f);
+    private static readonly Angle rotation = -60f.Degrees();
+    private static readonly WPos[] odd = MakeStrips(20f);
+    private static readonly WPos[] even = MakeStrips(15f);
+    private readonly List<AOEInstance> _aoes = new(5);
 
-    public DateTime Activation { get; private set; }
+    private static WPos[] MakeStrips(float startOffset)
+    {
+        var pos = A12Hobbes.PlatformCenters[0] + 120f.Degrees().ToDirection() * startOffset;
+        var step = 300f.Degrees().ToDirection() * 10f;
+        var result = new WPos[5];
+        for (var i = 0; i < 5; ++i)
+        {
+            result[i] = pos;
+            pos += step;
+        }
+        return result;
+    }
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-    {
-        var center = new WPos(-831, -225);
-        var angleToCenter = 120.Degrees();
-        var startPos = _pattern switch
-        {
-            Pattern.Odd => center + angleToCenter.ToDirection() * 20,
-            Pattern.Even => center + angleToCenter.ToDirection() * 15,
-            _ => default
-        };
-        if (startPos == default)
-            return [];
-
-        AOEInstance[] aoes = new AOEInstance[5];
-        for (var i = 0; i < 5; i++)
-        {
-            aoes[i] = new(new AOEShapeRect(5, 20), startPos, -60.Degrees(), activation: Activation);
-            startPos += 300.Degrees().ToDirection() * 10;
-        }
-        return aoes;
-    }
+        => A12Hobbes.PlatformIndex(actor.Position) == 0 ? CollectionsMarshal.AsSpan(_aoes) : [];
 
     public override void OnMapEffect(byte index, uint state)
     {
-        if (index == 3)
+        if (index == 0x03)
         {
-            if (state == 0x00400020)
+            if (state == 0x00400020u)
             {
-                _pattern = Pattern.Even;
-                Activation = WorldState.FutureTime(4.2f);
+                AddStrips(even);
             }
-            else if (state == 0x02000100)
+            else if (state == 0x02000100u)
             {
-                _pattern = Pattern.Odd;
-                Activation = WorldState.FutureTime(4.2f);
+                AddStrips(odd);
             }
+        }
+    }
+
+    private void AddStrips(WPos[] strips)
+    {
+        _aoes.Clear();
+        var act = WorldState.FutureTime(4.2d);
+        for (var i = 0; i < 5; ++i)
+        {
+            _aoes.Add(new(rect, strips[i], rotation, act));
         }
     }
 
@@ -55,8 +53,8 @@ class ElectromagneticPulse(BossModule module) : Components.GenericAOEs(module, (
     {
         if (spell.Action.ID == WatchedAction)
         {
-            NumCasts++;
-            _pattern = Pattern.None;
+            ++NumCasts;
+            _aoes.Clear();
         }
     }
 }

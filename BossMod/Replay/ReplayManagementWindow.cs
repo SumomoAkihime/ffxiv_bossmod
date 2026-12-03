@@ -363,7 +363,7 @@ public sealed class ReplayManagementWindow : UIWindow
 
         try
         {
-            _recorder = new(_ws, _config.WorldLogFormat, true, _logDir, prefix + GetPrefix());
+            _recorder = new(_ws, _config.WorldLogFormat, true, _logDir, prefix + GetPrefix(), _config.Anonymize);
         }
         catch (Exception ex)
         {
@@ -430,23 +430,27 @@ public sealed class ReplayManagementWindow : UIWindow
 
         prefix ??= "World";
         prefix = Utils.StringToIdentifier(prefix);
+        prefix = KnownDutyPrefix(_ws.CurrentCFCID, prefix) ?? prefix;
 
         var player = _ws.Party.Player();
         if (player != null)
         {
-            prefix += "_" + player.Class + player.Level + "_";
-
-            var nameParts = player.Name.Split(' ');
-            List<string> shortenedParts = [];
-            var nameLen = nameParts.Length;
-            for (var i = 0; i < nameLen; ++i)
+            prefix += "_" + player.Class + player.Level;
+            if (!_config.Anonymize)
             {
-                ref var part = ref nameParts[i];
-                var len = Math.Min(2, part.Length);
-                shortenedParts.Add(part[..len]);
+                var nameParts = player.Name.Split(' ');
+                List<string> shortenedParts = [];
+                var nameLen = nameParts.Length;
+                for (var i = 0; i < nameLen; ++i)
+                {
+                    ref var part = ref nameParts[i];
+                    var len = Math.Min(2, part.Length);
+                    shortenedParts.Add(part[..len]);
+                }
+
+                prefix += "_" + string.Join("_", shortenedParts);
             }
 
-            prefix += string.Join("_", shortenedParts);
         }
 
         var cf = FFXIVClientStructs.FFXIV.Client.Game.UI.ContentsFinder.Instance();
@@ -471,6 +475,29 @@ public sealed class ReplayManagementWindow : UIWindow
         }
 
         return prefix;
+    }
+
+    private static string? KnownDutyPrefix(uint cfcId, string dutyName)
+    {
+        if (cfcId == default || dutyName.Length == 0)
+        {
+            return null;
+        }
+        foreach (var info in BossModuleRegistry.RegisteredModules.Values)
+        {
+            if (info.GroupID != cfcId || info.GroupType is BossModuleInfo.GroupType.None or BossModuleInfo.GroupType.ForayFATE or BossModuleInfo.GroupType.Quest
+                or BossModuleInfo.GroupType.Fate or BossModuleInfo.GroupType.Hunt or BossModuleInfo.GroupType.GoldSaucer)
+            {
+                continue;
+            }
+            var parts = info.ModuleType.Namespace?.Split('.');
+            if (parts == null || parts.Length < 3)
+            {
+                continue;
+            }
+            return $"{info.Expansion.ShortName()}_{parts[2]}_{dutyName}";
+        }
+        return null;
     }
 
     private string OpenDirectory(DirectoryInfo dir)

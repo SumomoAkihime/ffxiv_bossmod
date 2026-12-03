@@ -47,7 +47,7 @@ public enum IconID : uint
     TsunamiKnockbackFromPlayer = 173, // player->self
 }
 
-class RipCurrent(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeRect(50f, 3f), (uint)IconID.RipCurrentTarget, (uint)AID.RipCurrentCast, activationDelay: 5.1f, damageType: AIHints.PredictedDamageType.Tankbuster)
+sealed class RipCurrent(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeRect(50f, 3f), (uint)IconID.RipCurrentTarget, (uint)AID.RipCurrentCast, activationDelay: 5.1f, damageType: AIHints.PredictedDamageType.Tankbuster)
 {
     // if not targetted, limit how far they will run to try to dodge bait.
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
@@ -63,12 +63,12 @@ class RipCurrent(BossModule module) : Components.BaitAwayIcon(module, new AOESha
     }
 }
 
-class TemporaryCurrentRight(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TemporaryCurrentRight, new AOEShapeRect(76f, 15f));
-class TemporaryCurrentLeft(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TemporaryCurrentLeft, new AOEShapeRect(76f, 15f));
-class TidalRoar(BossModule module) : Components.RaidwideCast(module, (uint)AID.TidalRoar);
-class Tsunami(BossModule module) : Components.RaidwideCast(module, (uint)AID.Tsunami);
+sealed class TemporaryCurrentRight(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TemporaryCurrentRight, new AOEShapeRect(76f, 15f));
+sealed class TemporaryCurrentLeft(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TemporaryCurrentLeft, new AOEShapeRect(76f, 15f));
+sealed class TidalRoar(BossModule module) : Components.RaidwideCast(module, (uint)AID.TidalRoar);
+sealed class Tsunami(BossModule module) : Components.RaidwideCast(module, (uint)AID.Tsunami);
 
-class MonsterWave(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MonsterWave, 6f);
+sealed class MonsterWave(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MonsterWave, 6f);
 
 class TidalWave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.TidalWave, 20, kind: Kind.DirForward)
 {
@@ -87,8 +87,9 @@ class TidalWave(BossModule module) : Components.SimpleKnockbacks(module, (uint)A
         }
     }
 }
-class UnderseaQuakeSides(BossModule module) : Components.SimpleAOEs(module, (uint)AID.UnderseaQuakeSides, new AOEShapeRect(40f, 5f));
-class UnderseaQuakeMid(BossModule module) : Components.SimpleAOEs(module, (uint)AID.UnderseaQuakeMid, new AOEShapeRect(40f, 10f))
+
+sealed class UnderseaQuakeSides(BossModule module) : Components.SimpleAOEs(module, (uint)AID.UnderseaQuakeSides, new AOEShapeRect(40f, 5f));
+sealed class UnderseaQuakeMid(BossModule module) : Components.SimpleAOEs(module, (uint)AID.UnderseaQuakeMid, new AOEShapeRect(40f, 10f))
 {
     public DateTime Activation;
     public DateTime VoidZoneTime;
@@ -130,9 +131,10 @@ class UnderseaQuakeMid(BossModule module) : Components.SimpleAOEs(module, (uint)
     }
 }
 
-class ArenaChange(BossModule module) : BossComponent(module)
+sealed class ArenaChange(BossModule module) : BossComponent(module)
 {
-    Shape MakePlatform(float offX, float offZ) => new Rectangle(Arena.Center + new WDir(offX, offZ), 5, 20);
+    // two 10y wide side platforms remain once the middle is gone (built once, not on every director update)
+    private static readonly ArenaBoundsCustom splitArena = new([new Rectangle(new(85f, 100f), 5f, 20f), new Rectangle(new(115f, 100f), 5f, 20f)]);
 
     public override void OnEventDirectorUpdate(uint updateID, uint param1, uint param2, uint param3, uint param4)
     {
@@ -141,57 +143,64 @@ class ArenaChange(BossModule module) : BossComponent(module)
         {
             if (param1 == 15) //Ryne restored arena.
             {
-                Arena.Bounds = new ArenaBoundsRect(20, 20);
+                Arena.Bounds = new ArenaBoundsRect(20f, 20f);
+                Arena.Center = new(100f, 100f);
             }
             if (param1 == 63) //Leviathan heads removed sides of platform.
             {
-                Arena.Bounds = new ArenaBoundsRect(10, 20); //center of platform remains.
+                Arena.Bounds = new ArenaBoundsRect(10f, 20f); //center of platform remains.
+                Arena.Center = new(100f, 100f);
             }
             if (param1 == 1984) //Leviathan has removed the middle of the arena.
             {
-                Arena.Bounds = new ArenaBoundsCustom([MakePlatform(15, 0), MakePlatform(-15, 0)]);
+                Arena.Bounds = splitArena;
+                Arena.Center = splitArena.Center;
             }
         }
     }
 }
 
 //Difficulty: These voidzones only have an animation state as far as I can tell. The underlying eventObj persists long after the void zones are safe. We need to make them safe once the corresponding animation has finished.
-class MaelstromVoidZones(BossModule module) : Components.Voidzone(module, 8f, m => m.Enemies((uint)OID.MaelstromVoidZone))
+sealed class MaelstromVoidZones(BossModule module) : Components.GenericAOEs(module)
 {
-    public List<Actor> voidZoneActors = [];
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => voidZoneActors.Select(s => new AOEInstance(Shape, s.Position)).ToArray();
+    private static readonly AOEShapeCircle circle = new(8f);
+    private readonly List<AOEInstance> _aoes = [];
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
     public override void OnActorCreated(Actor actor)
     {
-        base.OnActorCreated(actor);
         if (actor.OID == (uint)OID.MaelstromVoidZone)
         {
-            voidZoneActors.Add(actor);
+            _aoes.Add(new(circle, actor.Position, actorID: actor.InstanceID));
         }
     }
     public override void OnActorEAnim(Actor actor, uint state)
     {
-        base.OnActorEAnim(actor, state);
-        if (actor.OID == (uint)OID.MaelstromVoidZone)
+        if (actor.OID == (uint)OID.MaelstromVoidZone && state == 0x00040008)
         {
-            if (state == 0x00040008)
-            {
-                voidZoneActors.Remove(actor);
-            }
+            Remove(actor);
         }
     }
-    //make sure AI hints also clear void zones when they have animated.
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    public override void OnActorDestroyed(Actor actor)
     {
-        foreach (var v in voidZoneActors)
+        if (actor.OID == (uint)OID.MaelstromVoidZone)
         {
-            hints.AddForbiddenZone(Shape.Distance(v.Position, v.Rotation));
+            Remove(actor);
+        }
+    }
+    private void Remove(Actor actor)
+    {
+        var id = actor.InstanceID;
+        for (var i = _aoes.Count - 1; i >= 0; --i)
+        {
+            if (_aoes[i].ActorID == id)
+                _aoes.RemoveAt(i);
         }
     }
 }
-class SpinningDive(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SpinningDive, new AOEShapeRect(64f, 10f)); //I think this is the Tsunami portal charges?
+sealed class SpinningDive(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SpinningDive, new AOEShapeRect(64f, 10f)); //I think this is the Tsunami portal charges?
 
-class DrenchingPulseSpread(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.DrenchingPulseSpread, (uint)AID.FreakWave, 5f, 7f);
-class CrashingPulseStack(BossModule module) : Components.StackWithIcon(module, (uint)IconID.CrashingPulseStack, (uint)AID.KillerWave, 5f, 7f, 4) //same icon and radius as SmotheringWaters. icon appears ~4 seconds before effect.
+sealed class DrenchingPulseSpread(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.DrenchingPulseSpread, (uint)AID.FreakWave, 5f, 7f);
+sealed class CrashingPulseStack(BossModule module) : Components.StackWithIcon(module, (uint)IconID.CrashingPulseStack, (uint)AID.KillerWave, 6f, 7f, 4)
 {
     public override void OnStatusLose(Actor actor, ref ActorStatus status)
     {
@@ -204,22 +213,23 @@ class CrashingPulseStack(BossModule module) : Components.StackWithIcon(module, (
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);
-        foreach (var s in Stacks)
+        var count = Stacks.Count;
+        for (var i = 0; i < count; ++i)
         {
-            hints.AddForbiddenZone(new AOEShapeDonut(19, 100), new WPos(100, 80), default, s.Activation); // bring stack marker to boss.
+            hints.AddForbiddenZone(new SDInvertedCircle(new WPos(100f, 80f), 19f), Stacks[i].Activation); // bring stack marker to boss.
         }
     }
 }
 
-class TsunamiDonut(BossModule module) : Components.GenericBaitAway(module)
+sealed class TsunamiDonut(BossModule module) : Components.GenericBaitAway(module)
 {
     public static readonly AOEShape Donut = new AOEShapeDonut(5, 10);
 
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
-        switch ((SID)status.ID)
+        switch (status.ID)
         {
-            case SID.SwirlingWaters:
+            case (uint)SID.SwirlingWaters:
                 CurrentBaits.Add(new(actor, actor, Donut, status.ExpireAt));
                 break;
         }
@@ -227,10 +237,14 @@ class TsunamiDonut(BossModule module) : Components.GenericBaitAway(module)
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        switch ((AID)spell.Action.ID)
+        switch (spell.Action.ID)
         {
-            case AID.SwirlingTsunami:
-                CurrentBaits.RemoveAll(b => b.Target.InstanceID == spell.MainTargetID);
+            case (uint)AID.SwirlingTsunami:
+                for (var i = CurrentBaits.Count - 1; i >= 0; --i)
+                {
+                    if (CurrentBaits[i].Target.InstanceID == spell.MainTargetID)
+                        CurrentBaits.RemoveAt(i);
+                }
                 break;
         }
     }
@@ -240,81 +254,91 @@ class TsunamiDonut(BossModule module) : Components.GenericBaitAway(module)
         if (EnableHints)
         {
             base.AddAIHints(slot, actor, assignment, hints);
-            foreach (var b in CurrentBaits)
+            var count = CurrentBaits.Count;
+            for (var i = 0; i < count; ++i)
             {
+                var b = CurrentBaits[i];
                 if (actor == b.Source)
                 {
-                    hints.AddForbiddenZone(new AOEShapeDonut(1, 100), new WPos(100, 84), default, b.Activation); // stack right in front of boss.
+                    hints.AddForbiddenZone(new SDInvertedCircle(new WPos(100f, 84f), 1f), b.Activation); // stack right in front of boss.
                 }
             }
         }
     }
 }
-class SurgingWaters(BossModule module) : Components.GenericKnockback(module)
+sealed class SurgingWaters(BossModule module) : Components.GenericKnockback(module)
 {
     readonly List<(Actor Source, DateTime Activation)> _sources = [];
+    private readonly List<Knockback> _kbs = [];
 
-    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor) => _sources.Select(s => new Knockback(s.Source.Position, 12, s.Activation)).ToArray(); //TODO: verify knockback distance
+    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
+    {
+        _kbs.Clear();
+        for (var i = 0; i < _sources.Count; ++i)
+        {
+            var s = _sources[i];
+            _kbs.Add(new(s.Source.Position, 13f, s.Activation));
+        }
+        return CollectionsMarshal.AsSpan(_kbs);
+    }
 
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
-        if ((SID)status.ID == SID.SurgingWaters)
+        if (status.ID == (uint)SID.SurgingWaters)
             _sources.Add((actor, status.ExpireAt));
     }
     public override void OnStatusLose(Actor actor, ref ActorStatus status)
     {
-        if ((SID)status.ID == SID.SurgingWaters)
-            _sources.RemoveAll(s => s.Source == actor);
+        if (status.ID == (uint)SID.SurgingWaters)
+        {
+            for (var i = _sources.Count - 1; i >= 0; --i)
+            {
+                if (_sources[i].Source == actor)
+                    _sources.RemoveAt(i);
+            }
+        }
     }
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);
-        foreach (var s in _sources)
+        for (var i = 0; i < _sources.Count; ++i)
         {
-            if (actor == s.Source)
-            {
-                hints.AddForbiddenZone(new AOEShapeDonut(1, 100), new WPos(100, 81), default, s.Activation); //knock group straight back to max melee
-            }
-            else
-            {
-                hints.AddForbiddenZone(new AOEShapeDonut(1, 100), new WPos(100, 84), default, s.Activation); //group stack in center
-            }
+            var s = _sources[i];
+            // knock group straight back to max melee / group stack in center
+            hints.AddForbiddenZone(new SDInvertedCircle(actor == s.Source ? new WPos(100f, 81f) : new WPos(100f, 84f), 1f), s.Activation);
         }
     }
 }
 
-class TsunamiStackSpread(BossModule module) : Components.GenericStackSpread(module)
+sealed class TsunamiStackSpread(BossModule module) : Components.GenericStackSpread(module)
 {
-    public float StackRadius = 5;
-    public float SpreadRadius = 5;
+    public float StackRadius = 6;
+    public float SpreadRadius = 6;
     public int MinStackSize = 4;
     public int MaxStackSize = 8;
-
-    public IEnumerable<Actor> ActiveStackTargets => ActiveStacks.Select(s => s.Target);
-    public IEnumerable<Actor> ActiveSpreadTargets => ActiveSpreads.Select(s => s.Target);
 
     public void AddStack(Actor target, DateTime activation = default, BitMask forbiddenPlayers = default) => Stacks.Add(new(target, StackRadius, MinStackSize, MaxStackSize, activation, forbiddenPlayers));
     public void AddSpread(Actor target, DateTime activation = default) => Spreads.Add(new(target, SpreadRadius, activation));
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
-        switch ((SID)status.ID)
+        switch (status.ID)
         {
-            case SID.SplashingWaters:
+            case (uint)SID.SplashingWaters:
                 AddSpread(actor, status.ExpireAt);
                 break;
-            case SID.SmotheringWaters:
+            case (uint)SID.SmotheringWaters:
                 AddStack(actor, status.ExpireAt);
                 break;
         }
     }
     public override void OnStatusLose(Actor actor, ref ActorStatus status)
     {
-        switch ((SID)status.ID)
+        switch (status.ID)
         {
-            case SID.SplashingWaters:
+            case (uint)SID.SplashingWaters:
                 Spreads.Clear();
                 break;
-            case SID.SmotheringWaters:
+            case (uint)SID.SmotheringWaters:
                 Stacks.Clear();
                 break;
 
@@ -333,7 +357,7 @@ class TsunamiStackSpread(BossModule module) : Components.GenericStackSpread(modu
     }
 }
 
-class E03LeviathanStates : StateMachineBuilder
+sealed class E03LeviathanStates : StateMachineBuilder
 {
     public E03LeviathanStates(BossModule module) : base(module)
     {
@@ -359,4 +383,4 @@ class E03LeviathanStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 682, NameID = 8486)]
-public class E03Leviathan(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsRect(20, 20));
+public sealed class E03Leviathan(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsRect(20, 20));

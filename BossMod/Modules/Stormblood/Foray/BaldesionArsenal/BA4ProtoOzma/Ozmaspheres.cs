@@ -20,19 +20,23 @@ sealed class Ozmaspheres(BossModule module) : Components.GenericAOEs(module)
         return orbz;
     }
 
+    private AOEInstance[] _aoesBuffer = [];
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         var orbs = GetOrbs(Module);
         var count = orbs.Count;
         if (count == 0 || actor.Role == Role.Tank)
             return [];
-        var aoes = new AOEInstance[count];
+        var aoesLen = count;
+        if (_aoesBuffer.Length < aoesLen)
+            _aoesBuffer = new AOEInstance[aoesLen];
+        var aoes = _aoesBuffer;
         for (var i = 0; i < count; ++i)
         {
             var o = orbs[i];
             aoes[i] = new(capsule, o.Position, o.Rotation);
         }
-        return aoes;
+        return aoes.AsSpan(0, aoesLen);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)

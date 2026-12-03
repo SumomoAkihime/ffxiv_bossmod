@@ -5,6 +5,12 @@ class A33ThunderGodStates : StateMachineBuilder
     public A33ThunderGodStates(BossModule module) : base(module)
     {
         TrivialPhase()
+            .ActivateOnEnter<EphemeralDivineRuination>()
+            .ActivateOnEnter<CleansingStrike>()
+            .ActivateOnEnter<Burst>()
+            .ActivateOnEnter<Adds>()
+            .ActivateOnEnter<CrushAccessory>()
+            .ActivateOnEnter<CrushHelm>()
             .ActivateOnEnter<Colosseum>()
             .ActivateOnEnter<HallowedBolt>()
             .ActivateOnEnter<TGHolySword>()

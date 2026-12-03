@@ -51,10 +51,9 @@ internal sealed class DTRProvider : IDisposable
 
         var show2 = _aiConfig.ShowDTR;
         _aiEntry.Shown = show2;
-        var beh = _ai.Beh;
         if (show2)
         {
-            _aiEntry.Text = Loc.Tr("AI: {0}", beh == null ? Loc.Tr("Off") : Loc.Tr("On"));
+            _aiEntry.Text = Loc.Tr("AI: {0}", AIControls.ShortStatus(_ai));
         }
 
         if (_wantOpenPopup && _mgr.Player != null)

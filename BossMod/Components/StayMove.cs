@@ -5,7 +5,8 @@
 [SkipLocalsInit]
 public class StayMove(BossModule module, double maxTimeToShowHint = 1e3d) : BossComponent(module)
 {
-    public enum Requirement { None, Stay, Stay2, Move }
+    [Flags]
+    public enum Requirement { None = 0, Stay2 = 1, NoActions = 2, Move = 4, Stay = Stay2 | NoActions }
     public readonly struct PlayerState(Requirement requirement, DateTime activation, int priority = 0, DateTime finish = default)
     {
         public readonly Requirement Requirement = requirement;
@@ -20,27 +21,14 @@ public class StayMove(BossModule module, double maxTimeToShowHint = 1e3d) : Boss
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         ref readonly var state = ref PlayerStates[slot];
-        switch (state.Requirement)
+        if (state.Activation <= WorldState.FutureTime(MaxTimeToShowHint))
         {
-            case Requirement.Stay:
-                if (state.Activation <= WorldState.FutureTime(MaxTimeToShowHint))
-                {
-                    hints.Add("Stop everything!", actor.PrevPosition != actor.PrevPosition || actor.CastInfo != null || actor.TargetID != default); // note: assume if target is selected, we might autoattack...
-                }
-                break;
-            case Requirement.Stay2:
-                if (state.Activation <= WorldState.FutureTime(MaxTimeToShowHint))
-                {
-                    hints.Add("Don't move!", actor.PrevPosition != actor.PrevPosition); // you are allowed to attack here, only moving is forbidden
-                }
-                break;
-            case Requirement.Move:
-                if (state.Activation <= WorldState.FutureTime(MaxTimeToShowHint))
-                {
-                    hints.Add("Move!", actor.PrevPosition == actor.PrevPosition && actor.PosRot.Y == actor.PrevPosRot.Y);
-                }
-                break;
-
+            if (state.Requirement.HasFlag(Requirement.Stay2))
+                hints.Add("Don't move!", actor.PosRot.AsVector3() != actor.PrevPosRot.AsVector3());
+            if (state.Requirement.HasFlag(Requirement.NoActions))
+                hints.Add("Stop attacking!", actor.CastInfo != null || actor.TargetID != default);
+            if (state.Requirement.HasFlag(Requirement.Move))
+                hints.Add("Move!", actor.PosRot.AsVector3() == actor.PrevPosRot.AsVector3());
         }
         if (actor.IsDead && state.Requirement != Requirement.None)
         {
@@ -55,18 +43,8 @@ public class StayMove(BossModule module, double maxTimeToShowHint = 1e3d) : Boss
         {
             return;
         }
-        switch (state.Requirement)
-        {
-            case Requirement.Stay:
-                hints.AddSpecialMode(AIHints.SpecialMode.Pyretic, state.Activation, state.Finish);
-                break;
-            case Requirement.Stay2:
-                hints.AddSpecialMode(AIHints.SpecialMode.NoMovement, state.Activation, state.Finish);
-                break;
-            case Requirement.Move:
-                hints.AddSpecialMode(AIHints.SpecialMode.Freezing, state.Activation, state.Finish);
-                break;
-        }
+        var mode = (AIHints.SpecialMode)(int)state.Requirement;
+        hints.AddSpecialMode(mode, state.Activation, state.Finish);
     }
 
     // update player state, if current priority is same or lower

@@ -74,19 +74,19 @@ public enum TetherID : uint
     ShadowWarrior = 131, // Boss<->ShadowClone
 }
 
-class DeepshadowNova(BossModule module) : Components.RaidwideCast(module, (uint)AID.DeepshadowNovaAOE);
-class VoidPulse(BossModule module) : Components.RaidwideCast(module, (uint)AID.VoidPulse);
-class DistantScream(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.DistantScream, 12);
-class ThroneOfShadow(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ThroneOfShadow, 16);
-class CloakOfShadows(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CloakOfShadowsAOE, 20);
-class ShadowyEruption(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ShadowyEruptionAOE, 6);
-class UmbraSmash(BossModule module) : Components.SingleTargetCast(module, (uint)AID.UmbraSmash);
+sealed class DeepshadowNova(BossModule module) : Components.RaidwideCast(module, (uint)AID.DeepshadowNovaAOE);
+sealed class VoidPulse(BossModule module) : Components.RaidwideCast(module, (uint)AID.VoidPulse);
+sealed class DistantScream(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.DistantScream, 12);
+sealed class ThroneOfShadow(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ThroneOfShadow, 16);
+sealed class CloakOfShadows(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CloakOfShadowsAOE, 20);
+sealed class ShadowyEruption(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ShadowyEruptionAOE, 6);
+sealed class UmbraSmash(BossModule module) : Components.SingleTargetCast(module, (uint)AID.UmbraSmash);
 
-class Implosions(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.ForwardImplosion, (uint)AID.BackwardImplosion, (uint)AID.ForwardShadowImplosion, (uint)AID.BackwardShadowImplosion], new AOEShapeCone(70, 90.Degrees()));
-class GigaSlash(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.LeftGigaSlash, (uint)AID.RightGigaSlash, (uint)AID.LeftShadowSlash, (uint)AID.RightShadowSlash], new AOEShapeCone(70, 90.Degrees()));
-class BarbsOfAgony(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.BarbsOfAgony, (uint)AID.BarbsOfAgonyShadow], new AOEShapeCone(70, 90.Degrees()));
+sealed class Implosions(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.ForwardImplosion, (uint)AID.BackwardImplosion, (uint)AID.ForwardShadowImplosion, (uint)AID.BackwardShadowImplosion], new AOEShapeCone(70, 90.Degrees()));
+sealed class GigaSlash(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.LeftGigaSlash, (uint)AID.RightGigaSlash, (uint)AID.LeftShadowSlash, (uint)AID.RightShadowSlash], new AOEShapeCone(70, 90.Degrees()));
+sealed class BarbsOfAgony(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.BarbsOfAgony, (uint)AID.BarbsOfAgonyShadow], new AOEShapeCone(70, 90.Degrees()));
 
-class ShadowsEdge(BossModule module) : Components.GenericBaitAway(module, (uint)AID.ShadowsEdgeVis)
+sealed class ShadowsEdge(BossModule module) : Components.GenericBaitAway(module, (uint)AID.ShadowsEdgeVis)
 {
     private static readonly AOEShapeRect _shape = new(50, 4);
 
@@ -99,17 +99,21 @@ class ShadowsEdge(BossModule module) : Components.GenericBaitAway(module, (uint)
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == WatchedAction)
-            CurrentBaits.RemoveAll(b => b.Source == caster);
+            for (var i = CurrentBaits.Count - 1; i >= 0; --i)
+            {
+                if (CurrentBaits[i].Source == caster)
+                    CurrentBaits.RemoveAt(i);
+            }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID == AID.ShadowsEdge)
+        if (spell.Action.ID == (uint)AID.ShadowsEdge)
             CurrentBaits.Clear();
     }
 }
 
-class Voidgate(BossModule module) : Components.GenericTowers(module, (uint)AID.VoidPulse)
+sealed class Voidgate(BossModule module) : Components.GenericTowers(module, (uint)AID.VoidPulse)
 {
     public override void OnMapEffect(byte index, uint state)
     {
@@ -119,7 +123,11 @@ class Voidgate(BossModule module) : Components.GenericTowers(module, (uint)AID.V
         if (state == 0x00020001)
             Towers.Add(new(pos, 2.5f, minSoakers: 2, maxSoakers: 2, activation: WorldState.FutureTime(14.5f)));
         else if (state is 0x00080004 or 0x40000004)
-            Towers.RemoveAll(t => t.Position.AlmostEqual(pos, 1));
+            for (var i = Towers.Count - 1; i >= 0; --i)
+            {
+                if (Towers[i].Position.AlmostEqual(pos, 1f))
+                    Towers.RemoveAt(i);
+            }
     }
 
     // these stupid things are mapeffects. they're about 8.5y from the middle and are indeces of a clock
@@ -132,7 +140,7 @@ class Voidgate(BossModule module) : Components.GenericTowers(module, (uint)AID.V
     }
 }
 
-class E10ShadowkeeperStates : StateMachineBuilder
+sealed class E10ShadowkeeperStates : StateMachineBuilder
 {
     public E10ShadowkeeperStates(BossModule module) : base(module)
     {
@@ -153,11 +161,11 @@ class E10ShadowkeeperStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 747, NameID = 9769)]
-public class E10Shadowkeeper(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsSquare(20))
+public sealed class E10Shadowkeeper(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsSquare(20))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {
-        Arena.Actor(PrimaryActor, Colors.Enemy);
+        Arena.Actor(PrimaryActor);
         Arena.Actors(Enemies((uint)OID.ShadowClone), Colors.Object);
         Arena.Actors(Enemies((uint)OID.ShadowImplosion), Colors.Object);
         Arena.Actors(Enemies((uint)OID.ShadowSlash), Colors.Object);

@@ -1,112 +1,181 @@
 namespace BossMod.Shadowbringers.Alliance.A14Engels;
 
-public enum OID : uint
+sealed class DemolishStructureArenaChange(BossModule module) : Components.GenericAOEs(module)
 {
-    Boss = 0x2557,
-    Helper = 0x233C,
-    Helper2 = 0x2CCF, // R0.500, x1
-    Marx1 = 0x2C0B, // R0.700, x1
-    Marx2 = 0x2C0C, // R0.700, x1
-    ReverseJointedGoliath = 0x2C07, // R3.600, x0 (spawn during fight)
-    SmallBiped = 0x2C08, // R0.960, x0 (spawn during fight)
-    MarxL = 0x2C09, // R18.500, x0 (spawn during fight)
-    MarxR = 0x2C0A, // R18.500, x0 (spawn during fight)
-    EnergyDispersalTower = 0x1EAEC7,
-    IncendiaryBomb = 0x1EAEC8,
-}
+    private static readonly AOEShapeRect square = new(2.5f, 2.5f, 2.5f, invertForbiddenZone: true);
+    private AOEInstance[] _aoe = [];
+    private bool _transitionStarted;
 
-public enum AID : uint
-{
-    AutoBoss = 18257, // Boss->self, no cast, single-target
-    AutoHelper = 18258, // Helper->player, no cast, single-target
-    MarxSmashLeftBoss = 18214, // Boss->self, 6.0s cast, single-target, left side
-    MarxSmashRightBoss = 18215, // Boss->self, 6.0s cast, single-target, right side
-    MarxSmashLeft = 18216, // Helper->self, 1.6s cast, range 60 width 30 rect
-    MarxSmashRight = 18217, // Helper->self, 1.6s cast, range 60 width 30 rect
-    PrecisionGuidedMissileCast = 18259, // Boss->self, 4.0s cast, single-target
-    PrecisionGuidedMissile = 18260, // Helper->player, 4.0s cast, range 6 circle
-    IncendiaryBombingCast = 18232, // Boss->self, 5.0s cast, single-target
-    IncendiaryBombing = 18233, // Helper->location, 4.0s cast, range 8 circle
-    GuidedMissileCast = 18229, // Boss->self, 3.5s cast, single-target
-    GuidedMissileFirst = 18230, // Helper->location, 5.0s cast, range 6 circle
-    GuidedMissileRest = 18231, // Helper->location, no cast, range 6 circle
-    DiffuseLaser = 18261, // Boss->self, 4.0s cast, range 60 width 60 rect
-    MarxSmashOutsideFirst = 18222, // Boss->self, 6.0s cast, single-target
-    MarxSmashOutsideFar = 18223, // Helper->self, 1.5s cast, range 35 width 60 rect
-    MarxSmashOutsideSecond = 18224, // Boss->self, no cast, single-target
-    MarxSmashOutsideLeft = 18226, // Helper->self, 0.5s cast, range 60 width 20 rect
-    MarxSmashOutsideRight = 18225, // Helper->self, 0.5s cast, range 60 width 20 rect
-    MarxSmashInsideFirst = 18218, // Boss->self, 6.0s cast, single-target
-    MarxSmashInsideNear = 18219, // Helper->self, 1.5s cast, range 30 width 60 rect
-    MarxSmashInsideSecond = 18220, // Boss->self, no cast, single-target
-    MarxSmashInsideMiddle = 18221, // Helper->self, 0.5s cast, range 60 width 30 rect
-    EnergyBarrage = 18236, // Boss->self, 3.0s cast, single-target
-    LaserSight = 18234, // Boss->self, 4.1s cast, range 100 width 20 rect
-    LaserSightRepeat = 18235, // Helper->self, no cast, range 100 width 20 rect
-    EnergyDispersal = 18237, // Helper->self, no cast, range 4 circle
-    SurfaceMissileCast = 18227, // Boss->self, 3.5s cast, single-target
-    SurfaceMissile = 18228, // Helper->location, 4.0s cast, range 6 circle
-    AutoLarge = 18264, // ReverseJointedGoliath->player, no cast, single-target
-    AutoSmall = 872, // SmallBiped->player, no cast, single-target
-    ArmLaser = 18263, // ReverseJointedGoliath->self, 3.0s cast, range 30 90-degree cone
-    WideAngleDiffuseLaserVisual = 18240, // Boss->self, no cast, single-target
-    WideAngleDiffuseLaser = 18241, // Helper->self, no cast, range 60 width 60 rect
-    DemolishStructureVisual = 18244, // Boss->self, no cast, single-target
-    DemolishStructure = 18245, // Helper->self, 9.3s cast, range 50 circle
-    MarxActivation = 18600, // Boss->self, 3.0s cast, single-target
-    MarxThrustVisual = 18262, // 2C0C/2C0B->self, 5.0s cast, single-target
-    MarxThrust = 18684, // Helper->self, 5.5s cast, range 30 width 20 rect
-    AreaBombardment = 18256, // Boss->self, 3.0s cast, single-target
-    IncendiarySaturationBombingVisual = 18254, // Boss->self, 3.0s cast, single-target
-    IncendiarySaturationBombing = 18255, // Helper->self, 6.0s cast, range 30 width 60 rect
-    MarxCrushVisual = 18246, // Boss->self, 6.0s cast, single-target
-    MarxCrush = 18247, // Helper->self, 6.0s cast, range 15 width 30 rect
-    Frack = 18253, // Helper->self, no cast, range 15 circle
-    RadiateHeat = 18252, // Helper->self, no cast, range 50 circle
-    CrushingWheel = 18251, // 2C0A/2C09->self, 12.0s cast, range 20 width 30 rect
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 
-    Unk1 = 18239, // Boss->self, no cast, single-target
-    Unk2 = 18243, // Boss->self, no cast, single-target
-}
-
-public enum IconID : uint
-{
-    Tankbuster = 198, // player->self
-    IncendiaryBombing = 23, // player->self
-    Chase = 197, // player->self
-}
-
-class PrecisionGuidedMissile(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.PrecisionGuidedMissile, 6);
-class IncendiaryBombing(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.IncendiaryBombing, (uint)AID.IncendiaryBombing, 8, 9.1f)
-{
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if (spell.Action.ID == SpreadAction)
-            Spreads.Clear();
+        if (spell.Action.ID == (uint)AID.DemolishStructure && Arena.Center == A14Engels.StartingArenaCenter)
+        {
+            _aoe = [new(square, A14Engels.TransitionSpot, default, Module.CastFinishAt(spell), Colors.SafeFromAOE)];
+        }
     }
-}
-class IncendiaryBombingVoidzone(BossModule module) : Components.VoidzoneAtCastTarget(module, 8, (uint)AID.IncendiaryBombing, m => m.Enemies((uint)OID.IncendiaryBomb).Where(e => e.EventState != 7), 0.1f);
-class DiffuseLaser(BossModule module) : Components.RaidwideCast(module, (uint)AID.DiffuseLaser);
 
-class LaserSight(BossModule module) : Components.GenericAOEs(module, (uint)AID.LaserSight)
-{
-    private readonly List<Actor> _casters = [];
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => _casters.Select(c => new AOEInstance(new AOEShapeRect(100, 10), c.Position, c.Rotation, Module.CastFinishAt(c.CastInfo))).ToArray();
-
-    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    public override void OnMapEffect(byte index, uint state)
     {
-        if (spell.Action.ID == WatchedAction)
-            _casters.Add(caster);
+        if (index == 0x0B && state == 0x00020001u && Arena.Center == A14Engels.StartingArenaCenter)
+        {
+            _transitionStarted = true;
+        }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == WatchedAction || (AID)spell.Action.ID == AID.LaserSightRepeat)
+        if (spell.Action.ID == (uint)AID.DemolishStructure && Arena.Center == A14Engels.StartingArenaCenter)
         {
-            NumCasts++;
-            if (NumCasts >= 5)
+            _transitionStarted = true;
+        }
+    }
+
+    public override void Update()
+    {
+        if (_transitionStarted && (Raid.Player() is { Position.Z: >= 755f } || Module.PrimaryActor.IsTargetable && Module.PrimaryActor.Position.Z >= 755f))
+        {
+            Arena.Center = A14Engels.SecondArenaCenter;
+            Arena.Bounds = A14Engels.StartingBounds;
+            _aoe = [];
+            _transitionStarted = false;
+        }
+    }
+}
+
+sealed class IncendiarySaturationBombingArenaChange(BossModule module) : BossComponent(module)
+{
+    private static readonly ArenaBoundsRect halfBounds = new(30f, 15f);
+    private static readonly ArenaBoundsSquare crushBounds = new(15f);
+    private WPos _oldCenter;
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        switch (spell.Action.ID)
+        {
+            case (uint)AID.IncendiarySaturationBombing:
+                if (Arena.Bounds != halfBounds && Arena.Bounds != crushBounds)
+                {
+                    _oldCenter = Arena.Center;
+                    Arena.Center += new WDir(default, -15f);
+                    Arena.Bounds = halfBounds;
+                }
+                break;
+            case (uint)AID.MarxCrush:
+                if (Arena.Bounds == halfBounds)
+                {
+                    Arena.Bounds = crushBounds;
+                }
+                break;
+        }
+    }
+
+    public override void OnMapEffect(byte index, uint state)
+    {
+        if (index == 0x0C && state == 0x00080004u && (Arena.Bounds == halfBounds || Arena.Bounds == crushBounds))
+        {
+            Arena.Center = _oldCenter;
+            Arena.Bounds = A14Engels.StartingBounds;
+        }
+    }
+}
+
+sealed class MarxCrush(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MarxCrush, new AOEShapeRect(15f, 15f));
+sealed class MarxThrust(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MarxThrust, new AOEShapeRect(30f, 10f));
+sealed class IncendiarySaturationBombing(BossModule module) : Components.SimpleAOEs(module, (uint)AID.IncendiarySaturationBombing, new AOEShapeRect(30f, 30f));
+sealed class CrushingWheel(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CrushingWheel, new AOEShapeRect(20f, 15f));
+
+sealed class PrecisionGuidedMissile(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.PrecisionGuidedMissile, 6f);
+
+sealed class IncendiaryBombing(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.IncendiaryBombing, (uint)AID.IncendiaryBombing, 8f, 9.1d)
+{
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.IncendiaryBombing)
+        {
+            Spreads.Clear();
+        }
+    }
+}
+
+sealed class IncendiaryBombingVoidzone(BossModule module) : Components.VoidzoneAtCastTarget(module, 8f, (uint)AID.IncendiaryBombing, GetVoidzones, 0.1d)
+{
+    private static Actor[] GetVoidzones(BossModule module)
+    {
+        var enemies = module.Enemies((uint)OID.IncendiaryBomb);
+        var count = enemies.Count;
+        if (count == 0)
+        {
+            return [];
+        }
+
+        var voidzones = new Actor[count];
+        var index = 0;
+        for (var i = 0; i < count; ++i)
+        {
+            var z = enemies[i];
+            if (z.EventState != 7)
+            {
+                voidzones[index++] = z;
+            }
+        }
+        return voidzones[..index];
+    }
+}
+
+sealed class DiffuseLaser(BossModule module) : Components.RaidwideCast(module, (uint)AID.DiffuseLaser);
+sealed class SurfaceMissile(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SurfaceMissile, 6f);
+
+sealed class GuidedMissile(BossModule module) : Components.StandardChasingAOEs(module, 6f, (uint)AID.GuidedMissileFirst, (uint)AID.GuidedMissileRest, 5.5f, 1d, 4, true, (uint)IconID.GuidedMissile)
+{
+    private static readonly AOEShapeRect center = new(25f, 25f, 25f);
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (TargetsMask[slot])
+        {
+            hints.AddForbiddenZone(center, Arena.Center, default, Activation);
+        }
+        else
+        {
+            base.AddAIHints(slot, actor, assignment, hints);
+        }
+    }
+}
+
+sealed class LaserSight(BossModule module) : Components.GenericAOEs(module, (uint)AID.LaserSight)
+{
+    private static readonly AOEShapeRect rect = new(100f, 10f);
+    private readonly List<Actor> _casters = [];
+    private readonly List<AOEInstance> _aoes = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+
+    public override void Update()
+    {
+        _aoes.Clear();
+        var count = _casters.Count;
+        for (var i = 0; i < count; ++i)
+        {
+            var c = _casters[i];
+            _aoes.Add(new(rect, c.Position, c.Rotation, Module.CastFinishAt(c.CastInfo)));
+        }
+    }
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == WatchedAction)
+        {
+            _casters.Add(caster);
+        }
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID is var id && (id == WatchedAction || id == (uint)AID.LaserSightRepeat))
+        {
+            if (++NumCasts >= 5)
             {
                 _casters.Clear();
                 NumCasts = 0;
@@ -115,103 +184,116 @@ class LaserSight(BossModule module) : Components.GenericAOEs(module, (uint)AID.L
     }
 }
 
-class EnergyDispersal(BossModule module) : Components.GenericTowers(module, (uint)AID.EnergyDispersal)
+sealed class EnergyDispersal(BossModule module) : Components.GenericTowers(module, (uint)AID.EnergyDispersal)
 {
     public override void OnActorCreated(Actor actor)
     {
-        if ((OID)actor.OID == OID.EnergyDispersalTower)
-            Towers.Add(new(actor.Position, 4, maxSoakers: int.MaxValue, activation: WorldState.FutureTime(12.1f)));
+        if (actor.OID == (uint)OID.EnergyDispersalTower)
+        {
+            Towers.Add(new(actor.Position, 4f, maxSoakers: int.MaxValue, activation: WorldState.FutureTime(12.1d)));
+        }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == WatchedAction)
+        var id = spell.Action.ID;
+        if (id == WatchedAction)
         {
-            NumCasts++;
-            Towers.RemoveAll(t => t.Position.AlmostEqual(caster.Position, 1));
+            ++NumCasts;
+            var count = Towers.Count;
+            var pos = caster.Position;
+            for (var i = count - 1; i >= 0; --i)
+            {
+                if (Towers[i].Position.AlmostEqual(pos, 1f))
+                {
+                    Towers.RemoveAt(i);
+                }
+            }
+        }
+        else if (id == (uint)AID.EnergyBlast)
+        {
+            Towers.Clear();
         }
     }
 }
 
-class SurfaceMissile(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SurfaceMissile, new AOEShapeCircle(6));
+sealed class Adds(BossModule module) : Components.AddsMulti(module, [(uint)OID.SmallBiped, (uint)OID.ReverseJointedGoliath]);
+sealed class ArmLaser(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ArmLaser, new AOEShapeCone(30f, 45f.Degrees()));
+sealed class ReverseJointedGoliathCleave(BossModule module) : Components.Cleave(module, (uint)AID.ArmLaser, new AOEShapeCone(30f, 45f.Degrees()), [(uint)OID.ReverseJointedGoliath], activeWhileCasting: false);
+sealed class AddsArms(BossModule module) : Components.AddsMulti(module, [(uint)OID.MarxR, (uint)OID.MarxL], 2);
 
-class Adds(BossModule module) : Components.AddsMulti(module, [(uint)OID.SmallBiped, (uint)OID.ReverseJointedGoliath]);
-// TODO: add hints to point goliath away from party
-class ArmLaser(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ArmLaser, new AOEShapeCone(30, 45.Degrees()));
-
-// TODO figure out what the telegraph is for Wide-Angle Diffuse Laser going off, there is boss dialogue but it doesn't look like it lines up with any actions
-// it happens a bit after the last reverse-jointed goliath dies but i don't really want to use that
-
-class DemolishStructure(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DemolishStructure, new AOEShapeCircle(25));
-class DemolishBounds(BossModule module) : BossComponent(module)
+sealed class RadiateHeat(BossModule module) : Components.RaidwideInstant(module, (uint)AID.RadiateHeat, 7d)
 {
-    public override void OnMapEffect(byte index, uint state)
-    {
-        if (index == 0x0B && state == 0x00020001)
-            Arena.Center = new(900, 785);
-    }
-}
-
-class MarxThrust(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MarxThrust, new AOEShapeRect(30, 10));
-
-class IncendiarySaturationBombing(BossModule module) : Components.SimpleAOEs(module, (uint)AID.IncendiarySaturationBombing, new AOEShapeRect(30, 30));
-class IncendiarySaturationBombingVoidzone(BossModule module) : BossComponent(module)
-{
-    private WPos _oldCenter;
+    private bool _armsActive;
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID == AID.IncendiarySaturationBombing)
+        var id = spell.Action.ID;
+        if (id == (uint)AID.MarxCrush)
         {
-            _oldCenter = Arena.Center;
-            Arena.Center += new WDir(0, -15);
-            Arena.Bounds = new ArenaBoundsRect(30, 15);
+            Activation = WorldState.FutureTime(2d);
         }
-        if ((AID)spell.Action.ID == AID.MarxCrush)
-            Arena.Bounds = new ArenaBoundsSquare(15);
+        else if (id == WatchedAction)
+        {
+            ++NumCasts;
+            Activation = WorldState.FutureTime(Delay);
+        }
     }
 
-    public override void OnMapEffect(byte index, uint state)
+    public override void Update()
     {
-        if (index == 0x0C && state == 0x00080004)
+        if (Activation == default)
         {
-            Arena.Center = _oldCenter;
-            Arena.Bounds = new ArenaBoundsSquare(30);
+            return;
         }
+        var armTargetable = AnyArmTargetable((uint)OID.MarxL) || AnyArmTargetable((uint)OID.MarxR);
+        if (armTargetable)
+        {
+            _armsActive = true;
+        }
+        else if (_armsActive)
+        {
+            _armsActive = false;
+            Activation = default;
+        }
+    }
+
+    private bool AnyArmTargetable(uint oid)
+    {
+        var arms = Module.Enemies(oid);
+        var count = arms.Count;
+        for (var i = 0; i < count; ++i)
+        {
+            var a = arms[i];
+            if (a.IsTargetable && !a.IsDead)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }
-class AddsArms(BossModule module) : Components.AddsMulti(module, [(uint)OID.MarxR, (uint)OID.MarxL]);
-// TODO wheel enrage
-class CrushingWheel(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CrushingWheel, new AOEShapeRect(20, 15));
 
-class A14EngelsStates : StateMachineBuilder
+sealed class WideAngleDiffuseLaser(BossModule module) : Components.RaidwideInstant(module, (uint)AID.WideAngleDiffuseLaser, 2.0d)
 {
-    public A14EngelsStates(BossModule module) : base(module)
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        TrivialPhase()
-            .ActivateOnEnter<MarxSmashLR>()
-            .ActivateOnEnter<PrecisionGuidedMissile>()
-            .ActivateOnEnter<IncendiaryBombing>()
-            .ActivateOnEnter<IncendiaryBombingVoidzone>()
-            .ActivateOnEnter<GuidedMissileBait>()
-            .ActivateOnEnter<GuidedMissile>()
-            .ActivateOnEnter<DiffuseLaser>()
-            .ActivateOnEnter<MarxSmashOutside>()
-            .ActivateOnEnter<MarxSmashInside>()
-            .ActivateOnEnter<LaserSight>()
-            .ActivateOnEnter<EnergyDispersal>()
-            .ActivateOnEnter<SurfaceMissile>()
-            .ActivateOnEnter<Adds>()
-            .ActivateOnEnter<ArmLaser>()
-            .ActivateOnEnter<DemolishStructure>()
-            .ActivateOnEnter<DemolishBounds>()
-            .ActivateOnEnter<MarxThrust>()
-            .ActivateOnEnter<IncendiarySaturationBombing>()
-            .ActivateOnEnter<AddsArms>()
-            .ActivateOnEnter<CrushingWheel>()
-            .ActivateOnEnter<IncendiarySaturationBombingVoidzone>();
+        if (spell.Action.ID == (uint)AID.WideAngleDiffuseLaserVisual)
+        {
+            Activation = WorldState.FutureTime(Delay);
+        }
+        else
+        {
+            base.OnEventCast(caster, spell);
+        }
     }
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 700, NameID = 9147)]
-public class A14Engels(WorldState ws, Actor primary) : BossModule(ws, primary, new(900, 670), new ArenaBoundsSquare(30));
+public sealed class A14Engels(WorldState ws, Actor primary) : BossModule(ws, primary, StartingArenaCenter, StartingBounds)
+{
+    public static readonly WPos TransitionSpot = new(900f, 696.5f);
+    public static readonly WPos StartingArenaCenter = new(900f, 670f);
+    public static readonly WPos SecondArenaCenter = new(900f, 785f);
+    public static readonly ArenaBoundsSquare StartingBounds = new(30f);
+}

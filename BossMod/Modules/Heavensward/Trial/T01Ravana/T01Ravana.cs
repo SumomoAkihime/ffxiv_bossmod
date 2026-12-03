@@ -10,8 +10,8 @@ public enum OID : uint
     IronGate = 0x10A1, // R7.000
     HelperA = 0x1201, // R3.500
     HelperB = 0x1335, // R3.500
-    FireFloorCross = 0x1E9991, // EventObj; clears the burning floor
     Helper = 0x13D2, // R0.500
+    FireFloorCross = 0x1E9991 // R0.500, EventObj; clears the burning Slaughter floor
 }
 
 public enum AID : uint
@@ -54,7 +54,7 @@ public enum AID : uint
     BlizzardAdd = 5016, // SpiritGana->player, 0.7s cast, single-target
     SlaughterCross = 5052, // Helper->self, 3.7s cast, range 40 width 8 rect
     PreludeCircleRepeat = 5059, // Helper->self, 2.7s cast, range 6-20 donut
-    SlaughterCircleRepeat = 5066, // Helper->self, 2.7s cast, range 6-20 donut
+    SlaughterCircleRepeat = 5066 // Helper->self, 2.7s cast, range 6-20 donut
 }
 
 public enum IconID : uint
@@ -64,35 +64,43 @@ public enum IconID : uint
     SwiftSlaughter1 = 50, // player
     SwiftSlaughter2 = 51, // player
     SwiftSlaughter3 = 52, // player
-    SwiftSlaughter4 = 53, // player
+    SwiftSlaughter4 = 53 // player
 }
 
 public enum TetherID : uint
 {
-    Will = 17, // RavanasWill->player
+    Will = 17 // RavanasWill->player
 }
 
 public enum SID : uint
 {
     Invincibility = 325,
-    DirectionalParry = 680,
+    DirectionalParry = 680
 }
 
-class PreludeToSlaughterCast(BossModule module) : Components.SimpleAOEs(module, (uint)AID.PreludeToSlaughterCast, 15);
-class PreludeToSlaughterCircle(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.PreludeToSlaughterCircle, (uint)AID.PreludeCircleRepeat, (uint)AID.SlaughterCircleRepeat], new AOEShapeDonut(6, 20));
-class PreludeToSlaughterRect(BossModule module) : Components.GenericAOEs(module, (uint)AID.PreludeToSlaughterRect)
+sealed class PreludeToSlaughterCast(BossModule module) : Components.SimpleAOEs(module, (uint)AID.PreludeToSlaughterCast, 15f);
+sealed class PreludeToSlaughterCircle(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.PreludeToSlaughterCircle, (uint)AID.PreludeCircleRepeat, (uint)AID.SlaughterCircleRepeat], new AOEShapeDonut(6f, 20f));
+
+sealed class PreludeToSlaughterRect(BossModule module) : Components.GenericAOEs(module, (uint)AID.PreludeToSlaughterRect)
 {
-    private static readonly AOEShapeRect _shape = new(40, 4);
+    private static readonly AOEShapeRect _shape = new(40f, 4f);
     private readonly List<AOEInstance> _aoes = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes.ToArray();
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID != AID.PreludeToSlaughterVisual)
+        if (spell.Action.ID != (uint)AID.PreludeToSlaughterVisual)
             return;
-        foreach (var h in Module.Enemies((uint)OID.Helper).Where(h => (h.Position - Arena.Center).LengthSq() > 15 * 15))
-            _aoes.Add(new(_shape, h.Position, h.Rotation, Module.CastFinishAt(spell, 1.2f)));
+        var helpers = Module.Enemies((uint)OID.Helper);
+        var center = Arena.Center;
+        var activation = Module.CastFinishAt(spell, 1.2d);
+        for (var i = 0; i < helpers.Count; ++i)
+        {
+            var h = helpers[i];
+            if ((h.Position - center).LengthSq() > 225f)
+                _aoes.Add(new(_shape, h.Position, h.Rotation, activation));
+        }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
@@ -102,20 +110,13 @@ class PreludeToSlaughterRect(BossModule module) : Components.GenericAOEs(module,
     }
 }
 
-class SlaughterRect(BossModule module) : Components.GenericAOEs(module, (uint)AID.SlaughterRect)
+sealed class SlaughterRect(BossModule module) : Components.GenericAOEs(module, (uint)AID.SlaughterRect)
 {
-    private static readonly AOEShapeRect _shape = new(44, 4);
+    private static readonly AOEShapeRect _shape = new(44f, 4f);
     private readonly List<AOEInstance> _aoes = [];
     private DateTime _burnEnd;
 
-    private readonly List<AOEInstance> _portedAOEView = [];
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-    {
-        _portedAOEView.Clear();
-        _portedAOEView.AddRange(_aoes);
-        return CollectionsMarshal.AsSpan(_portedAOEView);
-    }
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 
     public override void Update()
     {
@@ -137,120 +138,172 @@ class SlaughterRect(BossModule module) : Components.GenericAOEs(module, (uint)AI
         if (spell.Action.ID != WatchedAction)
             return;
         ++NumCasts;
-        for (var i = 0; i < _aoes.Count; ++i)
-            _aoes[i] = _aoes[i] with { Activation = default };
-        _burnEnd = WorldState.FutureTime(10);
+        var aoes = CollectionsMarshal.AsSpan(_aoes);
+        for (var i = 0; i < aoes.Length; ++i)
+            aoes[i].Activation = default;
+        _burnEnd = WorldState.FutureTime(10d);
     }
 
     public override void OnActorEAnim(Actor actor, uint state)
     {
-        if ((OID)actor.OID == OID.FireFloorCross && state == 0x00010002)
+        if (actor.OID == (uint)OID.FireFloorCross && state == 0x00010002u)
         {
             _aoes.Clear();
             _burnEnd = default;
         }
     }
 }
-class SlaughterCross(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SlaughterCross, new AOEShapeRect(40, 4));
-class SlaughterCast(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SlaughterCast, new AOEShapeCone(40, 135.Degrees()));
-class TheRoseOfHate(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TheRoseOfHate, new AOEShapeRect(40, 4));
-class BloodyFuller(BossModule module) : Components.RaidwideCast(module, (uint)AID.BloodyFuller);
-class PillarsOfHeaven(BossModule module) : Components.RaidwideCast(module, (uint)AID.PillarsOfHeaven);
 
-class PillarsOfHeavenKnockback(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.PillarsOfHeaven, 20, stopAtWall: true)
+sealed class SlaughterCross(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SlaughterCross, new AOEShapeRect(40f, 4f));
+sealed class SlaughterCast(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SlaughterCast, new AOEShapeCone(40f, 135f.Degrees()));
+sealed class TheRoseOfHate(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TheRoseOfHate, new AOEShapeRect(40f, 4f));
+sealed class BloodyFuller(BossModule module) : Components.RaidwideCast(module, (uint)AID.BloodyFuller);
+sealed class PillarsOfHeaven(BossModule module) : Components.RaidwideCast(module, (uint)AID.PillarsOfHeaven);
+
+sealed class PillarsOfHeavenKnockback(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.PillarsOfHeaven, 20f)
 {
-    private static readonly Angle GateHalfWidth = 20.Degrees();
-
-    private readonly List<WPos> OpenGates = [];
-
-    private bool TowardsOpenGate(WPos pos) => OpenGates.Any(g => Angle.FromDirection(pos - Module.PrimaryActor.Position).AlmostEqual(Angle.FromDirection(g - Module.PrimaryActor.Position), GateHalfWidth.Rad));
+    private static readonly Angle GateHalfWidth = 20f.Degrees();
+    private readonly List<WPos> _openGates = [];
 
     public override void Update()
     {
-        foreach (var g in Module.Enemies((uint)OID.IronGate))
-            if (g.IsDead && !OpenGates.Contains(g.Position))
-                OpenGates.Add(g.Position);
+        var gates = Module.Enemies((uint)OID.IronGate);
+        for (var i = 0; i < gates.Count; ++i)
+        {
+            var g = gates[i];
+            if (g.IsDead && !_openGates.Contains(g.Position))
+                _openGates.Add(g.Position);
+        }
     }
 
-    public override bool DestinationUnsafe(int slot, Actor actor, WPos pos) => TowardsOpenGate(pos);
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    public override bool DestinationUnsafe(int slot, Actor actor, WPos pos)
     {
-        if (Module.PrimaryActor.CastInfo is not { } cast || cast.Action.ID != (uint)AID.PillarsOfHeaven)
-            return;
-        foreach (var g in OpenGates)
-            hints.AddForbiddenZone(new SDCone(Module.PrimaryActor.Position, 40, Angle.FromDirection(g - Module.PrimaryActor.Position), GateHalfWidth), Module.CastFinishAt(cast, 1));
-    }
-
-    public override void DrawArenaBackground(int pcSlot, Actor pc)
-    {
-        if (Module.PrimaryActor.CastInfo is not { } cast || cast.Action.ID != (uint)AID.PillarsOfHeaven)
-            return;
-        foreach (var g in OpenGates)
-            Arena.ZoneCone(Module.PrimaryActor.Position, 0, 40, Angle.FromDirection(g - Module.PrimaryActor.Position), GateHalfWidth, Colors.AOE);
+        var center = Arena.Center;
+        if ((pos - center).LengthSq() <= 19.5f * 19.5f)
+            return false;
+        for (var i = 0; i < _openGates.Count; ++i)
+        {
+            if (pos.InCone(center, Angle.FromDirection(_openGates[i] - center), GateHalfWidth))
+                return true;
+        }
+        return false;
     }
 }
-class SwiftSlaughter(BossModule module) : Components.CastHint(module, (uint)AID.SwiftSlaughter, "Enrage!", true);
-class SwiftSlaughterCharges(BossModule module) : Components.GenericAOEs(module, (uint)AID.SwiftSlaughterDash)
+
+sealed class SwiftSlaughter(BossModule module) : Components.CastHint(module, (uint)AID.SwiftSlaughter, "Spread for charges, then go in, then out", true);
+
+sealed class SwiftSlaughterCharges(BossModule module) : Components.GenericAOEs(module, (uint)AID.SwiftSlaughterDash)
 {
-    private const float Length = 20;
-    private const float HalfWidth = 3;
-    private readonly List<(Actor target, DateTime activation)> _charges = [];
+    private const float Length = 20f;
+    private const float HalfWidth = 3f;
+    private static readonly AOEShapeRect _shape = new(Length, HalfWidth);
+    private readonly List<(Actor Target, DateTime Activation, int Order)> _charges = [];
+    private readonly List<AOEInstance> _aoes = [];
 
-    private AOEInstance Charge((Actor target, DateTime activation) c)
-        => new(new AOEShapeRect(Length, HalfWidth), Arena.Center, Angle.FromDirection(c.target.Position - Arena.Center), c.activation);
+    private AOEInstance Charge((Actor Target, DateTime Activation, int Order) c)
+        => new(_shape, Arena.Center, Angle.FromDirection(c.Target.Position - Arena.Center), c.Activation);
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _charges.Where(c => c.target != actor).Select(Charge).ToArray();
+    private int IndexOf(Actor actor)
+    {
+        for (var i = 0; i < _charges.Count; ++i)
+        {
+            if (_charges[i].Target == actor)
+                return i;
+        }
+        return -1;
+    }
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        _aoes.Clear();
+        for (var i = 0; i < _charges.Count; ++i)
+        {
+            var c = _charges[i];
+            if (c.Target != actor)
+                _aoes.Add(Charge(c));
+        }
+        return CollectionsMarshal.AsSpan(_aoes);
+    }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         base.AddHints(slot, actor, hints);
-        var order = _charges.FindIndex(c => c.target == actor);
-        if (order >= 0)
-            hints.Add($"Charge #{order + 1 + NumCasts}: go to the edge, away from the raid!", Raid.WithoutSlot().Exclude(actor).Any(p => Charge(_charges[order]).Check(p.Position)));
+        var own = IndexOf(actor);
+        if (own < 0)
+            return;
+        var charge = Charge(_charges[own]);
+        var hitsOthers = false;
+        var party = Raid.WithoutSlot();
+        for (var i = 0; i < party.Length; ++i)
+        {
+            var p = party[i];
+            if (p != actor && charge.Check(p.Position))
+            {
+                hitsOthers = true;
+                break;
+            }
+        }
+        hints.Add($"Charge #{_charges[own].Order}: go to the edge, away from the raid!", hitsOthers);
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);
-        var own = _charges.FindIndex(c => c.target == actor);
+        var own = IndexOf(actor);
         if (own < 0)
             return;
-        foreach (var p in Raid.WithoutSlot().Exclude(actor))
+
+        var center = Arena.Center;
+        var party = Raid.WithoutSlot();
+        for (var i = 0; i < party.Length; ++i)
         {
-            var off = p.Position - Arena.Center;
+            var p = party[i];
+            if (p == actor)
+                continue;
+            var off = p.Position - center;
             var dist = MathF.Max(off.Length(), HalfWidth + 0.5f);
-            hints.AddForbiddenZone(new SDCone(Arena.Center, Length, Angle.FromDirection(off), MathF.Asin((HalfWidth + 0.5f) / dist).Radians()), _charges[own].activation);
+            hints.AddForbiddenZone(new SDCone(center, Length, Angle.FromDirection(off), MathF.Asin((HalfWidth + 0.5f) / dist).Radians()), _charges[own].Activation);
         }
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        foreach (var c in _charges.Where(c => c.target == pc))
-            Arena.AddRect(Arena.Center, (c.target.Position - Arena.Center).Normalized(), Length, 0, HalfWidth, Colors.Danger);
+        if (IndexOf(pc) >= 0)
+            Arena.AddRect(Arena.Center, (pc.Position - Arena.Center).Normalized(), Length, default, HalfWidth, Colors.Danger);
     }
 
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
         if (iconID is >= (uint)IconID.SwiftSlaughter1 and <= (uint)IconID.SwiftSlaughter4)
-            _charges.Add((actor, WorldState.FutureTime(13.2f)));
+        {
+            var order = (int)(iconID - (uint)IconID.SwiftSlaughter1) + 1;
+            for (var i = 0; i < _charges.Count; ++i)
+            {
+                if (_charges[i].Order == order)
+                    return;
+            }
+            _charges.Add((actor, WorldState.FutureTime(13.2d), order));
+            _charges.Sort(static (a, b) => a.Order.CompareTo(b.Order));
+        }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == WatchedAction && _charges.Count > 0)
+        if (spell.Action.ID == WatchedAction && _charges.Count != 0)
         {
             _charges.RemoveAt(0);
             ++NumCasts;
         }
     }
 }
-class SwiftSlaughterAOE(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SwiftSlaughterAOE, 15);
-class BladesOfCarnageCombo(BossModule module) : Components.CastCounter(module, (uint)AID.BladesOfCarnageAndLiberation)
+
+sealed class SwiftSlaughterAOE(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SwiftSlaughterAOE, 15f);
+
+sealed class BladesOfCarnageCombo(BossModule module) : Components.CastCounter(module, (uint)AID.BladesOfCarnageAndLiberation)
 {
     private DateTime _hintUntil;
 
-    public override void AddGlobalHints(GlobalHints hints)
+    public override void AddGlobalHints(Actor actor, GlobalHints hints)
     {
         if (WorldState.CurrentTime < _hintUntil)
             hints.Add("Out → star → cross → stack center");
@@ -259,19 +312,20 @@ class BladesOfCarnageCombo(BossModule module) : Components.CastCounter(module, (
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == WatchedAction)
-            _hintUntil = WorldState.FutureTime(12f);
+            _hintUntil = WorldState.FutureTime(12d);
     }
 }
 
-class FallingLaughter(BossModule module) : Components.CastInterruptHint(module, (uint)AID.FallingLaughter, hintExtra: "add", showNameInHint: true);
-class RavanaSeeing(BossModule module) : Components.DirectionalParry(module, [(uint)OID.Boss])
+sealed class FallingLaughter(BossModule module) : Components.CastInterruptHint(module, (uint)AID.FallingLaughter, hintExtra: "add", showNameInHint: true);
+
+sealed class RavanaSeeing(BossModule module) : Components.DirectionalParry(module, [(uint)OID.Boss])
 {
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        var sides = (AID)spell.Action.ID switch
+        var sides = spell.Action.ID switch
         {
-            AID.TheSeeingTail => Side.Front | Side.Back,
-            AID.TheSeeingWing => Side.Left | Side.Right,
+            (uint)AID.TheSeeingTail => Side.Front | Side.Back,
+            (uint)AID.TheSeeingWing => Side.Left | Side.Right,
             _ => Side.None
         };
         if (sides != Side.None)
@@ -279,28 +333,7 @@ class RavanaSeeing(BossModule module) : Components.DirectionalParry(module, [(ui
     }
 }
 
-abstract class RavanaBossOriginAOEs(BossModule module, uint aid, AOEShape shape, float duration = 1.2f) : Components.GenericAOEs(module, aid)
-{
-    private readonly List<(WPos origin, Angle rot, DateTime expire)> _active = [];
-    protected abstract WPos Origin(Actor caster);
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-    {
-        var now = WorldState.CurrentTime;
-        _active.RemoveAll(a => a.expire <= now);
-        return _active.Select(a => new AOEInstance(shape, a.origin, a.rot, a.expire)).ToArray();
-    }
-
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
-    {
-        if (spell.Action.ID != WatchedAction)
-            return;
-        var origin = Origin(caster);
-        _active.Add((origin, caster.Rotation, WorldState.FutureTime(duration)));
-    }
-}
-
-class SlaughterCircle(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.Slaughter, (uint)AID.SlaughterCircle, 12, 7.3f)
+sealed class SlaughterCircle(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.Slaughter, (uint)AID.SlaughterCircle, 12f, 7.3d)
 {
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
@@ -309,9 +342,9 @@ class SlaughterCircle(BossModule module) : Components.SpreadFromIcon(module, (ui
     }
 }
 
-class Surpanakha(BossModule module) : Components.GenericBaitAway(module, (uint)AID.Surpanakha, damageType: AIHints.PredictedDamageType.Tankbuster)
+sealed class Surpanakha(BossModule module) : Components.GenericBaitAway(module, (uint)AID.Surpanakha, damageType: AIHints.PredictedDamageType.Tankbuster)
 {
-    private static readonly AOEShapeCone _shape = new(40, 65.Degrees());
+    private static readonly AOEShapeCone _shape = new(40f, 65f.Degrees());
 
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
@@ -319,75 +352,96 @@ class Surpanakha(BossModule module) : Components.GenericBaitAway(module, (uint)A
             return;
         NumCasts = 0;
         CurrentBaits.Clear();
-        CurrentBaits.Add(new(Module.PrimaryActor, actor, _shape, WorldState.FutureTime(8.1f)));
+        CurrentBaits.Add(new(Module.PrimaryActor, actor, _shape, WorldState.FutureTime(8.1d)));
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        switch ((AID)spell.Action.ID)
+        switch (spell.Action.ID)
         {
-            case AID.Surpanakha:
+            case (uint)AID.Surpanakha:
                 ++NumCasts;
-                for (var i = 0; i < CurrentBaits.Count; ++i)
-                    CurrentBaits[i] = CurrentBaits[i] with { Activation = WorldState.FutureTime(NumCasts == 3 ? 14.4f : 2.2f) };
+                var next = WorldState.FutureTime(NumCasts == 3 ? 14.4d : 2.2d);
+                var baits = CollectionsMarshal.AsSpan(CurrentBaits);
+                for (var i = 0; i < baits.Length; ++i)
+                    baits[i].Activation = next;
                 break;
-            case AID.DragonflyAvatar:
-            case AID.ScorpionAvatar:
-            case AID.BeetleAvatar:
+            case (uint)AID.DragonflyAvatar:
+            case (uint)AID.ScorpionAvatar:
+            case (uint)AID.BeetleAvatar:
                 CurrentBaits.Clear();
                 break;
         }
     }
 }
 
-class Tapasya(BossModule module) : Components.GenericAOEs(module, (uint)AID.TapasyaFollowUp)
+sealed class Tapasya(BossModule module) : Components.GenericAOEs(module, (uint)AID.TapasyaFollowUp)
 {
-    private static readonly AOEShapeCone _shape = new(12, 60.Degrees());
-    private AOEInstance? _aoe;
+    private static readonly AOEShapeCone _shape = new(12f, 60f.Degrees());
+    private AOEInstance[] _aoe = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe is { } aoe ? new AOEInstance[] { aoe } : [];
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID == AID.Tapasya)
-        {
-            _aoe = new(_shape, caster.Position, spell.Rotation, WorldState.FutureTime(2.6f));
-        }
+        if (spell.Action.ID == (uint)AID.Tapasya)
+            _aoe = [new(_shape, caster.Position, caster.Rotation, WorldState.FutureTime(2.6d))];
         else if (spell.Action.ID == WatchedAction && ++NumCasts % 2 == 0)
-        {
-            _aoe = null;
-        }
+            _aoe = [];
     }
 }
 
-class TheRoseOfConquest(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeCircle(6), (uint)TetherID.Will, (uint)AID.TheRoseOfConquest, centerAtTarget: true)
+sealed class TheRoseOfConquest(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeCircle(6f), (uint)TetherID.Will, (uint)AID.TheRoseOfConquest, centerAtTarget: true)
 {
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         base.OnEventCast(caster, spell);
         if (spell.Action.ID == WatchedAction)
-            CurrentBaits.RemoveAll(b => b.Source == caster);
+        {
+            for (var i = CurrentBaits.Count - 1; i >= 0; --i)
+            {
+                if (CurrentBaits[i].Source == caster)
+                    CurrentBaits.RemoveAt(i);
+            }
+        }
     }
 
     public override void Update()
     {
-        CurrentBaits.RemoveAll(b => b.Source.IsDead);
+        for (var i = CurrentBaits.Count - 1; i >= 0; --i)
+        {
+            if (CurrentBaits[i].Source.IsDead)
+                CurrentBaits.RemoveAt(i);
+        }
         base.Update();
     }
 }
-class TheRoseOfConquestOrbs(BossModule module) : Components.GenericAOEs(module, (uint)AID.TheRoseOfConquest)
-{
-    private static readonly AOEShapeCircle _shape = new(6);
-    private readonly Dictionary<Actor, ulong> _orbs = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _orbs.Keys.Where(o => !o.IsDead).Select(o => new AOEInstance(_shape, o.Position)).ToArray();
+sealed class TheRoseOfConquestOrbs(BossModule module) : Components.GenericAOEs(module, (uint)AID.TheRoseOfConquest)
+{
+    private static readonly AOEShapeCircle _shape = new(6f);
+    private readonly Dictionary<Actor, ulong> _orbs = [];
+    private readonly List<AOEInstance> _aoes = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        _aoes.Clear();
+        foreach (var o in _orbs.Keys)
+        {
+            if (!o.IsDead)
+                _aoes.Add(new(_shape, o.Position));
+        }
+        return CollectionsMarshal.AsSpan(_aoes);
+    }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        foreach (var (o, targetID) in _orbs.Where(kv => !kv.Key.IsDead))
+        foreach (var (o, targetID) in _orbs)
         {
-            var dir = WorldState.Actors.Find(targetID) is { } t && t.Position != o.Position ? (t.Position - o.Position).Normalized() : new();
-            hints.AddForbiddenZone(new SDCapsule(o.Position, dir, 6, 7));
+            if (o.IsDead)
+                continue;
+            var dir = WorldState.Actors.Find(targetID) is Actor t && t.Position != o.Position ? (t.Position - o.Position).Normalized() : default;
+            hints.AddForbiddenZone(new SDCapsule(o.Position, dir, 6f, 7f));
         }
     }
 
@@ -404,22 +458,22 @@ class TheRoseOfConquestOrbs(BossModule module) : Components.GenericAOEs(module, 
     }
 }
 
-class BlindingBlade(BossModule module) : Components.Cleave(module, (uint)AID.BlindingBlade, new AOEShapeCone(10.5f, 45.Degrees()))
+sealed class BlindingBlade(BossModule module) : Components.Cleave(module, (uint)AID.BlindingBlade, new AOEShapeCone(10.5f, 45f.Degrees()))
 {
     private bool _active = true;
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        switch ((AID)spell.Action.ID)
+        switch (spell.Action.ID)
         {
-            case AID.BlindingBlade:
-            case AID.BloodyFuller:
-            case AID.ScorpionAvatar:
-            case AID.BeetleAvatar:
+            case (uint)AID.BlindingBlade:
+            case (uint)AID.BloodyFuller:
+            case (uint)AID.ScorpionAvatar:
+            case (uint)AID.BeetleAvatar:
                 _active = false;
                 break;
-            case AID.DragonflyAvatar:
-            case AID.Tapasya:
+            case (uint)AID.DragonflyAvatar:
+            case (uint)AID.Tapasya:
                 _active = true;
                 break;
         }
@@ -445,25 +499,33 @@ class BlindingBlade(BossModule module) : Components.Cleave(module, (uint)AID.Bli
     }
 }
 
-class RavanaAdds(BossModule module) : Components.AddsMulti(module, [(uint)OID.MoonGana, (uint)OID.SpiritGana, (uint)OID.Chandrahas, (uint)OID.IronGate, (uint)OID.RavanasWill], 1)
+sealed class RavanaAdds(BossModule module) : Components.AddsMulti(module, [(uint)OID.MoonGana, (uint)OID.SpiritGana, (uint)OID.Chandrahas, (uint)OID.IronGate, (uint)OID.RavanasWill], 1)
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);
         hints.PrioritizeTargetsByOID((uint)OID.RavanasWill, 3);
-        foreach (var g in Module.Enemies((uint)OID.MoonGana).Concat(Module.Enemies((uint)OID.SpiritGana)))
+        PrioritizeCasting(hints, (uint)OID.MoonGana);
+        PrioritizeCasting(hints, (uint)OID.SpiritGana);
+    }
+
+    private void PrioritizeCasting(AIHints hints, uint oid)
+    {
+        var ganas = Module.Enemies(oid);
+        for (var i = 0; i < ganas.Count; ++i)
         {
+            var g = ganas[i];
             if (g.IsTargetable && !g.IsDead && g.CastInfo != null)
                 hints.SetPriority(g, 2);
         }
     }
 }
 
-class T01RavanaStates : StateMachineBuilder
+sealed class T01RavanaStates : StateMachineBuilder
 {
     public T01RavanaStates(BossModule module) : base(module)
     {
-        DeathPhase(0, SinglePhase)
+        DeathPhase(default, SinglePhase)
             .ActivateOnEnter<PreludeToSlaughterCast>()
             .ActivateOnEnter<PreludeToSlaughterCircle>()
             .ActivateOnEnter<PreludeToSlaughterRect>()
@@ -491,29 +553,30 @@ class T01RavanaStates : StateMachineBuilder
 
     private void SinglePhase(uint id)
     {
-        WaitForCast(id, AID.PreludeToSlaughterCast, 100, "Prelude to Slaughter");
-        Targetable(id + 0x10, false, 14.9f, "Disappear");
-        Targetable(id + 0x20, true, 16.5f, "Reappear");
-        Targetable(id + 0x30, false, 20.4f, "Disappear");
-        Targetable(id + 0x40, true, 15.5f, "Reappear");
-        WaitForCast(id + 0x50, AID.BloodyFuller, 90, "Bloody Fuller");
-        Targetable(id + 0x60, false, 6.7f, "Disappear");
-        Targetable(id + 0x70, true, 13.3f, "Reappear");
-        SimpleState(id + 0xFF0000, 10000, "???");
+        WaitForCast(id, (uint)AID.PreludeToSlaughterCast, 100f, "Prelude to Slaughter");
+        Targetable(id + 0x10u, false, 14.9f, "Disappear");
+        Targetable(id + 0x20u, true, 16.5f, "Reappear");
+        Targetable(id + 0x30u, false, 20.4f, "Disappear");
+        Targetable(id + 0x40u, true, 15.5f, "Reappear");
+        WaitForCast(id + 0x50u, (uint)AID.BloodyFuller, 90f, "Bloody Fuller");
+        Targetable(id + 0x60u, false, 6.7f, "Disappear");
+        Targetable(id + 0x70u, true, 13.3f, "Reappear");
+        SimpleState(id + 0xFF0000u, 10000f, "???");
     }
 
-    private void WaitForCast(uint id, AID aid, float expected, string name)
-        => Condition(id, expected, () => Module.PrimaryActor.CastInfo?.IsSpell(aid) ?? false, name, 300);
+    private void WaitForCast(uint id, uint aid, float expected, string name)
+        => Condition(id, expected, () => Module.PrimaryActor.CastInfo?.Action.ID == aid, name, 300f);
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 86, NameID = 3660)]
-public class T01Ravana(WorldState ws, Actor primary) : BossModule(ws, primary, new(0, 0), new ArenaBoundsCircle(20))
+public sealed class T01Ravana(WorldState ws, Actor primary) : BossModule(ws, primary, default, new ArenaBoundsCircle(20f))
 {
     protected override void CalculateModuleAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        base.CalculateModuleAIHints(slot, actor, assignment, hints);
-        foreach (var h in hints.PotentialTargets)
+        var count = hints.PotentialTargets.Count;
+        for (var i = 0; i < count; ++i)
         {
+            var h = hints.PotentialTargets[i];
             if (h.Actor.FindStatus((uint)SID.Invincibility) != null)
                 h.Priority = AIHints.Enemy.PriorityInvincible;
         }

@@ -18,7 +18,7 @@ public enum AID : uint
     Roar1 = 11459, // Boss->self, no cast, range 50+R circle
     MangleVisual = 10323, // Boss->self, 2.5s cast, range 10 120-degree cone
     Mangle = 10332, // Helper->self, no cast, range 10 120-degree cone
-    TailSmash = 10324, // Helper->self, no cast, range 11 ?-degree cone
+    TailSmash = 10324, // Helper->self, no cast, range 11 ?-degree cone, used right after Mangle
     RushVisual1 = 10326, // Boss->location, 2.0s cast, width 9 rect charge
     Rush1 = 10813, // Helper->location, no cast, width 9 rect charge
     TailSwingVisual = 10325, // Boss->self, no cast, range 11 180-degree cone
@@ -37,6 +37,10 @@ public enum AID : uint
     RushVisual2 = 10337, // Boss->location, 1.0s cast, width 10 rect charge
     Rush2 = 11445, // Helper->location, no cast, width 9 rect charge
     VeniVidiVici = 21847, // Boss->location, no cast, width 10 rect charge
+    FireBreathBoss = 10327,
+    FireBreath = 10814,
+    FlamingRecoilBoss = 10331,
+    FlamingRecoil = 11444,
 
     GarulaRush = 10344, // Garula->Boss, 2.0s cast, width 8 rect charge, stuns boss
     CoeurlAuto = 870, // SteppeCoeurl->player/Boss, no cast, single-target
@@ -44,125 +48,171 @@ public enum AID : uint
     Lanolin = 10328, // SteppeYamaa1->self, 2.5s cast, single-target
     Lullaby = 10340, // SteppeSheep->self, 3.0s cast, range 3+R circle
     HeadButt = 10341, // SteppeYamaa1->location, 2.5s cast, range 3+R width 3 rect
+    Heave = 10343,
+    WideBlaster = 10342
 }
 
-class Mangle(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MangleVisual, new AOEShapeCone(10f, 60.Degrees()));
-class Rush2(BossModule module) : Components.ChargeAOEs(module, (uint)AID.GarulaRush, 4f);
-class Lullaby(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Lullaby, 3.7f);
-class HeadButt(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HeadButt, new AOEShapeRect(4.92f, 1.5f));
+sealed class Mangle(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MangleVisual, new AOEShapeCone(10f, 60f.Degrees()));
 
-class Rush(BossModule module) : Components.GenericAOEs(module)
+sealed class TailSmash(BossModule module) : Components.GenericAOEs(module)
 {
-    private readonly List<AOEInstance> _aoes = [];
+    private static readonly AOEShapeCone _shape = new(11f, 90f.Degrees());
+    private AOEInstance[] _aoe = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID is AID.RushVisual1 or AID.RushVisual2)
+        if (spell.Action.ID == (uint)AID.MangleVisual)
         {
-            var delay = (AID)spell.Action.ID is AID.RushVisual1 ? 0.6f : 1.3f;
+            _aoe = [new(_shape, spell.LocXZ, spell.Rotation + 180f.Degrees(), Module.CastFinishAt(spell, 0.3d))];
+        }
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID == (uint)AID.TailSmash)
+        {
+            _aoe = [];
+        }
+    }
+}
+sealed class GarulaRush(BossModule module) : Components.ChargeAOEs(module, (uint)AID.GarulaRush, 4f);
+sealed class Lullaby(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Lullaby, 3.7f);
+sealed class HeadButt(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HeadButt, new AOEShapeRect(4.92f, 1.5f));
+sealed class WideBlaster(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WideBlaster, new AOEShapeCone(31f, 60f.Degrees()));
+sealed class Heave(BossModule module) : Components.Cleave(module, (uint)AID.Heave, new AOEShapeCone(13f, 60f.Degrees()), [(uint)OID.Garula]);
+sealed class FireBreath(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.FireBreathBoss, 5f);
+
+sealed class FlamingRecoil(BossModule module) : Components.GenericAOEs(module)
+{
+    private static readonly AOEShapeCircle _shape = new(8f);
+    private AOEInstance[] _aoe = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.FlamingRecoilBoss)
+        {
+            _aoe = [new(_shape, spell.LocXZ, default, Module.CastFinishAt(spell, 0.6d))];
+        }
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID == (uint)AID.FlamingRecoil)
+        {
+            _aoe = [];
+        }
+    }
+}
+
+sealed class Rush(BossModule module) : Components.GenericAOEs(module)
+{
+    private AOEInstance[] _aoe = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID is (uint)AID.RushVisual1 or (uint)AID.RushVisual2)
+        {
+            var delay = spell.Action.ID == (uint)AID.RushVisual1 ? 0.6d : 1.3d;
             var chargeDir = spell.LocXZ - caster.Position;
-            _aoes.Clear();
-            _aoes.Add(new(new AOEShapeRect(chargeDir.Length() + 6, 4.5f), caster.Position, chargeDir.ToAngle(), Module.CastFinishAt(spell, delay)));
+            _aoe = [new(new AOEShapeRect(chargeDir.Length() + 6f, 4.5f), caster.Position, chargeDir.ToAngle(), Module.CastFinishAt(spell, delay))];
         }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID is AID.Rush1 or AID.Rush2)
-            _aoes.Clear();
+        if (spell.Action.ID is (uint)AID.Rush1 or (uint)AID.Rush2)
+            _aoe = [];
     }
 }
 
-class TailSwing(BossModule module) : Components.GenericAOEs(module, (uint)AID.TailSwingVisual)
+sealed class TailSwing(BossModule module) : Components.GenericAOEs(module, (uint)AID.TailSwingVisual)
 {
-    private readonly List<AOEInstance> _aoes = [];
+    private static readonly AOEShapeCone _shape = new(11f, 90f.Degrees());
+    private AOEInstance[] _aoe = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
-
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
-    {
-        if (spell.Action.ID == WatchedAction)
-        {
-            _aoes.Clear();
-            _aoes.Add(new(new AOEShapeCone(11, 90.Degrees()), caster.Position, spell.Rotation - 90.Degrees(), WorldState.FutureTime(1.9f)));
-        }
-
-        if ((AID)spell.Action.ID == AID.TailSwing)
-            _aoes.Clear();
-    }
-}
-
-class SweepingFlames(BossModule module) : Components.GenericAOEs(module, (uint)AID.SweepingFlamesVisual)
-{
-    private readonly List<AOEInstance> _aoes = [];
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == WatchedAction)
-        {
-            _aoes.Clear();
-            _aoes.Add(new(new AOEShapeCone(11, 60.Degrees()), caster.Position, spell.Rotation, WorldState.FutureTime(1.5f)));
-        }
-
-        if ((AID)spell.Action.ID == AID.SweepingFlames)
-            _aoes.Clear();
+            _aoe = [new(_shape, caster.Position, spell.Rotation - 90f.Degrees(), WorldState.FutureTime(1.9d))];
+        else if (spell.Action.ID == (uint)AID.TailSwing)
+            _aoe = [];
     }
 }
 
-class Mangle2(BossModule module) : Components.GenericAOEs(module, (uint)AID.Mangle2Visual)
+sealed class SweepingFlames(BossModule module) : Components.GenericAOEs(module, (uint)AID.SweepingFlamesVisual)
 {
-    private readonly List<AOEInstance> _aoes = [];
+    private static readonly AOEShapeCone _shape = new(11f, 60f.Degrees());
+    private AOEInstance[] _aoe = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID == WatchedAction)
+            _aoe = [new(_shape, caster.Position, spell.Rotation, WorldState.FutureTime(1.5d))];
+        else if (spell.Action.ID == (uint)AID.SweepingFlames)
+            _aoe = [];
+    }
+}
+
+sealed class Mangle2(BossModule module) : Components.GenericAOEs(module, (uint)AID.Mangle2Visual)
+{
+    private static readonly AOEShapeCone _shape = new(9f, 45f.Degrees());
+    private AOEInstance[] _aoe = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == WatchedAction)
-        {
-            _aoes.Clear();
-            _aoes.Add(new(new AOEShapeCone(9, 45.Degrees()), caster.Position, spell.Rotation, Module.CastFinishAt(spell, 0.6f)));
-        }
+            _aoe = [new(_shape, caster.Position, spell.Rotation, Module.CastFinishAt(spell, 0.6d))];
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID == AID.Mangle2)
-            _aoes.Clear();
+        if (spell.Action.ID == (uint)AID.Mangle2)
+            _aoe = [];
     }
 }
 
-class FireballStack1(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.FireballBossFirst, 5);
-class FireballStack2(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.FireballBossRest, 5);
-class FirePuddle(BossModule module) : Components.VoidzoneAtCastTarget(module, 5, (uint)AID.FireballFirst, m => m.Enemies((uint)OID.Fireball).Where(e => e.EventState != 7), 0.5f)
+sealed class FireballStack1(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.FireballBossFirst, 5f);
+sealed class FireballStack2(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.FireballBossRest, 5f);
+
+sealed class FirePuddle(BossModule module) : Components.VoidzoneAtCastTargetGroup(module, 5f, [(uint)AID.FireballFirst, (uint)AID.FireballRest], GetPuddles, 0.5d)
 {
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
-    {
-        base.OnEventCast(caster, spell);
-
-        if ((AID)spell.Action.ID is AID.FireballFirst or AID.FireballRest)
-            _predictedByEvent.Add((WorldState.Actors.Find(spell.MainTargetID)?.Position ?? spell.TargetXZ, WorldState.FutureTime(CastEventToSpawn)));
-    }
+    private static List<Actor> GetPuddles(BossModule module) => module.Enemies((uint)OID.Fireball);
 }
 
-class KingOfTheSkies(BossModule module) : Components.GenericLineOfSightAOE(module, (uint)AID.KingOfTheSkiesVisual, 100, false)
+sealed class KingOfTheSkies(BossModule module) : Components.GenericLineOfSightAOE(module, (uint)AID.KingOfTheSkiesVisual, 100f, false)
 {
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == WatchedAction)
-            Modify(new(100, 82), Module.Enemies((uint)OID.Garula).Select(e => (e.Position, e.HitboxRadius)), WorldState.FutureTime(7));
-
-        if ((AID)spell.Action.ID == AID.KingOfTheSkies)
+        {
+            var garulas = Module.Enemies((uint)OID.Garula);
+            var blockers = new (WPos, float)[garulas.Count];
+            for (var i = 0; i < garulas.Count; ++i)
+                blockers[i] = (garulas[i].Position, garulas[i].HitboxRadius);
+            Modify(new(100f, 82f), blockers, WorldState.FutureTime(7d));
+        }
+        else if (spell.Action.ID == (uint)AID.KingOfTheSkies)
+        {
             Modify(null, []);
+        }
     }
 }
 
-class Adds(BossModule module) : Components.AddsMulti(module, [(uint)OID.SteppeYamaa, (uint)OID.SteppeYamaa1, (uint)OID.SteppeSheep, (uint)OID.SteppeCoeurl, (uint)OID.Garula]);
+sealed class Adds(BossModule module) : Components.AddsMulti(module, [(uint)OID.SteppeYamaa, (uint)OID.SteppeYamaa1, (uint)OID.SteppeSheep, (uint)OID.SteppeCoeurl, (uint)OID.Garula]);
 
-class TargetHints(BossModule module) : BossComponent(module)
+sealed class TargetHints(BossModule module) : BossComponent(module)
 {
     private Actor? _tail;
 
@@ -191,15 +241,20 @@ class TargetHints(BossModule module) : BossComponent(module)
     }
 }
 
-class Ex5RathalosStates : StateMachineBuilder
+sealed class Ex5RathalosStates : StateMachineBuilder
 {
     public Ex5RathalosStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<Mangle>()
-            .ActivateOnEnter<Rush2>()
+            .ActivateOnEnter<TailSmash>()
+            .ActivateOnEnter<GarulaRush>()
             .ActivateOnEnter<Lullaby>()
             .ActivateOnEnter<HeadButt>()
+            .ActivateOnEnter<WideBlaster>()
+            .ActivateOnEnter<Heave>()
+            .ActivateOnEnter<FireBreath>()
+            .ActivateOnEnter<FlamingRecoil>()
             .ActivateOnEnter<Rush>()
             .ActivateOnEnter<TailSwing>()
             .ActivateOnEnter<Mangle2>()
@@ -213,5 +268,5 @@ class Ex5RathalosStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "awgil", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 475, NameID = 7221)]
-public class Ex5Rathalos(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsCircle(24.5f));
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "ported from upstream", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 475, NameID = 7221)]
+public sealed class Ex5Rathalos(WorldState ws, Actor primary) : BossModule(ws, primary, new(100f, 100f), new ArenaBoundsCircle(24.5f));

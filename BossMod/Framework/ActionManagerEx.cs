@@ -155,7 +155,7 @@ public sealed unsafe class ActionManagerEx : IDisposable
 
         if (AutoQueue.Priority < ActionQueue.Priority.ManualEmergency)
         {
-            if (Config.PyreticThreshold > 0 && _hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Pyretic && _hints.ImminentSpecialMode.activation < _ws.FutureTime(Config.PyreticThreshold))
+            if (Config.PyreticThreshold > 0 && _hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoActions) && _hints.ImminentSpecialMode.activation < _ws.FutureTime(Config.PyreticThreshold))
             {
                 AutoQueue = default; // do not execute non-emergency actions when pyretic is imminent
             }
@@ -497,7 +497,7 @@ public sealed unsafe class ActionManagerEx : IDisposable
             MoveMightInterruptCast |= CheckActionLoS(imminentAction, _inst->ActionQueued ? _inst->QueuedTargetId : (AutoQueue.Target?.InstanceID ?? 0));
         }
         var blockMovementCast = ShouldBlockMovementForCast();
-        var blockMovementStillness = Config.PyreticThreshold > 0 && _hints.ImminentSpecialMode.mode is AIHints.SpecialMode.Pyretic or AIHints.SpecialMode.NoMovement && _hints.ImminentSpecialMode.activation < _ws.FutureTime(Config.PyreticThreshold);
+        var blockMovementStillness = Config.PyreticThreshold > 0 && _hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoMovement) && _hints.ImminentSpecialMode.activation < _ws.FutureTime(Config.PyreticThreshold);
 
         // note: if we cancel movement and start casting immediately, it will be canceled some time later - instead prefer to delay for one frame
         var actionImminent = EffectiveAnimationLock <= 0 && AutoQueue.Action && !IsRecastTimerActive(AutoQueue.Action) && !((blockMovementCast || blockMovementStillness) && _movement.IsMoving());

@@ -5,6 +5,9 @@ namespace BossMod.ClassShared;
 [ConfigDisplay(Name = "Cross-class actions", Parent = typeof(ActionTweaksConfig), Order = -5)]
 public sealed class SharedActionsConfig : ConfigNode
 {
+    [PropertyDisplay("Automatically complete QTEs")]
+    public bool AutoQTE = true;
+
     [PropertyDisplay("Align dash actions with camera direction (Lost Swift, Occult Featherfoot, etc)")]
     public bool AlignDashToCamera = false;
 }
@@ -76,6 +79,8 @@ public enum AID : uint
     BlackPaint = 20304, // O6N Chadarnook
     Snort = 10270, // O6N Chadarnook
     OmegaJammer = 12911, // O11N Omega
+
+    ImpPunch = 3139, // The Dragon's Neck
 
     // Variant actions
     VariantCure1 = 29729, // available in sil'dih
@@ -258,6 +263,8 @@ public sealed class Definitions : Defs
         d.RegisterSpell(AID.BlackPaint);
         d.RegisterSpell(AID.Snort);
         d.RegisterSpell(AID.OmegaJammer);
+
+        d.RegisterSpell(AID.ImpPunch);
 
         // variant actions
         d.RegisterSpell(AID.VariantCure1);

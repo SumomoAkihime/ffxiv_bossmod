@@ -72,11 +72,19 @@ sealed class ChaosBaits(BossModule module) : Components.GenericBaitAway(module)
             is (uint)AID.CircleOfChaos
             or (uint)AID.CrossOfChaos)
         {
-            CurrentBaits.RemoveAll(bait => bait.Shape is AOEShapeCircle or AOEShapeCross);
+            for (var i = CurrentBaits.Count - 1; i >= 0; --i)
+            {
+                if (CurrentBaits[i].Shape is AOEShapeCircle or AOEShapeCross)
+                    CurrentBaits.RemoveAt(i);
+            }
         }
         else if (spell.Action.ID == (uint)AID.RingOfChaos)
         {
-            CurrentBaits.RemoveAll(bait => bait.Shape is AOEShapeDonut);
+            for (var i = CurrentBaits.Count - 1; i >= 0; --i)
+            {
+                if (CurrentBaits[i].Shape is AOEShapeDonut)
+                    CurrentBaits.RemoveAt(i);
+            }
         }
         NumCasts++;
     }

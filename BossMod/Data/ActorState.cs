@@ -58,6 +58,8 @@ public sealed class ActorState : IEnumerable<Actor>
             {
                 ops.Add(new OpEventState(instanceID, act.EventState));
             }
+            if (act.TimelineState != 0)
+                ops.Add(new OpTimelineStateChange(instanceID, act.TimelineState, 0));
             if (act.TargetID != default)
             {
                 ops.Add(new OpTarget(instanceID, act.TargetID));
@@ -753,6 +755,17 @@ public sealed class ActorState : IEnumerable<Actor>
                     break;
                 }
             }
+            var pk = CollectionsMarshal.AsSpan(actor.PendingKnockbacks);
+            var lenPK = pk.Length;
+            for (var i = 0; i < lenPK; ++i)
+            {
+                ref readonly var p = ref pk[i];
+                if (p.GlobalSequence == Seq && p.TargetIndex == TargetIndex)
+                {
+                    actor.PendingKnockbacks.RemoveAt(i);
+                    break;
+                }
+            }
             ws.Actors.EffectResult.Fire(actor, Seq, TargetIndex);
         }
         public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("ER  "u8).EmitActor(InstanceID).Emit(Seq).Emit(TargetIndex);
@@ -906,13 +919,33 @@ public sealed class ActorState : IEnumerable<Actor>
         public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("VFX "u8).EmitActor(InstanceID).Emit(VfxID).EmitActor(TargetID);
     }
 
+    public Event<Actor, ushort, ushort> TimelineStateChanged = new();
+    public sealed class OpTimelineStateChange(ulong instanceID, ushort state, ushort mask) : Operation(instanceID)
+    {
+        public readonly ushort State = state;
+        public readonly ushort Mask = mask;
+
+        protected override void ExecActor(WorldState ws, Actor actor)
+        {
+            actor.TimelineState = State;
+            ws.Actors.TimelineStateChanged.Fire(actor, State, Mask);
+        }
+
+        public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("TLST"u8).EmitActor(InstanceID).Emit(State, "X4").Emit(Mask, "X4");
+    }
+
     // TODO: this should be an actor field (?)
     public Event<Actor, ushort> EventObjectStateChange = new();
     public sealed class OpEventObjectStateChange(ulong instanceID, ushort state) : Operation(instanceID)
     {
         public readonly ushort State = state;
 
-        protected override void ExecActor(WorldState ws, Actor actor) => ws.Actors.EventObjectStateChange.Fire(actor, State);
+        protected override void ExecActor(WorldState ws, Actor actor)
+        {
+            actor.TimelineState = State;
+            ws.Actors.EventObjectStateChange.Fire(actor, State);
+            ws.Actors.TimelineStateChanged.Fire(actor, State, 0);
+        }
         public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("ESTA"u8).EmitActor(InstanceID).Emit(State, "X4");
     }
 
@@ -923,7 +956,12 @@ public sealed class ActorState : IEnumerable<Actor>
         public readonly ushort Param1 = param1;
         public readonly ushort Param2 = param2;
 
-        protected override void ExecActor(WorldState ws, Actor actor) => ws.Actors.EventObjectAnimation.Fire(actor, Param1, Param2);
+        protected override void ExecActor(WorldState ws, Actor actor)
+        {
+            actor.TimelineState = Param1;
+            ws.Actors.EventObjectAnimation.Fire(actor, Param1, Param2);
+            ws.Actors.TimelineStateChanged.Fire(actor, Param1, Param2);
+        }
         public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("EANM"u8).EmitActor(InstanceID).Emit(Param1, "X4").Emit(Param2, "X4");
     }
 

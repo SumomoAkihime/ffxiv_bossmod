@@ -12,7 +12,14 @@ class Un2ShinryuStates : StateMachineBuilder
     {
         SimplePhase(0, Phase1, "Phase 1: tiles")
             .Raw.Update = () => Module.PrimaryActor.IsDestroyed || Module.PrimaryActor.CastInfo?.IsSpell(AID.DarkMatter) == true;
-        DeathPhase(1, id => AllComponents(SimpleState(id, 10000f, "Phase 2 + 3")));
+        DeathPhase(1, id => AllComponents(SimpleState(id, 10000f, "Phase 2 + 3"))
+            .ActivateOnEnter<TouchdownSpot>()
+            .ActivateOnEnter<TailSpitKnockback>()
+            .ActivateOnEnter<TailSpitSmall>()
+            .ActivateOnEnter<DoomPuddle>()
+            .ActivateOnEnter<IceStormFreeze>()
+            .ActivateOnEnter<HypernovaP3>()
+            .ActivateOnEnter<LevinboltP3Hint>());
     }
 
     private void Phase1(uint id)
@@ -136,5 +143,10 @@ class Un2ShinryuStates : StateMachineBuilder
         .ActivateOnEnter<AtomicRay>()
         .ActivateOnEnter<AetherialRay>()
         .ActivateOnEnter<Wormwail>()
-        .ActivateOnEnter<BenightingBreath>();
+        .ActivateOnEnter<BenightingBreath>()
+        .ActivateOnEnter<AkhRhaiBait>()
+        .ActivateOnEnter<AkhRhai>()
+        .ActivateOnEnter<WaterPuddles>()
+        .ActivateOnEnter<Paralysis>()
+        .ActivateOnEnter<DarkMatterPush>();
 }

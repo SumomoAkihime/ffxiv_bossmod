@@ -1,120 +1,114 @@
 namespace BossMod.Shadowbringers.Alliance.A14Engels;
 
-class MarxSmashLR(BossModule module) : Components.GenericAOEs(module)
+sealed class MarxSmashLR(BossModule module) : Components.GenericAOEs(module)
 {
-    private Angle? _rotation;
-    private DateTime _activation;
+    private static readonly AOEShapeRect rect = new(30f, 30f);
+    private AOEInstance[] _aoe = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        switch ((AID)spell.Action.ID)
+        var rotation = spell.Action.ID switch
         {
-            case AID.MarxSmashLeftBoss:
-                _rotation = 90.Degrees();
-                _activation = Module.CastFinishAt(spell, 1.7f);
-                break;
-            case AID.MarxSmashRightBoss:
-                _rotation = -90.Degrees();
-                _activation = Module.CastFinishAt(spell, 1.7f);
-                break;
+            (uint)AID.MarxSmashLeftBoss => 90f,
+            (uint)AID.MarxSmashRightBoss => -90f,
+            _ => default
+        };
+        if (rotation != default)
+        {
+            _aoe = [new(rect, Arena.Center, rotation.Degrees(), Module.CastFinishAt(spell, 1.7d))];
         }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID is AID.MarxSmashLeft or AID.MarxSmashRight)
+        if (spell.Action.ID is (uint)AID.MarxSmashLeft or (uint)AID.MarxSmashRight)
         {
-            NumCasts++;
-            _rotation = null;
-            _activation = default;
+            ++NumCasts;
+            _aoe = [];
         }
     }
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => _rotation is { } rotation
-            ? new AOEInstance[] { new(new AOEShapeRect(30, 30), Arena.Center, rotation, _activation) }
-            : Array.Empty<AOEInstance>();
 }
-class MarxSmashOutside(BossModule module) : Components.GenericAOEs(module, (uint)AID.MarxSmashOutsideFirst)
+
+sealed class MarxSmashOutside(BossModule module) : Components.GenericAOEs(module, (uint)AID.MarxSmashOutsideFirst)
 {
-    private DateTime _activation1;
-    private DateTime _activation2;
+    private static readonly AOEShapeRect rectFar = new(30f, 30f, 5f);
+    private static readonly AOEShapeRect rectSide = new(60f, 10f);
+    private readonly List<AOEInstance> _aoes = new(3);
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == WatchedAction)
         {
-            _activation1 = Module.CastFinishAt(spell, 1.6f);
-            _activation2 = _activation1.AddSeconds(4.7f);
+            var center = Arena.Center;
+            var act1 = Module.CastFinishAt(spell, 1.6d);
+            var act2 = act1.AddSeconds(4.7d);
+            _aoes.Clear();
+            _aoes.Add(new(rectFar, center, default, act1, Colors.Danger));
+            _aoes.Add(new(rectSide, center + new WDir(15f, -30f), default, act2));
+            _aoes.Add(new(rectSide, center + new WDir(-15f, -30f), default, act2));
         }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        switch ((AID)spell.Action.ID)
+        switch (spell.Action.ID)
         {
-            case AID.MarxSmashOutsideFirst:
-                _activation1 = default;
+            case (uint)AID.MarxSmashOutsideFar:
+                if (_aoes.Count == 3)
+                {
+                    _aoes.RemoveAt(0);
+                    var aoes = CollectionsMarshal.AsSpan(_aoes);
+                    aoes[0].Color = aoes[1].Color = Colors.Danger;
+                }
                 break;
-            case AID.MarxSmashOutsideLeft:
-            case AID.MarxSmashOutsideRight:
-                _activation2 = default;
+            case (uint)AID.MarxSmashOutsideLeft:
+            case (uint)AID.MarxSmashOutsideRight:
+                ++NumCasts;
+                _aoes.Clear();
                 break;
         }
-    }
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-    {
-        List<AOEInstance> aoes = [];
-        if (_activation1 != default)
-            aoes.Add(new(new AOEShapeRect(30, 30, 5), Arena.Center, default, activation: _activation1, color: Colors.Danger));
-        if (_activation2 != default)
-        {
-            var color = _activation1 == default ? Colors.Danger : Colors.AOE;
-            aoes.Add(new(new AOEShapeRect(60, 10), Arena.Center + new WDir(15, -30), activation: _activation2, color: color));
-            aoes.Add(new(new AOEShapeRect(60, 10), Arena.Center + new WDir(-15, -30), activation: _activation2, color: color));
-        }
-        return aoes.ToArray();
     }
 }
 
-class MarxSmashInside(BossModule module) : Components.GenericAOEs(module, (uint)AID.MarxSmashInsideFirst)
+sealed class MarxSmashInside(BossModule module) : Components.GenericAOEs(module, (uint)AID.MarxSmashInsideFirst)
 {
-    private DateTime _activation1;
-    private DateTime _activation2;
+    private static readonly AOEShapeRect rectNear = new(30f, 30f);
+    private static readonly AOEShapeRect rectMiddle = new(30f, 15f, 30f);
+    private readonly List<AOEInstance> _aoes = new(2);
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == WatchedAction)
         {
-            _activation1 = Module.CastFinishAt(spell, 1.6f);
-            _activation2 = _activation1.AddSeconds(4.7f);
+            var center = Arena.Center;
+            var act1 = Module.CastFinishAt(spell, 1.6d);
+            _aoes.Clear();
+            _aoes.Add(new(rectNear, center, 180f.Degrees(), act1, Colors.Danger));
+            _aoes.Add(new(rectMiddle, center, default, act1.AddSeconds(4.7d)));
         }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        switch ((AID)spell.Action.ID)
+        switch (spell.Action.ID)
         {
-            case AID.MarxSmashInsideNear:
-                _activation1 = default;
+            case (uint)AID.MarxSmashInsideNear:
+                if (_aoes.Count == 2)
+                {
+                    _aoes.RemoveAt(0);
+                    _aoes.Ref(0).Color = Colors.Danger;
+                }
                 break;
-            case AID.MarxSmashInsideMiddle:
-                _activation2 = default;
+            case (uint)AID.MarxSmashInsideMiddle:
+                ++NumCasts;
+                _aoes.Clear();
                 break;
         }
-    }
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-    {
-        List<AOEInstance> aoes = [];
-        if (_activation1 != default)
-            aoes.Add(new(new AOEShapeRect(30, 30), Arena.Center, -180.Degrees(), activation: _activation1, color: Colors.Danger));
-        if (_activation2 != default)
-        {
-            var color = _activation1 == default ? Colors.Danger : Colors.AOE;
-            aoes.Add(new(new AOEShapeRect(30, 15, 30), Arena.Center, activation: _activation2, color: color));
-        }
-        return aoes.ToArray();
     }
 }

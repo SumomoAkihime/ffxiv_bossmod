@@ -312,3 +312,21 @@ class Cataclysm(BossModule module) : Components.StayMove(module)
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "The Combat Reborn Team", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 636, NameID = 7909)]
 public class A35UltimaP2(WorldState ws, Actor primary) : BossModule(ws, primary, new(600, -600), new ArenaBoundsSquare(30));
+
+class FlareIV(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.FlareIV, 15f);
+
+class Shockwave(BossModule module) : Components.GenericKnockback(module, (uint)AID.Shockwave, stopAtWall: true)
+{
+    private readonly List<Knockback> _knockbacks = [];
+
+    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor) => CollectionsMarshal.AsSpan(_knockbacks);
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        base.OnEventCast(caster, spell);
+        if (spell.Action.ID == (uint)AID.Cataclysm)
+            _knockbacks.Add(new(Module.Center, 60f, WorldState.FutureTime(2d), direction: 0f.Degrees(), kind: Kind.DirForward));
+        else if (spell.Action.ID == (uint)AID.Shockwave)
+            _knockbacks.Clear();
+    }
+}

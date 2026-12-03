@@ -468,6 +468,8 @@ public sealed class ReplayParserLog : IDisposable
             [new("VFX "u8)] = ParseActorVFX,
             [new("ESTA"u8)] = ParseActorEventObjectStateChange,
             [new("EANM"u8)] = ParseActorEventObjectAnimation,
+            [new("TLST"u8)] = ParseActorTimelineState,
+            [new("ARND"u8)] = ParseActorRenderFlags,
             [new("PATE"u8)] = ParseActorPlayActionTimelineEvent,
             [new("PATS"u8)] = ParseActorPlayActionTimelineSync,
             [new("NYEL"u8)] = ParseActorEventNpcYell,
@@ -1030,6 +1032,8 @@ public sealed class ReplayParserLog : IDisposable
     private ActorState.OpIcon ParseActorIcon() => new(_input.ReadActorID(), _input.ReadUInt(false), _version >= 22 ? _input.ReadActorID() : 0);
     private ActorState.OpVFX ParseActorVFX() => new(_input.ReadActorID(), _input.ReadUInt(false), _input.ReadActorID());
     private ActorState.OpEventObjectStateChange ParseActorEventObjectStateChange() => new(_input.ReadActorID(), _input.ReadUShort(true));
+    private ActorState.OpTimelineStateChange ParseActorTimelineState() => new(_input.ReadActorID(), _input.ReadUShort(true), _input.ReadUShort(true));
+    private ActorState.OpRenderflags ParseActorRenderFlags() => new(_input.ReadActorID(), unchecked((int)_input.ReadULong(true)));
     private ActorState.OpEventObjectAnimation ParseActorEventObjectAnimation() => new(_input.ReadActorID(), _input.ReadUShort(true), _input.ReadUShort(true));
     private ActorState.OpPlayActionTimelineEvent ParseActorPlayActionTimelineEvent() => new(_input.ReadActorID(), _input.ReadUShort(true));
     private ActorState.OpPlayActionTimelineSync ParseActorPlayActionTimelineSync()

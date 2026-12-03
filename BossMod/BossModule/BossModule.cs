@@ -16,6 +16,7 @@ public abstract class BossModule : IDisposable
     public readonly StateMachine StateMachine;
     public readonly Pathfinding.ObstacleMapManager Obstacles;
     public readonly bool OnlyLoadIfTargetable;
+    public virtual bool ShouldLoad(WPos playerPos) => true;
 
     private readonly EventSubscriptions _subscriptions;
     private ArenaBoundsCustom? _arenaProjectionLayerOwner;
@@ -208,6 +209,7 @@ public abstract class BossModule : IDisposable
             WorldState.Actors.CastEvent.Subscribe(OnActorCastEvent),
             WorldState.Actors.EventObjectStateChange.Subscribe(OnActorEState),
             WorldState.Actors.EventObjectAnimation.Subscribe(OnActorEAnim),
+            WorldState.Actors.TimelineStateChanged.Subscribe(OnActorTimelineStateChange),
             WorldState.Actors.PlayActionTimelineEvent.Subscribe(OnActorPlayActionTimelineEvent),
             WorldState.Actors.PlayActionTimelineSync.Subscribe(OnActorPlayActionTimelineSync),
             WorldState.Actors.EventNpcYell.Subscribe(OnActorNpcYell),
@@ -239,6 +241,9 @@ public abstract class BossModule : IDisposable
 
     public void Update()
     {
+        if (StateMachine.ActivePhaseIndex < 0)
+            UpdatePreModuleActivation();
+
         if (StateMachine.ActivePhaseIndex < 0 && CheckPull())
         {
             StateMachine.Start(WorldState.CurrentTime);
@@ -527,6 +532,7 @@ public abstract class BossModule : IDisposable
     // return true if out-of-combat enemies should be set to priority 0 - useful for multi-phase encounters when player wants to use automatic targeting via cdplan
     public virtual bool ShouldPrioritizeAllEnemies => false;
 
+    protected virtual void UpdatePreModuleActivation() { }
     protected virtual void UpdateModule() { }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -977,6 +983,12 @@ public abstract class BossModule : IDisposable
         {
             Components[i].OnActorEState(actor, state);
         }
+    }
+
+    private void OnActorTimelineStateChange(Actor actor, ushort state, ushort mask)
+    {
+        foreach (var component in Components)
+            component.OnActorTimelineStateChange(actor, ((uint)state << 16) | mask);
     }
 
     private void OnActorEAnim(Actor actor, ushort p1, ushort p2)

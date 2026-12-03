@@ -130,12 +130,7 @@ internal static class MaterialUI
 
     private static (string, Vector4?) AIStatus(AIManager ai)
     {
-        if (ai.Beh == null)
-        {
-            return (Loc.Tr("Off"), null);
-        }
-
-        var master = ai.WorldState.Party[ai.MasterSlot];
-        return (master != null ? Loc.Tr("On, following {0} (slot {1})", master.Name, ai.MasterSlot + 1) : Loc.Tr("On"), M3.Severity(M3Severity.Success));
+        var (text, severity) = AIControls.Status(ai);
+        return (text, severity is { } s ? M3.Severity(s) : null);
     }
 }

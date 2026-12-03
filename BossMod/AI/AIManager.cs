@@ -7,11 +7,45 @@ namespace BossMod.AI;
 
 sealed class AIManager : IDisposable
 {
+    public static readonly (string, string)[] Commands =
+    [
+        ("on", "Turns automovement on."),
+        ("off", "Turns automovement off."),
+        ("toggle", "Turns automovement on or off."),
+        ("ui", "Shows or hides the automovement window."),
+        ("follow slotX", "Follows the party member in that slot, e.g. follow slot1."),
+        ("follow name", "Follows the party member with that name."),
+        ("movement", "Switches movement between full and positional only."),
+        ("movement full/positional", "Sets movement to full or positional only."),
+        ("forbidmovement", "Pauses or resumes movement."),
+        ("forbidmovement on/off", "Pauses (on) or resumes (off) movement."),
+        ("idlewhilemounted", "Toggles staying idle while mounted."),
+        ("idlewhilemounted on/off", "Sets staying idle while mounted on or off."),
+        ("followcombat", "Toggles following in combat. Turning it off also stops following during boss fights."),
+        ("followcombat on/off", "Sets following in combat on or off. Off also stops following during boss fights."),
+        ("followmodule", "Toggles following during boss fights. Turning it on also turns on following in combat."),
+        ("followmodule on/off", "Sets following during boss fights on or off. On also turns on following in combat."),
+        ("followoutofcombat", "Toggles following out of combat."),
+        ("followoutofcombat on/off", "Sets following out of combat on or off."),
+        ("followtarget", "Toggles following your target."),
+        ("followtarget on/off", "Sets following your target on or off."),
+        ("targetmaster", "Toggles focus targeting the followed party member."),
+        ("positional X", "Sets the positional: any, flank, rear or front."),
+        ("maxdistancetarget X", "Sets the distance to target in yalms. (default = 2.6)"),
+        ("maxdistanceslot X", "Sets the follow distance in yalms. (default = 1)"),
+        ("mindistance X", "Sets the minimum distance to target in yalms. (default = 0)"),
+        ("prefdistance X", "Sets the extra distance from danger zones in yalms. (default = 0)"),
+        ("movedelay X", "Sets the reaction delay in seconds. (default = 0)"),
+        ("obstaclemaps", "Toggles loading obstacle maps."),
+        ("obstaclemaps on/off", "Sets loading obstacle maps on or off."),
+    ];
+
     public static AIManager? Instance;
     public readonly RotationModuleManager Autorot;
     public readonly AIController Controller;
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
     private readonly AIManagementWindow _wndAI;
+    private readonly EventSubscriptions _subscriptions;
     public int MasterSlot = PartyState.PlayerSlot; // non-zero means corresponding player is master
     public AIBehaviour? Beh;
 
@@ -25,6 +59,11 @@ sealed class AIManager : IDisposable
         _wndAI = new AIManagementWindow(this);
         Autorot = autorot;
         Controller = new(autorot.WorldState, amex, movement);
+        _subscriptions = new(_config.Modified.Subscribe(() =>
+        {
+            Beh?.Suspend();
+            Controller.Clear();
+        }));
         Service.CommandManager.AddHandler("/bmrai", new Dalamud.Game.Command.CommandInfo(OnCommand) { HelpMessage = "Toggle AI mode" });
     }
 
@@ -32,6 +71,7 @@ sealed class AIManager : IDisposable
 
     public void Dispose()
     {
+        _subscriptions.Dispose();
         SwitchToIdle();
         _wndAI.Dispose();
         Service.CommandManager.RemoveHandler("/bmrai");
@@ -99,6 +139,7 @@ sealed class AIManager : IDisposable
 
     public void SwitchToFollow(int masterSlot)
     {
+        masterSlot = Math.Clamp(masterSlot, 0, PartyState.MaxPartySize - 1);
         SwitchToIdle();
         MasterSlot = WorldState.Party[masterSlot]?.Name == null ? 0 : masterSlot;
         Beh = new AIBehaviour(Controller, Autorot);
@@ -165,6 +206,16 @@ sealed class AIManager : IDisposable
             case "UI":
                 configModified = ToggleDebugMenu();
                 break;
+            case "FORBIDACTIONS":
+                var cfgForbidActions = _config.ForbidActions;
+                ToggleForbidActions(messageData);
+                configModified = cfgForbidActions != _config.ForbidActions;
+                break;
+            case "MOVEMENT":
+                var cfgMovementMode = _config.MovementMode;
+                HandleMovementModeCommand(messageData);
+                configModified = cfgMovementMode != _config.MovementMode;
+                break;
             case "FORBIDMOVEMENT":
                 var cfgForbidMovement = _config.ForbidMovement;
                 ToggleForbidMovement(messageData);
@@ -194,6 +245,22 @@ sealed class AIManager : IDisposable
                 var cfgManualT = _config.ManualTarget;
                 ToggleManualTarget(messageData);
                 configModified = cfgManualT != _config.ManualTarget;
+                break;
+            case "FOLLOWTARGET":
+                ToggleFollowTarget(messageData);
+                configModified = true;
+                break;
+            case "POSITIONAL":
+                HandlePositionalCommand(messageData);
+                configModified = true;
+                break;
+            case "MAXDISTANCETARGET":
+                HandleMaxDistanceTargetCommand(messageData);
+                configModified = true;
+                break;
+            case "MINDISTANCE":
+                HandleMinDistanceCommand(messageData);
+                configModified = true;
                 break;
             case "OBSTACLEMAPS":
                 var cfgOM = _config.DisableObstacleMaps;
@@ -334,9 +401,12 @@ sealed class AIManager : IDisposable
 
     private void HandleFollowCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing follow target.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Missing follow target.");
+            }
             return;
         }
 
@@ -377,9 +447,71 @@ sealed class AIManager : IDisposable
         _config.DrawUI = !_config.DrawUI;
         if (_config.EchoToChat)
         {
-            Service.ChatGui.Print($"[BMRAI] AI menu is now {(_config.DrawUI ? "enabled" : "disabled")}");
+            Service.ChatGui.Print($"[BMRAI] Automovement window is now {(_config.DrawUI ? "shown" : "hidden")}");
         }
         return true;
+    }
+
+    private void ToggleForbidActions(string[] messageData)
+    {
+        if (messageData.Length == 1)
+        {
+            _config.ForbidActions = !_config.ForbidActions;
+        }
+        else
+        {
+            switch (messageData[1].ToUpperInvariant())
+            {
+                case "ON":
+                    _config.ForbidActions = true;
+                    break;
+                case "OFF":
+                    _config.ForbidActions = false;
+                    break;
+                default:
+                    if (_config.EchoToChat)
+                    {
+                        Service.ChatGui.Print($"[BMRAI] Unknown forbid actions command: {messageData[1]}");
+                    }
+                    return;
+            }
+        }
+        if (_config.EchoToChat)
+        {
+            Service.ChatGui.Print($"[BMRAI] Forbid actions is now {(_config.ForbidActions ? "enabled" : "disabled")}");
+        }
+    }
+
+    private void HandleMovementModeCommand(string[] messageData)
+    {
+        if (messageData.Length == 1)
+        {
+            _config.MovementMode = _config.MovementMode == AIMovementMode.Full ? AIMovementMode.PositionalOnly : AIMovementMode.Full;
+        }
+        else
+        {
+            switch (messageData[1].ToUpperInvariant())
+            {
+                case "FULL":
+                    _config.MovementMode = AIMovementMode.Full;
+                    break;
+                case "POSITIONAL":
+                case "POSITIONALS":
+                case "POSITIONALONLY":
+                    _config.MovementMode = AIMovementMode.PositionalOnly;
+                    break;
+                default:
+                    if (_config.EchoToChat)
+                    {
+                        Service.ChatGui.Print($"[BMRAI] Unknown movement mode: {messageData[1]}");
+                    }
+                    return;
+            }
+        }
+        if (_config.EchoToChat)
+        {
+            Service.ChatGui.Print($"[BMRAI] Movement is now {(_config.MovementMode == AIMovementMode.Full ? "full" : "positional only")}");
+        }
     }
 
     private void ToggleForbidMovement(string[] messageData)
@@ -512,17 +644,121 @@ sealed class AIManager : IDisposable
         }
     }
 
-    private void HandleMaxDistanceSlotCommand(string[] messageData)
+    private void ToggleFollowTarget(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length == 1)
         {
-            Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            _config.FollowTarget = !_config.FollowTarget;
+        }
+        else
+        {
+            switch (messageData[1].ToUpperInvariant())
+            {
+                case "ON":
+                    _config.FollowTarget = true;
+                    break;
+                case "OFF":
+                    _config.FollowTarget = false;
+                    break;
+                default:
+                    if (_config.EchoToChat)
+                    {
+                        Service.ChatGui.Print($"[BMRAI] Unknown follow target command: {messageData[1]}");
+                    }
+                    return;
+            }
+        }
+        if (_config.EchoToChat)
+        {
+            Service.ChatGui.Print($"[BMRAI] Following targets is now {(_config.FollowTarget ? "enabled" : "disabled")}");
+        }
+    }
+
+
+
+    private void HandlePositionalCommand(string[] messageData)
+    {
+        if (messageData.Length < 2)
+        {
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Missing positional type.");
+            }
             return;
         }
 
-        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance) && _config.EchoToChat)
+        var msg = messageData[1];
+        switch (msg.ToUpperInvariant())
         {
-            Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            case "ANY":
+                _config.DesiredPositional = Positional.Any;
+                break;
+            case "FLANK":
+                _config.DesiredPositional = Positional.Flank;
+                break;
+            case "REAR":
+                _config.DesiredPositional = Positional.Rear;
+                break;
+            case "FRONT":
+                _config.DesiredPositional = Positional.Front;
+                break;
+            default:
+                if (_config.EchoToChat)
+                {
+                    Service.ChatGui.Print($"[BMRAI] Unknown positional: {msg}");
+                }
+                return;
+        }
+        if (_config.EchoToChat)
+        {
+            Service.ChatGui.Print($"[BMRAI] Desired positional set to {_config.DesiredPositional}");
+        }
+    }
+
+    private void HandleMaxDistanceTargetCommand(string[] messageData)
+    {
+        if (messageData.Length < 2)
+        {
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            }
+            return;
+        }
+
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance))
+        {
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            }
+            return;
+        }
+
+        _config.MaxDistanceToTarget = distance;
+        if (_config.EchoToChat)
+        {
+            Service.ChatGui.Print($"[BMRAI] Max distance to target set to {distance.ToString(System.Globalization.CultureInfo.InvariantCulture)}y");
+        }
+    }
+
+    private void HandleMaxDistanceSlotCommand(string[] messageData)
+    {
+        if (messageData.Length < 2)
+        {
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            }
+            return;
+        }
+
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance))
+        {
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            }
             return;
         }
 
@@ -533,45 +769,84 @@ sealed class AIManager : IDisposable
         }
     }
 
-    private void HandlePrefDistanceCommand(string[] messageData)
+    private void HandleMinDistanceCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            }
             return;
         }
 
-        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance) && _config.EchoToChat)
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance))
         {
-            Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            }
+            return;
+        }
+
+        _config.MinDistance = distance;
+        if (_config.EchoToChat)
+        {
+            Service.ChatGui.Print($"[BMRAI] Minimum distance to target set to {distance.ToString(System.Globalization.CultureInfo.InvariantCulture)}y");
+        }
+    }
+
+    private void HandlePrefDistanceCommand(string[] messageData)
+    {
+        if (messageData.Length < 2)
+        {
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Missing distance value.");
+            }
+            return;
+        }
+
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var distance))
+        {
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Invalid distance value.");
+            }
             return;
         }
 
         _config.PreferredDistance = distance;
         if (_config.EchoToChat)
         {
-            Service.ChatGui.Print($"[BMRAI] Preferred distance to slot set to {distance.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            Service.ChatGui.Print($"[BMRAI] Extra distance from danger zones set to {distance.ToString(System.Globalization.CultureInfo.InvariantCulture)}y");
         }
     }
 
     private void HandleMoveDelayCommand(string[] messageData)
     {
-        if (messageData.Length < 2 && _config.EchoToChat)
+        if (messageData.Length < 2)
         {
-            Service.ChatGui.Print("[BMRAI] Missing delay value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Missing delay value.");
+            }
             return;
         }
 
-        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var delay) && _config.EchoToChat)
+        if (!float.TryParse(messageData[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var delay))
         {
-            Service.ChatGui.Print("[BMRAI] Invalid delay value.");
+            if (_config.EchoToChat)
+            {
+                Service.ChatGui.Print("[BMRAI] Invalid delay value.");
+            }
             return;
         }
 
         _config.MoveDelay = delay;
         if (_config.EchoToChat)
         {
-            Service.ChatGui.Print($"[BMRAI] Max distance to target set to {delay.ToString(System.Globalization.CultureInfo.InvariantCulture)}s");
+            Service.ChatGui.Print($"[BMRAI] Reaction delay set to {delay.ToString(System.Globalization.CultureInfo.InvariantCulture)}s");
         }
     }
 

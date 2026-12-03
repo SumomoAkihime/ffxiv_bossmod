@@ -57,18 +57,21 @@ sealed class AbsoluteConviction(BossModule module) : Components.CastCounter(modu
 
 sealed class ArenaChange(BossModule module) : Components.GenericAOEs(module)
 {
-    private static readonly AOEShapeDonut donut = new(21f, 24f);
+    private readonly AOEShapeDonut donut = new(21f, 24f);
 
+    private readonly AOEInstance[] _oneAOEInstance = new AOEInstance[1];
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        return new AOEInstance[1] { new(donut, default) };
+        {
+            _oneAOEInstance[0] = new(donut, default);
+            return _oneAOEInstance;
+        }
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = "The Combat Reborn Team (Malediktus)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 91, NameID = 3632, PlanLevel = 60)]
-public sealed class Ex3Thordan(WorldState ws, Actor primary) : BossModule(ws, primary, default, startingArena)
+[ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = "The Combat Reborn Team (Malediktus)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 91u, NameID = 3632u, PlanLevel = 60)]
+public sealed class Ex3Thordan(WorldState ws, Actor primary) : BossModule(ws, primary, default, new ArenaBoundsCustom([new Polygon(default, 23.5f, 48)]))
 {
-    private static readonly ArenaBoundsCustom startingArena = new([new Polygon(default, 23.5f, 48)]);
     public static readonly ArenaBoundsCustom DefaultBounds = new([new Polygon(default, 21.052f, 40)]);
     private Actor? _bossAdelphel;
     public Actor? BossAdelphel() => _bossAdelphel;

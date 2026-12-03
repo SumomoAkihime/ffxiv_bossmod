@@ -37,6 +37,8 @@ sealed class ArenaChanges(BossModule module) : Components.GenericAOEs(module)
         (new(836f, -850f), am90, null), // 0x37
         (new(836f, -856f), am90, null), // 0x38
     ];
+    private readonly PolygonCustom innerSquare = new([new(847.5f, -848.5f), new(847.5f, -853.5f), new(842.5f, -853.5f), new(842.49945f, -848.50018f)]); // one vertice of the inner square is slightly misplaced. since it kills instantly we prefer perfection.
+
     private bool isDefaultArena;
     public int NumWalls;
 
@@ -51,40 +53,48 @@ sealed class ArenaChanges(BossModule module) : Components.GenericAOEs(module)
                 case 0x01C:
                     if (state == 0x00020001u)
                     {
-                        activation = WorldState.FutureTime(3d);
-                        _aoe = [new(A33RedGirl.ArenaTransition, Arena.Center, default, activation)];
+                        activation = WorldState.FutureTime(6d);
+                        var center1 = Arena.Center;
+                        var shape = new AOEShapeCustom(center1, [new Square(center1, 24.5f)], [new Square(center1, 20f)], [innerSquare]);
+                        _aoe = [new(shape, center1, default, activation, shapeDistance: shape.Distance(center1, default))];
                     }
-                    else if (state == 0x00080004u)
+                    else if (state is 0x00080004u or 0x00040004u)
                     {
-                        Arena.Bounds = A33RedGirl.StartingArena;
+                        _aoe = [];
                         isDefaultArena = false;
+                        UpdateArena();
                     }
                     break;
                 default:
                     ref var w = ref Walls[index - 0x1D];
                     w.isWhite = state == 0x00020001u ? false : state == 0x00800040u ? true : null;
-                    var differenceShapes = new List<Shape>(17);
-                    if (isDefaultArena)
-                    {
-                        differenceShapes.Add(A33RedGirl.InnerSquare);
-                    }
-                    NumWalls = 0;
-                    for (var i = 0; i < 28; ++i)
-                    {
-                        ref readonly var wall = ref Walls[i];
-                        if (wall.isWhite != null)
-                        {
-                            differenceShapes.Add(new Rectangle(wall.position, 3.5f, 1.5f, wall.rotation));
-                            ++NumWalls;
-                        }
-                    }
-
+                    UpdateArena();
                     _wipe ??= Module.FindComponent<WipeBlackWhite>();
                     _wipe?.UpdateAOE();
-                    Arena.Bounds = new ArenaBoundsCustom(isDefaultArena ? A33RedGirl.DefaultSquare : A33RedGirl.BigSquare, [.. differenceShapes]);
                     break;
             }
         }
+    }
+
+    private void UpdateArena()
+    {
+        var differenceShapes = new List<Shape>(17);
+        if (isDefaultArena)
+        {
+            differenceShapes.Add(innerSquare);
+        }
+        NumWalls = 0;
+        for (var i = 0; i < 28; ++i)
+        {
+            ref readonly var wall = ref Walls[i];
+            if (wall.isWhite != null)
+            {
+                differenceShapes.Add(new Rectangle(wall.position, 3.5f, 1.5f, wall.rotation));
+                ++NumWalls;
+            }
+        }
+        var center = Arena.Center;
+        Arena.Bounds = differenceShapes.Count == 0 ? new ArenaBoundsSquare(24.5f) : new ArenaBoundsCustom(isDefaultArena ? [new Square(center, 20f)] : [new Square(center, 24.5f)], [.. differenceShapes]);
     }
 
     public override void Update()
@@ -92,8 +102,8 @@ sealed class ArenaChanges(BossModule module) : Components.GenericAOEs(module)
         if (_aoe.Length != 0 && activation < WorldState.CurrentTime)
         {
             _aoe = [];
-            Arena.Bounds = A33RedGirl.DefaultArena;
             isDefaultArena = true;
+            UpdateArena();
         }
     }
 }

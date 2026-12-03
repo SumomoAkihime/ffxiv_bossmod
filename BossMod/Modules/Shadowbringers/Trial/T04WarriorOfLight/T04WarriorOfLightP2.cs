@@ -40,6 +40,7 @@ sealed class T04WarriorOfLightP2States : StateMachineBuilder
             .ActivateOnEnter<RadiantMeteor>()
             .ActivateOnEnter<UltimateCrossover>()
             .ActivateOnEnter<Ascendance>()
+            .ActivateOnEnter<RadiantSacrament>()
             .ActivateOnEnter<KatonSan>()
             .ActivateOnEnter<PerfectDecimation>()
             .ActivateOnEnter<FlareBreath>()

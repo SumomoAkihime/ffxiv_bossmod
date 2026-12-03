@@ -76,14 +76,14 @@ public enum TetherID : uint
     Voidgate = 113, // Voidgate->Boss
 }
 
-class EmptyWave(BossModule module) : Components.RaidwideCast(module, (uint)AID.EmptyWave);
-class EmptyFlood(BossModule module) : Components.RaidwideCast(module, (uint)AID.EmptyFloodAOE);
+sealed class EmptyWave(BossModule module) : Components.RaidwideCast(module, (uint)AID.EmptyWave);
+sealed class EmptyFlood(BossModule module) : Components.RaidwideCast(module, (uint)AID.EmptyFloodAOE);
 
-class UnshadowedStake(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(100, 3), (uint)TetherID.UnshadowedStake, (uint)AID.StygianStake)
+sealed class UnshadowedStake(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(100, 3), (uint)TetherID.UnshadowedStake, (uint)AID.StygianStake)
 {
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID == AID.UnshadowedStake)
+        if (spell.Action.ID == (uint)AID.UnshadowedStake)
         {
             var act = Module.CastFinishAt(spell);
             foreach (ref var b in CurrentBaits.AsSpan())
@@ -92,13 +92,13 @@ class UnshadowedStake(BossModule module) : Components.BaitAwayTethers(module, ne
     }
 }
 
-class StygianSword(BossModule module) : Components.SimpleAOEs(module, (uint)AID.StygianSword, 6);
-class SilverSledge(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.SilverSledge, 6, 2, 4);
+sealed class StygianSword(BossModule module) : Components.SimpleAOEs(module, (uint)AID.StygianSword, 6);
+sealed class SilverSledge(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.SilverSledge, 6f, 2, 4);
 
-class SilverShot(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.SilverShot, 6);
-class SilverShot2(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.SilverShot2, 6);
+sealed class SilverShot(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.SilverShot, 6);
+sealed class SilverShot2(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.SilverShot2, 6);
 
-class StrengthInNumbersDonut(BossModule module) : Components.SimpleAOEs(module, (uint)AID.StrengthInNumbersDonut, new AOEShapeDonut(8, 20))
+sealed class StrengthInNumbersDonut(BossModule module) : Components.SimpleAOEs(module, (uint)AID.StrengthInNumbersDonut, new AOEShapeDonut(8, 20))
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
@@ -109,7 +109,7 @@ class StrengthInNumbersDonut(BossModule module) : Components.SimpleAOEs(module, 
     }
 }
 
-class StrengthInNumbersCircle(BossModule module) : Components.SimpleAOEs(module, (uint)AID.StrengthInNumbersCircle, 12)
+sealed class StrengthInNumbersCircle(BossModule module) : Components.SimpleAOEs(module, (uint)AID.StrengthInNumbersCircle, 12)
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
@@ -120,108 +120,91 @@ class StrengthInNumbersCircle(BossModule module) : Components.SimpleAOEs(module,
     }
 }
 
-class Explosion(BossModule module) : Components.CastHint(module, (uint)AID.Explosion, "Kill adds!", true);
+sealed class Explosion(BossModule module) : Components.CastHint(module, (uint)AID.Explosion, "Kill adds!", true);
 
-class AwayWithThee(BossModule module) : Components.GenericKnockback(module)
+sealed class AwayWithThee(BossModule module) : Components.GenericKnockback(module)
 {
-    private readonly List<(Actor Target, SID Sid, DateTime Activation, Angle LockedFace)> _sources = [];
-    private const float Distance = 15;
+    private readonly List<(Actor Target, uint Sid, DateTime Activation)> _sources = [];
+    private const float Distance = 15f;
+    private BlackSmoke? _towers;
 
-    public bool ActiveFor(Actor actor) => _sources.Any(s => s.Target == actor);
-
-    private static WDir DirAt(SID sid, Angle rotation) => sid switch
+    public bool ActiveFor(Actor actor)
     {
-        SID.ForwardWithThee => rotation.ToDirection(),
-        SID.BackWithThee => (rotation + 180.Degrees()).ToDirection(),
-        SID.LeftWithThee => rotation.ToDirection().OrthoL(),
-        SID.RightWithThee => rotation.ToDirection().OrthoR(),
+        for (var i = 0; i < _sources.Count; ++i)
+        {
+            if (_sources[i].Target == actor)
+                return true;
+        }
+        return false;
+    }
+
+    private static WDir DirAt(uint sid, Angle rotation) => sid switch
+    {
+        (uint)SID.ForwardWithThee => rotation.ToDirection(),
+        (uint)SID.BackWithThee => (rotation + 180.Degrees()).ToDirection(),
+        (uint)SID.LeftWithThee => rotation.ToDirection().OrthoL(),
+        (uint)SID.RightWithThee => rotation.ToDirection().OrthoR(),
         _ => default
     };
 
-    public override ReadOnlySpan<Components.GenericKnockback.Knockback> ActiveKnockbacks(int slot, Actor actor)
+    // the push direction is relative to wherever the player is facing when it resolves
+    private readonly Knockback[] _oneKnockback = new Knockback[1];
+    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
     {
-        var result = new List<Components.GenericKnockback.Knockback>();
-        foreach (var s in _sources)
+        for (var i = 0; i < _sources.Count; ++i)
         {
+            var s = _sources[i];
             if (s.Target != actor)
                 continue;
             var dir = DirAt(s.Sid, actor.Rotation);
             if (dir != default)
-                result.Add(new(actor.Position, Distance, s.Activation, direction: dir.ToAngle(), kind: Components.GenericKnockback.Kind.DirForward, ignoreImmunes: true));
+            {
+                _oneKnockback[0] = new(actor.Position, Distance, s.Activation, null, dir.ToAngle(), Kind.DirForward, ignoreImmunes: true);
+                return _oneKnockback;
+            }
         }
-        return result.ToArray();
+        return [];
     }
 
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
-        if ((SID)status.ID is SID.ForwardWithThee or SID.BackWithThee or SID.LeftWithThee or SID.RightWithThee)
+        if (status.ID is (uint)SID.ForwardWithThee or (uint)SID.BackWithThee or (uint)SID.LeftWithThee or (uint)SID.RightWithThee)
         {
-            // Lock facing at gain so later retargets/add swaps cannot swing the AI teleport plan.
-            var prefer = WorldState.Actors.Find(actor.TargetID);
-            var face = prefer is { } t && t.InstanceID != actor.InstanceID ? Angle.FromDirection(t.Position - actor.Position) : actor.Rotation;
-            _sources.Add((actor, (SID)status.ID, status.ExpireAt, face));
+            _sources.Add((actor, status.ID, status.ExpireAt));
         }
     }
 
     public override void OnStatusLose(Actor actor, ref ActorStatus status)
     {
-        if ((SID)status.ID is SID.ForwardWithThee or SID.BackWithThee or SID.LeftWithThee or SID.RightWithThee)
-            _sources.RemoveAll(s => s.Target == actor);
+        if (status.ID is (uint)SID.ForwardWithThee or (uint)SID.BackWithThee or (uint)SID.LeftWithThee or (uint)SID.RightWithThee)
+        {
+            for (var i = _sources.Count - 1; i >= 0; --i)
+            {
+                if (_sources[i].Target == actor)
+                    _sources.RemoveAt(i);
+            }
+        }
     }
 
+    // while the Black Smoke towers are up, the knockback has to land in one of them
     public override bool DestinationUnsafe(int slot, Actor actor, WPos pos)
     {
-        if (!Arena.InBounds(pos))
+        if (base.DestinationUnsafe(slot, actor, pos))
             return true;
-        if (Module.FindComponent<BlackSmoke>() is { Towers.Count: > 0 } towers)
-            return !towers.Towers.Any(t => t.IsInside(pos));
-        foreach (var c in Module.Components.OfType<Components.GenericAOEs>())
-            if (c.ActiveAOEs(slot, actor).ToArray().Any(a => a.Risky && a.Check(pos)))
-                return true;
-        return false;
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        foreach (var (target, sid, act, lockedFace) in _sources)
+        _towers ??= Module.FindComponent<BlackSmoke>();
+        if (_towers == null || _towers.Towers.Count == 0)
+            return false;
+        var towers = CollectionsMarshal.AsSpan(_towers.Towers);
+        for (var i = 0; i < towers.Length; ++i)
         {
-            if (target != actor)
-                continue;
-
-            var dir = DirAt(sid, lockedFace);
-            if (dir == default)
-                continue;
-
-            var offset = Distance * dir;
-            var r = Module.Bounds.Radius - 1; // bit of margin
-            hints.AddForbiddenZone(new SDInvertedRect(Arena.Center - offset, new WDir(0, 1), r, r, r), act);
-
-            foreach (var c in Module.Components.OfType<Components.GenericAOEs>())
-            {
-                foreach (var aoe in c.ActiveAOEs(slot, actor))
-                {
-                    if (aoe.Risky)
-                        hints.AddForbiddenZone(aoe.Shape.Distance(aoe.Origin - offset, aoe.Rotation), act);
-                }
-            }
-
-            if (Module.FindComponent<BlackSmoke>() is { Towers.Count: > 0 } towers)
-            {
-                var preimages = towers.Towers.Select(t => t.Shape.Distance(t.Position - offset, t.Rotation)).ToList();
-                hints.AddForbiddenZone(new SDInvertedUnion(preimages.ToArray()), act);
-                foreach (var t in towers.Towers)
-                    hints.GoalZones.Add(AIHints.GoalSingleTarget(t.Position - offset, ((AOEShapeCircle)t.Shape).Radius));
-            }
-
-            hints.ForbiddenDirections.Add(((lockedFace + 180.Degrees()).Normalized(), 178.Degrees(), act));
-            var remain = (float)(act - WorldState.CurrentTime).TotalSeconds;
-            if (remain is > 0 and < 0.5f) // stop attacks before resolve so autorot doesn't change facing
-                hints.MaxCastTime = Math.Min(hints.MaxCastTime, Math.Max(0, remain - 0.4f));
+            if (towers[i].IsInside(pos))
+                return false;
         }
+        return true;
     }
 }
 
-class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
+sealed class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly List<(AOEInstance AOE, bool Astral, bool PortalExit, int Wave)> _aoes = [];
     private readonly List<(WPos Pos, Angle Rot)> _pendingExitPortals = [];
@@ -231,63 +214,71 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
     private int _nextWave;
     private DateTime _lastEntryFinish;
 
+    private readonly List<AOEInstance> _visible = [];
     private static readonly AOEShapeRect _shape50 = new(50, 5);
     private static readonly AOEShapeRect _shape25 = new(25, 5);
     private static readonly AOEShapeRect _shape55 = new(55, 5);
 
     public override void Update()
     {
-        var cutoff = WorldState.CurrentTime.AddSeconds(-0.5f); // I have no idea but sometimes they just don't resolve
-        _aoes.RemoveAll(a => a.AOE.Activation < cutoff);
+        var cutoff = WorldState.CurrentTime.AddSeconds(-0.5d); // I have no idea but sometimes they just don't resolve
+        for (var i = _aoes.Count - 1; i >= 0; --i)
+        {
+            if (_aoes[i].AOE.Activation < cutoff)
+                _aoes.RemoveAt(i);
+        }
 
         if (_pendingPortalEntries.Count > 0 && _exitPortals.Count > 0)
         {
             // same-wave mixed, offset light first then dark
-            foreach (var e in _pendingPortalEntries.OrderBy(e => e.Finish).ThenByDescending(e => e.Astral))
+            _pendingPortalEntries.Sort(static (a, b) => a.Finish != b.Finish ? a.Finish.CompareTo(b.Finish) : b.Astral.CompareTo(a.Astral));
+            for (var i = 0; i < _pendingPortalEntries.Count; ++i)
+            {
+                var e = _pendingPortalEntries[i];
                 PredictPortalExits(e.Astral, e.Wave, e.Finish);
+            }
             _pendingPortalEntries.Clear();
         }
     }
 
-    private readonly List<AOEInstance> _portedAOEView = [];
-
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        _portedAOEView.Clear();
-        var astral = actor.FindStatus(SID.AstralEffect) != null;
-        var umbral = actor.FindStatus(SID.UmbralEffect) != null;
-        var visible = new List<(AOEInstance AOE, bool Astral, bool PortalExit, int Wave)>();
-        foreach (var a in _aoes)
+        var astral = actor.FindStatus((uint)SID.AstralEffect) != null;
+        var umbral = actor.FindStatus((uint)SID.UmbralEffect) != null;
+        // earliest activation among the lanes this player has to care about (light soaks dark, dark soaks light)
+        var first = DateTime.MaxValue;
+        for (var i = 0; i < _aoes.Count; ++i)
         {
-            // light soaks dark, dark soaks light
-            if (astral && !a.Astral || umbral && a.Astral)
-                continue;
-            visible.Add(a);
+            var a = _aoes[i];
+            if (!(astral && !a.Astral || umbral && a.Astral) && a.AOE.Activation < first)
+                first = a.AOE.Activation;
         }
-        if (visible.Count == 0)
-            return CollectionsMarshal.AsSpan(_portedAOEView);
+        _visible.Clear();
+        if (first == DateTime.MaxValue)
+            return [];
 
-        visible.Sort((a, b) => a.AOE.Activation.CompareTo(b.AOE.Activation));
-        var window = visible[0].AOE.Activation.AddSeconds(0.5f);
-        var imminent = 0;
-        while (imminent < visible.Count && visible[imminent].AOE.Activation <= window)
-            ++imminent;
-
+        var window = first.AddSeconds(0.5d);
         var entranceUp = false;
-        for (var i = 0; i < imminent; ++i)
-            if (!visible[i].PortalExit)
+        for (var i = 0; i < _aoes.Count; ++i)
+        {
+            var a = _aoes[i];
+            if (!(astral && !a.Astral || umbral && a.Astral) && a.AOE.Activation <= window && !a.PortalExit)
                 entranceUp = true;
-
-        for (var i = 0; i < imminent; ++i)
-            if (!entranceUp || !visible[i].PortalExit)
-                _portedAOEView.Add(visible[i].AOE);
-        return CollectionsMarshal.AsSpan(_portedAOEView);
+        }
+        for (var i = 0; i < _aoes.Count; ++i)
+        {
+            var a = _aoes[i];
+            if (!(astral && !a.Astral || umbral && a.Astral) && a.AOE.Activation <= window && (!entranceUp || !a.PortalExit))
+                _visible.Add(a.AOE);
+        }
+        _visible.Sort(static (a, b) => a.Activation.CompareTo(b.Activation));
+        return CollectionsMarshal.AsSpan(_visible);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        var astral = actor.FindStatus(SID.AstralEffect) != null;
-        var umbral = actor.FindStatus(SID.UmbralEffect) != null;
+        var astral = actor.FindStatus((uint)SID.AstralEffect) != null;
+        var umbral = actor.FindStatus((uint)SID.UmbralEffect) != null;
         if ((astral || umbral) && _aoes.Count > 0)
             hints.Add(astral ? "Soak dark lane" : "Soak light lane");
         base.AddHints(slot, actor, hints);
@@ -295,9 +286,9 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        switch ((AID)spell.Action.ID)
+        switch (spell.Action.ID)
         {
-            case AID.BetwixtWorlds:
+            case (uint)AID.BetwixtWorlds:
                 _exitPortals.Clear();
                 _exitPortals.AddRange(_pendingExitPortals);
                 _pendingExitPortals.Clear();
@@ -305,10 +296,14 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
                 _portalEntries = 0;
                 _nextWave = 0;
                 _lastEntryFinish = default;
-                _aoes.RemoveAll(a => a.PortalExit);
+                for (var i = _aoes.Count - 1; i >= 0; --i)
+                {
+                    if (_aoes[i].PortalExit)
+                        _aoes.RemoveAt(i);
+                }
                 break;
-            case AID.LightsCourseExit:
-            case AID.DarksCourseExit:
+            case (uint)AID.LightsCourseExit:
+            case (uint)AID.DarksCourseExit:
                 NumCasts++;
                 RemoveClosestPortalExit(caster.Position);
                 break;
@@ -322,51 +317,60 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
         // N/S are always entry voidgates, E/W are always exits. Just easier this way
         if (Math.Abs(source.Position.X - Arena.Center.X) <= 15)
             return;
-        if (!_pendingExitPortals.Any(p => p.Pos.AlmostEqual(source.Position, 1)))
-            _pendingExitPortals.Add((source.Position, source.Rotation));
+        for (var i = 0; i < _pendingExitPortals.Count; ++i)
+        {
+            if (_pendingExitPortals[i].Pos.AlmostEqual(source.Position, 1f))
+                return;
+        }
+        _pendingExitPortals.Add((source.Position, source.Rotation));
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        var aid = (AID)spell.Action.ID;
-        if (aid is not (AID.LightsCourse or AID.LightsCoursePortal or AID.LightsCourseNight or AID.LightsCourseShort or AID.DarksCourse or AID.DarksCoursePortal or AID.DarksCourseNight))
+        var aid = spell.Action.ID;
+        if (aid is not ((uint)AID.LightsCourse or (uint)AID.LightsCoursePortal or (uint)AID.LightsCourseNight or (uint)AID.LightsCourseShort or (uint)AID.DarksCourse or (uint)AID.DarksCoursePortal or (uint)AID.DarksCourseNight))
             return;
 
         var activation = Module.CastFinishAt(spell);
         var wave = WaveFor(activation);
         switch (aid)
         {
-            case AID.LightsCourse:
-            case AID.LightsCoursePortal:
-            case AID.LightsCourseNight:
+            case (uint)AID.LightsCourse:
+            case (uint)AID.LightsCoursePortal:
+            case (uint)AID.LightsCourseNight:
                 _aoes.Add((new(_shape50, caster.Position, spell.Rotation, activation), true, false, wave));
                 break;
-            case AID.LightsCourseShort:
+            case (uint)AID.LightsCourseShort:
                 _aoes.Add((new(_shape25, caster.Position, spell.Rotation, activation), true, false, wave));
                 break;
-            case AID.DarksCourse:
-            case AID.DarksCoursePortal:
-            case AID.DarksCourseNight:
+            case (uint)AID.DarksCourse:
+            case (uint)AID.DarksCoursePortal:
+            case (uint)AID.DarksCourseNight:
                 _aoes.Add((new(_shape50, caster.Position, spell.Rotation, activation), false, false, wave));
                 break;
         }
 
-        if (aid is AID.LightsCourseShort or AID.LightsCoursePortal or AID.DarksCoursePortal)
-            _pendingPortalEntries.Add((aid is not AID.DarksCoursePortal, wave, activation));
+        if (aid is (uint)AID.LightsCourseShort or (uint)AID.LightsCoursePortal or (uint)AID.DarksCoursePortal)
+            _pendingPortalEntries.Add((aid is not (uint)AID.DarksCoursePortal, wave, activation));
     }
 
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
     {
-        switch ((AID)spell.Action.ID)
+        switch (spell.Action.ID)
         {
-            case AID.LightsCourse:
-            case AID.LightsCourseShort:
-            case AID.LightsCoursePortal:
-            case AID.LightsCourseNight:
-            case AID.DarksCourse:
-            case AID.DarksCoursePortal:
-            case AID.DarksCourseNight:
-                _aoes.RemoveAll(a => !a.PortalExit && a.AOE.Origin.AlmostEqual(caster.Position, 1) && a.AOE.Rotation.AlmostEqual(spell.Rotation, 0.1f));
+            case (uint)AID.LightsCourse:
+            case (uint)AID.LightsCourseShort:
+            case (uint)AID.LightsCoursePortal:
+            case (uint)AID.LightsCourseNight:
+            case (uint)AID.DarksCourse:
+            case (uint)AID.DarksCoursePortal:
+            case (uint)AID.DarksCourseNight:
+                for (var i = _aoes.Count - 1; i >= 0; --i)
+                {
+                    var a = _aoes[i];
+                    if (!a.PortalExit && a.AOE.Origin.AlmostEqual(caster.Position, 1f) && a.AOE.Rotation.AlmostEqual(spell.Rotation, 0.1f))
+                        _aoes.RemoveAt(i);
+                }
                 break;
         }
     }
@@ -404,7 +408,17 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
             return;
 
         // words of night + multi-portal resolves faster than words of motion portal redirects
-        var night = Raid.WithoutSlot().Any(p => p.FindStatus(SID.AstralEffect) != null || p.FindStatus(SID.UmbralEffect) != null);
+        var night = false;
+        var party = Raid.WithoutSlot();
+        for (var i = 0; i < party.Length; ++i)
+        {
+            var p = party[i];
+            if (p.FindStatus((uint)SID.AstralEffect) != null || p.FindStatus((uint)SID.UmbralEffect) != null)
+            {
+                night = true;
+                break;
+            }
+        }
         var delay = night ? 3.2f : 6.1f;
         if (_portalEntries > 0 && Math.Abs((castFinish - _lastEntryFinish).TotalSeconds) < 0.5)
             delay += 3.1f;
@@ -422,7 +436,7 @@ class LightsAndDarksCourse(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
-class BlackSmoke(BossModule module) : Components.GenericTowers(module, (uint)AID.BlackSmoke)
+sealed class BlackSmoke(BossModule module) : Components.GenericTowers(module, (uint)AID.BlackSmoke)
 {
     public override void OnMapEffect(byte index, uint state)
     {
@@ -434,13 +448,19 @@ class BlackSmoke(BossModule module) : Components.GenericTowers(module, (uint)AID
             0x0F => new WPos(100, 107),
             _ => default
         };
-        if (pos != default && !Towers.Any(t => t.Position.AlmostEqual(pos, 1)))
-            Towers.Add(new(pos, 5, activation: WorldState.FutureTime(15.1f)));
+        if (pos == default)
+            return;
+        for (var i = 0; i < Towers.Count; ++i)
+        {
+            if (Towers[i].Position.AlmostEqual(pos, 1f))
+                return;
+        }
+        Towers.Add(new(pos, 5f, activation: WorldState.FutureTime(15.1d)));
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID is AID.BlackSmoke or AID.BlackBlaze)
+        if (spell.Action.ID is (uint)AID.BlackSmoke or (uint)AID.BlackBlaze)
         {
             NumCasts++;
             Towers.Clear();
@@ -448,9 +468,9 @@ class BlackSmoke(BossModule module) : Components.GenericTowers(module, (uint)AID
     }
 }
 
-class IdolatryAdds(BossModule module) : Components.AddsMulti(module, [(uint)OID.Idolatry, (uint)OID.Idolatry2]);
+sealed class IdolatryAdds(BossModule module) : Components.AddsMulti(module, [(uint)OID.Idolatry, (uint)OID.Idolatry2]);
 
-class E07TheIdolOfDarknessStates : StateMachineBuilder
+sealed class E07TheIdolOfDarknessStates : StateMachineBuilder
 {
     public E07TheIdolOfDarknessStates(BossModule module) : base(module)
     {
@@ -473,4 +493,4 @@ class E07TheIdolOfDarknessStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 726, NameID = 9298)]
-public class E07TheIdolOfDarkness(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsSquare(20));
+public sealed class E07TheIdolOfDarkness(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsSquare(20));

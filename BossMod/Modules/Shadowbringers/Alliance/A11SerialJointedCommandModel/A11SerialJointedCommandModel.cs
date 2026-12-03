@@ -1,293 +1,243 @@
 namespace BossMod.Shadowbringers.Alliance.A11SerialJointedCommandModel;
 
-public enum OID : uint
-{
-    Boss = 0x2C61,
-    Helper = 0x233C,
-    Turret1 = 0x2C63, // R2.400, x12
-    Turret2 = 0x2C65, // R1.000, x0 (spawn during fight)
-}
+sealed class ClangingBlow(BossModule module) : Components.SingleTargetCast(module, (uint)AID.ClangingBlow);
+sealed class ForcefulImpact(BossModule module) : Components.RaidwideCast(module, (uint)AID.ForcefulImpact);
+sealed class EnergyBombardment(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EnergyBombardment2, 4f);
+sealed class CentrifugalSpin(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CentrifugalSpin1, new AOEShapeRect(30f, 4f));
+sealed class SidestrikingSpin(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.SidestrikingSpin2, (uint)AID.SidestrikingSpin3], new AOEShapeRect(30f, 6f));
+sealed class HighCaliberLaser(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HighCaliberLaser2, new AOEShapeRect(70f, 12f));
+sealed class Shockwave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.Shockwave, 8f, stopAtWall: true);
+sealed class ShockwaveRaidwide(BossModule module) : Components.RaidwideCast(module, (uint)AID.Shockwave);
 
-public enum IconID : uint
+sealed class EnergyRing(BossModule module) : Components.ConcentricAOEs(module, [new AOEShapeCircle(12f), new AOEShapeDonut(12f, 24f), new AOEShapeDonut(24f, 36f), new AOEShapeDonut(36f, 48f)])
 {
-    Tankbuster = 198, // player->self
-    LockOn = 164, // player->self
-}
-
-public enum AID : uint
-{
-    AutoAttack = 872, // Boss->player, no cast, single-target
-    SystematicSiege = 18610, // Boss->self, 2.5s cast, single-target
-    Unk0 = 19249, // Turret1->self, no cast, single-target
-    Unk1 = 18611, // Turret1->self, 1.0s cast, single-target
-    ClangingBlow = 18638, // Boss->player, 4.0s cast, single-target
-    EnergyBomb = 18612, // Turret2->player/2P, no cast, single-target
-    EnergyBombardment = 18615, // Boss->self, 3.0s cast, single-target
-    EnergyBombardment1 = 18616, // Helper->location, 3.0s cast, range 4 circle
-    ForcefulImpact = 18639, // Boss->self, 4.0s cast, range 100 circle
-    EnergyAssault = 18613, // Boss->self, 5.0s cast, single-target
-    EnergyAssault1 = 18614, // Helper->self, no cast, range 30 90-degree cone
-    Unk2 = 18960, // Boss->self, no cast, single-target
-    SystematicTargeting = 18628, // Boss->self, 2.5s cast, single-target
-    HighPoweredLaser = 18629, // Turret1->self, no cast, range 70 width 4 rect
-    SidestrikingSpin = 18634, // Boss->self, 6.0s cast, single-target
-    SidestrikingSpin1 = 18635, // Helper->self, 6.3s cast, range 30 width 12 rect
-    SidestrikingSpin2 = 18636, // Helper->self, 6.3s cast, range 30 width 12 rect
-    CentrifugalSpin = 18632, // Boss->self, 6.0s cast, single-target
-    CentrifugalSpin1 = 18633, // Helper->self, 6.3s cast, range 30 width 8 rect
-    SystematicAirstrike = 18617, // Boss->self, 2.5s cast, single-target
-    AirToSurfaceAppear = 19250, // Turret1->self, no cast, single-target
-    AirToSurfaceEnergy = 18618, // Helper->self, no cast, range 5 circle
-    Shockwave = 18627, // Boss->self, 5.0s cast, range 100 circle
-    EnergyRingCast1 = 18619, // Boss->self, 3.5s cast, single-target
-    EnergyRingCast2 = 18621, // Boss->self, no cast, single-target
-    EnergyRingCast3 = 18623, // Boss->self, no cast, single-target
-    EnergyRingCast4 = 18625, // Boss->self, no cast, single-target
-    EnergyRing1 = 18620, // Helper->self, 4.7s cast, range 12 circle
-    EnergyRing2 = 18622, // Helper->self, 6.7s cast, range 12-24 donut
-    EnergyRing3 = 18624, // Helper->self, 8.7s cast, range 24-36 donut
-    EnergyRing4 = 18626, // Helper->self, 10.7s cast, range 36-48 donut
-    SystematicSuppression = 18630, // Boss->self, 2.5s cast, single-target
-    HighCaliberLaserCast = 18631, // Turret1->self, 7.0s cast, single-target
-    HighCaliberLaser = 18682, // Helper->self, 7.0s cast, range 70 width 24 rect
-}
-
-class ForcefulImpact(BossModule module) : Components.RaidwideCast(module, (uint)AID.ForcefulImpact);
-class ClangingBlow(BossModule module) : Components.SingleTargetCast(module, (uint)AID.ClangingBlow);
-class CentrifugalSpin(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CentrifugalSpin1, new AOEShapeRect(30, 4));
-class Shockwave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.Shockwave, 15);
-class HighCaliberLaser(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HighCaliberLaser, new AOEShapeRect(70, 12))
-{
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        List<AOEInstance> aoes = [];
-        var group1 = DateTime.MinValue;
-        foreach (var aoe in base.ActiveAOEs(slot, actor))
+        if (spell.Action.ID == (uint)AID.EnergyRing2)
         {
-            if (group1 == DateTime.MinValue)
-                group1 = aoe.Activation.AddSeconds(0.5f);
-            aoes.Add(aoe with { Color = aoe.Activation < group1 ? Colors.Danger : Colors.AOE, Risky = aoe.Activation < group1 });
+            AddSequence(caster.Position, Module.CastFinishAt(spell));
         }
-        return aoes.ToArray();
-    }
-}
-
-class EnergyBomb(BossModule module) : Components.GenericAOEs(module)
-{
-    private static readonly AOEShapeCapsule _shape = new(2, 8);
-    private readonly List<Actor> _balls = [];
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => _balls.Select(ball => new AOEInstance(_shape, ball.Position, ball.Rotation)).ToArray();
-
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
-    {
-        if ((AID)spell.Action.ID == AID.EnergyBomb)
-            _balls.Remove(caster);
-    }
-
-    public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
-    {
-        if (actor.OID == (uint)OID.Turret2)
-        {
-            if (id == 0x11D2)
-                _balls.Add(actor);
-            if (id == 0x11E7)
-                _balls.Remove(actor);
-        }
-    }
-}
-
-// there's no good way to figure out which player is baiting which turret so we treat them like regular AOEs
-class HighPoweredLaser(BossModule module) : Components.GenericAOEs(module, (uint)AID.HighPoweredLaser)
-{
-    public readonly List<Actor> Turrets = [];
-    public DateTime Activation { get; private set; }
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => Activation == default ? [] : Turrets.Select(t => new AOEInstance(new AOEShapeRect(40, 2), t.Position, t.Rotation, Activation, risky: WorldState.FutureTime(1) > Activation)).ToArray();
-
-    public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
-    {
-        if ((OID)actor.OID == OID.Turret1 && id == 0x1E43)
-            Turrets.Add(actor);
-    }
-
-    public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
-    {
-        if ((IconID)iconID == IconID.LockOn && Activation == default)
-            Activation = WorldState.FutureTime(6.6f);
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == WatchedAction)
+        var order = spell.Action.ID switch
         {
-            NumCasts++;
-            Turrets.Remove(caster);
+            (uint)AID.EnergyRing2 => 0,
+            (uint)AID.EnergyRing4 => 1,
+            (uint)AID.EnergyRing6 => 2,
+            (uint)AID.EnergyRing8 => 3,
+            _ => -1
+        };
+        if (order >= 0)
+        {
+            AdvanceSequence(order, caster.Position, WorldState.FutureTime(2.0d));
         }
     }
 }
 
-class SidestrikingSpin(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.SidestrikingSpin1, (uint)AID.SidestrikingSpin2], new AOEShapeRect(30, 6));
-class EnergyBombardment(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EnergyBombardment1, new AOEShapeCircle(4));
-
-class EnergyAssault(BossModule module) : Components.GenericAOEs(module, (uint)AID.EnergyAssault1)
+sealed class EnergyAssault(BossModule module) : Components.GenericAOEs(module, (uint)AID.EnergyAssault2)
 {
-    private readonly List<(Actor, DateTime)> Casters = [];
+    private static readonly AOEShapeCone cone = new(30f, 45f.Degrees());
+    private Actor? _caster;
+    private Angle _rotation;
+    private DateTime _activation;
+    private int _remaining;
+    private AOEInstance[] _aoe = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => Casters.Select(c => new AOEInstance(new AOEShapeCone(30, 45.Degrees()), c.Item1.Position, c.Item1.CastInfo?.Rotation ?? c.Item1.Rotation, c.Item2)).ToArray();
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID == AID.EnergyAssault)
-            Casters.Add((caster, Module.CastFinishAt(spell, 2.2f)));
+        if (spell.Action.ID == (uint)AID.EnergyAssault1)
+        {
+            _caster = caster;
+            _rotation = spell.Rotation;
+            _activation = Module.CastFinishAt(spell, 2.1d);
+            _remaining = 5;
+            _aoe = [new(cone, caster.Position, _rotation, _activation)];
+        }
+    }
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.EnergyAssault1 && _caster == caster)
+        {
+            _rotation = caster.Rotation;
+            _aoe = [new(cone, caster.Position, _rotation, _activation)];
+        }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == WatchedAction)
+        var id = spell.Action.ID;
+        if (id == WatchedAction)
         {
-            NumCasts++;
-            if (NumCasts >= 5)
-                Casters.Clear();
+            ++NumCasts;
+            if (--_remaining <= 0 || _caster == null)
+            {
+                _caster = null;
+                _aoe = [];
+            }
+            else
+            {
+                _activation = WorldState.FutureTime(1.07d);
+                _aoe = [new(cone, _caster.Position, _caster.CastInfo?.Rotation ?? _rotation, _activation)];
+            }
+        }
+        else if (id == (uint)AID.EnergyAssaultEnd)
+        {
+            _caster = null;
+            _remaining = 0;
+            _aoe = [];
         }
     }
-}
-
-class AirToSurfaceEnergy(BossModule module) : Components.GenericAOEs(module, (uint)AID.AirToSurfaceEnergy)
-{
-    private static readonly List<WPos> _centers = [.. CurveApprox.Rect(new(12, 0), new(0, 12)).Select(c => new WPos(-500, 0) + c)];
-    private readonly List<AOEInstance> _predicted = [];
-
-    public int NumStarts;
-    public const int AOEsToShow = 5;
-
-    public static readonly List<WDir> PatternOut = [
-        new(10, -4.6f),
-        new(10, -7.8f),
-        new(9.1f, -10),
-        new(5.9f, -10),
-        new(2.7f, -10),
-        new(-0.5f, -10),
-        new(-3.7f, -10),
-        new(-7, -10),
-        new(-10, -10),
-        new(-10, -6.8f),
-        new(-10, -3.6f),
-        new(-10, -0.4f),
-        new(-10, 2.8f),
-        new(-10, 6),
-        new(-10, 9.2f)
-    ];
-    public static readonly List<WDir> PatternIn = [
-        new(2.4f, 4),
-        new(4, 2.5f),
-        new(4, -0.7f),
-        new(4, -3.9f),
-        new(1.2f, -4),
-        new(-2, -4),
-        new(-4, -2.9f),
-        new(-4, 0.3f),
-        new(-4, 3.5f),
-        new(-1.4f, 4),
-        new(1.7f, 4),
-        new(4, 3.2f),
-        new(4, 0),
-        new(4, -3.2f),
-        new(1.9f, -4)
-    ];
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => _predicted.Select((p, i) => p with { Color = i < 8 ? Colors.Danger : Colors.AOE }).Take(AOEsToShow * 8).Reverse().ToArray();
 
     public override void Update()
     {
-        // remove garbage from minimap if the component screws up
-        _predicted.RemoveAll(p => p.Activation.AddSeconds(5) < WorldState.CurrentTime);
+        if (_caster != null)
+        {
+            if (_caster.IsDeadOrDestroyed || !_caster.IsTargetable)
+            {
+                _caster = null;
+                _remaining = 0;
+                _aoe = [];
+            }
+            else
+            {
+                _aoe[0] = new(cone, _caster.Position, _caster.CastInfo?.Rotation ?? _rotation, _activation);
+            }
+        }
+    }
+}
+
+sealed class EnergyBomb(BossModule module) : Components.Voidzone(module, 3.0f, GetOrbs, moveHintLength: 4f)
+{
+    private static Actor[] GetOrbs(BossModule module)
+    {
+        var enemies = module.Enemies((uint)OID.SJSM2);
+        var count = enemies.Count;
+        if (count == 0)
+        {
+            return [];
+        }
+
+        var orbs = new Actor[count];
+        var index = 0;
+        for (var i = 0; i < count; ++i)
+        {
+            var a = enemies[i];
+            if (!a.IsDead && a.Renderflags == 0)
+            {
+                orbs[index++] = a;
+            }
+        }
+        return index == 0 ? [] : orbs[..index];
+    }
+}
+
+sealed class HighPoweredLaser(BossModule module) : Components.GenericAOEs(module, (uint)AID.HighPoweredLaser)
+{
+    private static readonly AOEShapeRect rect = new(70f, 2f);
+    private readonly List<(Actor actor, DateTime activation)> _casters = [];
+    private readonly List<AOEInstance> _aoes = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+
+    public override void OnStatusGain(Actor actor, ref ActorStatus status)
+    {
+        if (actor.OID == (uint)OID.SJSM1 && status.ID == (uint)SID.VisualState && status.Extra == 0x87)
+        {
+            RemoveCaster(actor);
+            _casters.Add((actor, WorldState.FutureTime(6.6d)));
+        }
+    }
+
+    public override void OnStatusLose(Actor actor, ref ActorStatus status)
+    {
+        if (actor.OID == (uint)OID.SJSM1 && status.ID == (uint)SID.VisualState && status.Extra == 0x87)
+        {
+            RemoveCaster(actor);
+        }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID == AID.AirToSurfaceAppear)
-        {
-            NumStarts++;
-            var pivot = _centers.MinBy(c => (c - caster.Position).Length());
-            var close = caster.Position.AlmostEqual(pivot, 8);
-            var patternBase = caster.Position.AlmostEqual(pivot, 8) ? PatternIn : PatternOut;
-            var pattern = NumStarts < 9 ? patternBase.Take(10) : patternBase;
-
-            var (closeRot, farRot) = Angle.FromDirection(caster.Position - pivot).Deg switch
-            {
-                > 90 => (-90.Degrees(), 90.Degrees()),
-                > 0 => (180.Degrees(), default),
-                > -90 => (90.Degrees(), -90.Degrees()),
-                _ => (default, 180.Degrees())
-            };
-
-            var start = WorldState.FutureTime(12.2f);
-            foreach (var p in pattern)
-            {
-                _predicted.Add(new AOEInstance(new AOEShapeCircle(5), pivot + p.Rotate(close ? closeRot : farRot), default, start));
-                start = start.AddSeconds(1.1f);
-            }
-            _predicted.SortBy(p => p.Activation);
-        }
-
         if (spell.Action.ID == WatchedAction)
         {
-            NumCasts++;
-            var ix = _predicted.FindIndex(p => p.Origin.AlmostEqual(caster.Position, 0.5f));
-            if (ix < 0)
-                ReportError($"missing predicted cast for {caster} at {caster.Position}");
+            ++NumCasts;
+            RemoveCaster(caster);
+        }
+    }
+
+    public override void Update()
+    {
+        _aoes.Clear();
+        for (var i = _casters.Count - 1; i >= 0; --i)
+        {
+            var c = _casters[i];
+            if (c.actor.IsDeadOrDestroyed)
+            {
+                _casters.RemoveAt(i);
+            }
             else
-                _predicted.RemoveAt(ix);
+            {
+                _aoes.Add(new(rect, c.actor.Position, c.actor.Rotation, c.activation));
+            }
+        }
+    }
+
+    private void RemoveCaster(Actor actor)
+    {
+        for (var i = _casters.Count - 1; i >= 0; --i)
+        {
+            if (_casters[i].actor == actor)
+            {
+                _casters.RemoveAt(i);
+            }
         }
     }
 }
 
-class EnergyRing(BossModule module) : Components.ConcentricAOEs(module, [new AOEShapeCircle(12), new AOEShapeDonut(12, 24), new AOEShapeDonut(24, 36), new AOEShapeDonut(36, 48)])
+sealed class AirToSurfaceEnergy(BossModule module) : Components.Voidzone(module, 5f, GetBombers, moveHintLength: 3.5f)
 {
-    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
-    {
-        if ((AID)spell.Action.ID == AID.EnergyRing1)
-            AddSequence(caster.Position, Module.CastFinishAt(spell));
-    }
+    private bool _active;
 
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    public override void OnMapEffect(byte index, uint state)
     {
-        var order = (AID)spell.Action.ID switch
+        if (index == 0x17)
         {
-            AID.EnergyRing1 => 0,
-            AID.EnergyRing2 => 1,
-            AID.EnergyRing3 => 2,
-            AID.EnergyRing4 => 3,
-            _ => -1
-        };
-        AdvanceSequence(order, caster.Position, WorldState.FutureTime(2));
+            _active = state == 0x00020001u || state != 0x00080004u && _active;
+        }
     }
-}
 
-class A11SerialJointedCommandModelStates : StateMachineBuilder
-{
-    public A11SerialJointedCommandModelStates(BossModule module) : base(module)
+    private static Actor[] GetBombers(BossModule module)
     {
-        TrivialPhase()
-            .ActivateOnEnter<ForcefulImpact>()
-            .ActivateOnEnter<ClangingBlow>()
-            .ActivateOnEnter<EnergyBomb>()
-            .ActivateOnEnter<HighPoweredLaser>()
-            .ActivateOnEnter<EnergyBombardment>()
-            .ActivateOnEnter<SidestrikingSpin>()
-            .ActivateOnEnter<CentrifugalSpin>()
-            .ActivateOnEnter<EnergyAssault>()
-            .ActivateOnEnter<AirToSurfaceEnergy>()
-            .ActivateOnEnter<EnergyRing>()
-            .ActivateOnEnter<Shockwave>()
-            .ActivateOnEnter<HighCaliberLaser>();
+        if (module.FindComponent<AirToSurfaceEnergy>() is not { _active: true })
+        {
+            return [];
+        }
+
+        var enemies = module.Enemies((uint)OID.SJSM1);
+        var count = enemies.Count;
+        if (count == 0)
+        {
+            return [];
+        }
+
+        var bombers = new Actor[count];
+        var index = 0;
+        for (var i = 0; i < count; ++i)
+        {
+            var a = enemies[i];
+            if (!a.IsDead && a.FindStatus((uint)SID.Airborne) != null)
+            {
+                bombers[index++] = a;
+            }
+        }
+        return index == 0 ? [] : bombers[..index];
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 700, NameID = 9141)]
-public class A11SerialJointedCommandModel(WorldState ws, Actor primary) : BossModule(ws, primary, new(-500, 0), new ArenaBoundsSquare(23.5f));
+[ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = "The Combat Reborn Team (LTS)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 700, NameID = 9141, PrimaryActorOID = (uint)OID.Boss, SortOrder = 1)]
+public sealed class A11SerialJointedCommandModel(WorldState ws, Actor primary) : BossModule(ws, primary, new(-500f, 0f), new ArenaBoundsSquare(24f));

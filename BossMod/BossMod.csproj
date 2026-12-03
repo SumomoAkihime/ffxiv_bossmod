@@ -3,7 +3,7 @@
   <PropertyGroup>
     <Authors></Authors>
     <Company></Company>
-    <Version>7.5.8.1001</Version>
+    <Version>7.5.8.1401</Version>
     <Description>Boss mod.</Description>
     <Copyright></Copyright>
     <PackageProjectUrl></PackageProjectUrl>
@@ -57,7 +57,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="RebornMaterial" Version="7.5.8.4" />
+    <PackageReference Include="RebornMaterial" Version="7.5.8.7" />
     <PackageReference Include="DalamudPackager" Version="15.0.0" />
     <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.28000" />
     <Reference Include="FFXIVClientStructs">

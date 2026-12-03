@@ -15,6 +15,7 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
 {
     private readonly DebugObstacles _debugObstacles = new(hintBuilder.Obstacles, dalamud);
     private readonly DebugObjects _debugObjects = new();
+    private readonly DebugArenaRecorder _debugArenaRecorder = new();
     private readonly DebugParty _debugParty = new();
     private readonly DebugMapEffect _debugMapEffect = new(ws);
     private readonly DebugGraphics _debugGraphics = new();
@@ -58,6 +59,9 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
             DebugObjects.DumpObjectTable();
             DebugGraphics.DumpScene();
         }
+
+        if (ImGui.CollapsingHeader("Arena vertex recorder"))
+            _debugArenaRecorder.Draw();
 
         if (ImGui.CollapsingHeader("Obstacles"))
         {

@@ -78,23 +78,19 @@ public enum TetherID : uint
     BoundOfFaithLight = 2, // Boss->player
 }
 
-class BurnishedGlory(BossModule module) : Components.RaidwideCast(module, (uint)AID.BurnishedGlory);
-class PowderMark(BossModule module) : Components.SingleTargetCast(module, (uint)AID.PowderMark);
+sealed class BurnishedGlory(BossModule module) : Components.RaidwideCast(module, (uint)AID.BurnishedGlory);
+sealed class PowderMark(BossModule module) : Components.SingleTargetCast(module, (uint)AID.PowderMark);
 
-class BurntStrike(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.BurntStrikeFire, (uint)AID.BurntStrikeLightning, (uint)AID.BurntStrikeLight, (uint)AID.CloneBurntStrikeFire, (uint)AID.CloneBurntStrikeLightning], new AOEShapeRect(80, 5));
+sealed class BurntStrike(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.BurntStrikeFire, (uint)AID.BurntStrikeLightning, (uint)AID.BurntStrikeLight, (uint)AID.CloneBurntStrikeFire, (uint)AID.CloneBurntStrikeLightning], new AOEShapeRect(80, 5));
 
-class Burnout(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.Burnout, (uint)AID.CloneBurnout], new AOEShapeRect(80, 10));
-class ShiningBlade(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ShiningBlade, 6);
+sealed class Burnout(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.Burnout, (uint)AID.CloneBurnout], new AOEShapeRect(80, 10));
+sealed class ShiningBlade(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ShiningBlade, 6);
 
-class Blastburn(BossModule module) : Components.GenericKnockback(module)
+sealed class Blastburn(BossModule module) : Components.GenericKnockback(module)
 {
-    private sealed class UnsafeLanding(Func<WPos, bool> unsafePosition) : ShapeDistance
-    {
-        public override float Distance(in WPos p) => unsafePosition(p) ? float.MinValue : float.MaxValue;
-    }
-
-    public const float Distance = 12;
+    public const float Distance = 12f;
     private readonly List<(Actor Caster, WPos Origin, Angle Rotation, DateTime Activation)> _sources = [];
+    private readonly List<Knockback> _kbs = [];
 
     private static WPos NearestOnLine(WPos p, WPos origin, Angle rotation)
     {
@@ -102,77 +98,79 @@ class Blastburn(BossModule module) : Components.GenericKnockback(module)
         return origin + (p - origin).Dot(dir) * dir;
     }
 
-    public override ReadOnlySpan<Components.GenericKnockback.Knockback> ActiveKnockbacks(int slot, Actor actor)
-        => _sources.Select(s => new Components.GenericKnockback.Knockback(NearestOnLine(actor.Position, s.Origin, s.Rotation), Distance, s.Activation, kind: Components.GenericKnockback.Kind.AwayFromOrigin)).ToArray();
+    // knocked away from the nearest point of each line
+    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
+    {
+        _kbs.Clear();
+        for (var i = 0; i < _sources.Count; ++i)
+        {
+            var s = _sources[i];
+            _kbs.Add(new(NearestOnLine(actor.Position, s.Origin, s.Rotation), Distance, s.Activation));
+        }
+        return CollectionsMarshal.AsSpan(_kbs);
+    }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID is AID.Blastburn or AID.CloneBlastburn)
+        if (spell.Action.ID is (uint)AID.Blastburn or (uint)AID.CloneBlastburn)
             _sources.Add((caster, caster.Position, spell.Rotation, Module.CastFinishAt(spell)));
     }
 
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID is AID.Blastburn or AID.CloneBlastburn)
-            _sources.RemoveAll(s => s.Caster == caster);
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        static WPos Predict(WPos p, WPos lineOrigin, Angle lineRotation) => AwayFromSource(p, NearestOnLine(p, lineOrigin, lineRotation), Distance);
-        foreach (var s in _sources)
+        if (spell.Action.ID is (uint)AID.Blastburn or (uint)AID.CloneBlastburn)
         {
-            if (IsImmune(slot, s.Activation))
-                continue;
-            var origin = s.Origin;
-            var rot = s.Rotation;
-            hints.AddForbiddenZone(new UnsafeLanding(p => !Arena.InBounds(Predict(p, origin, rot))), s.Activation);
+            for (var i = _sources.Count - 1; i >= 0; --i)
+            {
+                if (_sources[i].Caster == caster)
+                    _sources.RemoveAt(i);
+            }
         }
     }
 }
 
-class Sinsmoke(BossModule module) : Components.StackWithIcon(module, (uint)IconID.Sinsmoke, (uint)AID.Sinsmoke, 6, 8);
-class Sinsight(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.Sinsight, (uint)AID.Sinsight, 6, 8);
+sealed class Sinsmoke(BossModule module) : Components.StackWithIcon(module, (uint)IconID.Sinsmoke, (uint)AID.Sinsmoke, 6, 8);
+sealed class Sinsight(BossModule module) : Components.SpreadFromIcon(module, (uint)IconID.Sinsight, (uint)AID.Sinsight, 6, 8);
 
-class BurnMark(BossModule module) : Components.UniformStackSpread(module, 0, 10)
+sealed class BurnMark(BossModule module) : Components.UniformStackSpread(module, 0, 10)
 {
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
-        if ((SID)status.ID == SID.PowderMark)
+        if (status.ID == (uint)SID.PowderMark)
             AddSpread(actor, status.ExpireAt);
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID == AID.BurnMark)
+        if (spell.Action.ID == (uint)AID.BurnMark)
             Spreads.Clear();
     }
 }
 
-class BrightfireFlame(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BrightfireFlame, 10);
-class BrightfireLevin(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BrightfireLevin, 5);
+sealed class BrightfireFlame(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BrightfireFlame, 10);
+sealed class BrightfireLevin(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BrightfireLevin, 5);
 
-class ShiftingSkyKnockback(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.ShiftingSkyKB, 15);
-class ResoundingCrack(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ResoundingCrack, new AOEShapeCone(40, 135.Degrees()));
+sealed class ShiftingSkyKnockback(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.ShiftingSkyKB, 15);
+sealed class ResoundingCrack(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ResoundingCrack, new AOEShapeCone(40, 135.Degrees()));
 
-class PrismaticDeception(BossModule module) : Components.CastHint(module, (uint)AID.PrismaticDeception, "Walk near the edge to find the clones.");
+sealed class PrismaticDeception(BossModule module) : Components.CastHint(module, (uint)AID.PrismaticDeception, "Walk near the edge to find the clones.");
 
-class BlastingZone(BossModule module) : Components.GenericAOEs(module, (uint)AID.BlastingZone)
+sealed class BlastingZone(BossModule module) : Components.GenericAOEs(module, (uint)AID.BlastingZone)
 {
     private readonly List<AOEInstance> _aoes = [];
     private static readonly AOEShapeRect _shape = new(50, 8);
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes.ToArray();
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID != AID.BlastingZoneVis || _aoes.Count > 0)
+        if (spell.Action.ID != (uint)AID.BlastingZoneVis || _aoes.Count > 0)
             return;
 
         var act = Module.CastFinishAt(spell);
         foreach (var image in Module.Enemies((uint)OID.FatebreakersImage))
         {
-            if (image.FindStatus(SID.BlastingZone) != null || image.FindStatus(SID.Invisible) != null)
+            if (image.FindStatus((uint)SID.BlastingZone) != null || image.FindStatus((uint)SID.Invisible) != null)
             {
                 // images face outward, lines fire across the arena toward center
                 var dir = Angle.FromDirection(Module.Center - image.Position);
@@ -191,7 +189,7 @@ class BlastingZone(BossModule module) : Components.GenericAOEs(module, (uint)AID
     }
 }
 
-class E11FatebreakerStates : StateMachineBuilder
+sealed class E11FatebreakerStates : StateMachineBuilder
 {
     public E11FatebreakerStates(BossModule module) : base(module)
     {
@@ -215,12 +213,12 @@ class E11FatebreakerStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 751, NameID = 9707)]
-public class E11Fatebreaker(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsCircle(20))
+public sealed class E11Fatebreaker(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsCircle(20))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {
-        Arena.Actor(PrimaryActor, Colors.Enemy);
+        Arena.Actor(PrimaryActor);
         Arena.Actors(Enemies((uint)OID.FatebreakersImage), Colors.Object);
-        Arena.Actors(Enemies((uint)OID.DemiGukumatz), Colors.Enemy);
+        Arena.Actors(Enemies((uint)OID.DemiGukumatz));
     }
 }

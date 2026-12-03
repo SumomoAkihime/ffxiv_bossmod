@@ -65,6 +65,8 @@ public enum TetherID : uint
     BaitAway = 41 // Boss->player
 }
 
+class StormSwellSword(BossModule module) : Components.RaidwideCast(module, (uint)AID.StormSwellSwordFinish);
+
 class ArenaChange(BossModule module) : Components.GenericAOEs(module)
 {
     private static readonly AOEShapeDonut donut = new(20f, 35f);
@@ -199,6 +201,7 @@ class D063ZenosYaeGalvusStates : StateMachineBuilder
     {
         TrivialPhase()
             .ActivateOnEnter<ArenaChange>()
+            .ActivateOnEnter<StormSwellSword>()
             .ActivateOnEnter<ArtOfTheSwell1>()
             .ActivateOnEnter<ArtOfTheSwell2>()
             .ActivateOnEnter<UnmovingTroikaFirst>()

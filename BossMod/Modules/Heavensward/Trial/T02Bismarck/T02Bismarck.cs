@@ -18,7 +18,7 @@ public enum OID : uint
     HelperC = 0x1303, // R1.000
     FieldGeneratorSwitch = 0x1E9A25, // EventObj
     DragonkillerNorth = 0x1E9A28, // EventObj
-    DragonkillerSouth = 0x1E9A29, // EventObj
+    DragonkillerSouth = 0x1E9A29 // EventObj
 }
 
 public enum AID : uint
@@ -52,65 +52,68 @@ public enum AID : uint
     Thunderhead = 4935, // Helper->location, 3.0s cast, range 5 circle
     LightningBolt = 4936, // Helper->location, 4.0s cast, range 4 circle
     BreachBlastRepeat = 5062, // Helper->self, no cast, range 50 circle
-    AtmosphericDisruptionLand = 5064, // Helper->player, no cast, single-target
+    AtmosphericDisruptionLand = 5064 // Helper->player, no cast, single-target
 }
 
 public enum SID : uint
 {
     VulnerabilityDown = 350, // none->SoSanuwa/UlSanuwa
-    Whaleback = 719, // none->player
+    Whaleback = 719 // none->player
 }
 
 public enum TetherID : uint
 {
     SanuwaLink = 35, // SoSanuwa->UlSanuwa
     DragonkillerA = 39, // Dragonkiller->Boss
-    DragonkillerB = 40, // Dragonkiller->Boss
+    DragonkillerB = 40 // Dragonkiller->Boss
 }
 
-class BaleenBomb(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BaleenBomb, 5);
-class LightningBolt(BossModule module) : Components.SimpleAOEs(module, (uint)AID.LightningBolt, 4);
-class Thunderhead(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Thunderhead, 5);
-class HowlingWing(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HowlingWing, new AOEShapeRect(30, 3));
-class ExtremeWind(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ExtremeWind, 5);
-class CetaceanRage(BossModule module) : Components.RaidwideCast(module, (uint)AID.CetaceanRage);
-class PowerfulGust(BossModule module) : Components.SingleTargetCast(module, (uint)AID.PowerfulGust);
-class DryFin(BossModule module) : Components.Cleave(module, (uint)AID.DryFin, new AOEShapeCone(12.5f, 45.Degrees()), [(uint)OID.SoSanuwa]);
-class WetFin(BossModule module) : Components.Cleave(module, (uint)AID.WetFin, new AOEShapeCone(12.5f, 45.Degrees()), [(uint)OID.UlSanuwa]);
+sealed class BaleenBomb(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BaleenBomb, 5f);
+sealed class LightningBolt(BossModule module) : Components.SimpleAOEs(module, (uint)AID.LightningBolt, 4f);
+sealed class Thunderhead(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Thunderhead, 5f);
+sealed class HowlingWing(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HowlingWing, new AOEShapeRect(30f, 3f));
+sealed class ExtremeWind(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ExtremeWind, 5f);
+sealed class CetaceanRage(BossModule module) : Components.RaidwideCast(module, (uint)AID.CetaceanRage);
+sealed class PowerfulGust(BossModule module) : Components.SingleTargetCast(module, (uint)AID.PowerfulGust);
+sealed class DryFin(BossModule module) : Components.Cleave(module, (uint)AID.DryFin, new AOEShapeCone(12.5f, 45f.Degrees()), [(uint)OID.SoSanuwa]);
+sealed class WetFin(BossModule module) : Components.Cleave(module, (uint)AID.WetFin, new AOEShapeCone(12.5f, 45f.Degrees()), [(uint)OID.UlSanuwa]);
 
-class SanuwaSeparation(BossModule module) : BossComponent(module)
+// the two Sanuwas buff each other while tethered, so their tanks need to drag them at least 15y apart
+sealed class SanuwaSeparation(BossModule module) : BossComponent(module)
 {
-    private const float MinDistance = 15;
+    private const float MinDistance = 15f;
 
-    private Actor? Dry => Module.Enemies((uint)OID.SoSanuwa).FirstOrDefault(a => !a.IsDead);
-    private Actor? Wet => Module.Enemies((uint)OID.UlSanuwa).FirstOrDefault(a => !a.IsDead);
-    private bool Linked => Dry?.Tether.ID == (uint)TetherID.SanuwaLink;
+    private Actor? Dry => T02Bismarck.FirstAlive(Module, (uint)OID.SoSanuwa);
+    private Actor? Wet => T02Bismarck.FirstAlive(Module, (uint)OID.UlSanuwa);
 
-    private Actor? OtherSanuwa(Actor tank)
+    private Actor? OtherSanuwa(Actor tank, Actor? dry, Actor? wet)
     {
-        if (Dry is not { } dry || Wet is not { } wet)
+        if (dry == null || wet == null)
             return null;
         return dry.TargetID == tank.InstanceID ? wet : wet.TargetID == tank.InstanceID ? dry : null;
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (OtherSanuwa(actor) != null && (Linked || Dry!.Position.InCircle(Wet!.Position, MinDistance)))
+        var dry = Dry;
+        var wet = Wet;
+        if (OtherSanuwa(actor, dry, wet) != null && (dry!.Tether.ID == (uint)TetherID.SanuwaLink || dry.Position.InCircle(wet!.Position, MinDistance)))
             hints.Add("Pull the Sanuwas apart!");
     }
 
-    public override void AddGlobalHints(GlobalHints hints)
+    public override void AddGlobalHints(Actor actor, GlobalHints hints)
     {
-        if (Dry != null && Wet != null)
-            hints.Add(Linked ? "Sanuwas linked: they take less damage!" : "Keep the Sanuwas apart");
+        var dry = Dry;
+        if (dry != null && Wet != null)
+            hints.Add(dry.Tether.ID == (uint)TetherID.SanuwaLink ? "Sanuwas linked: they take less damage!" : "Keep the Sanuwas apart");
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (OtherSanuwa(actor) is not { } other)
+        if (OtherSanuwa(actor, Dry, Wet) is not Actor other)
             return;
         hints.AddForbiddenZone(new SDCircle(other.Position, MinDistance));
-        if (hints.FindEnemy(other) is { } e)
+        if (hints.FindEnemy(other) is AIHints.Enemy e)
         {
             e.Priority = AIHints.Enemy.PriorityUndesirable;
             e.ShouldBeTanked = false;
@@ -119,115 +122,210 @@ class SanuwaSeparation(BossModule module) : BossComponent(module)
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        if (OtherSanuwa(pc) is { } other)
-            Arena.AddCircleUnfilled(other.Position, MinDistance, Colors.Danger);
+        if (OtherSanuwa(pc, Dry, Wet) is Actor other)
+            Arena.ZoneCircleOutline(other.Position, MinDistance, Colors.Danger);
     }
 }
 
-class FunnelCloud(BossModule module) : Components.GenericAOEs(module, (uint)AID.FunnelCloudHit)
+sealed class FunnelCloud(BossModule module) : Components.Voidzone(module, 4.5f, GetClouds)
 {
-    private static readonly AOEShapeCircle _shape = new(4.5f);
-
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => Module.Enemies((uint)OID.FunnelCloud).Select(c => new AOEInstance(_shape, c.Position)).ToArray();
+    private static List<Actor> GetClouds(BossModule module) => module.Enemies((uint)OID.FunnelCloud);
 }
 
-class Whaleback(BossModule module) : BossComponent(module)
+// while the shell is up, everyone needs to stand on Bismarck's back
+sealed class Whaleback(BossModule module) : BossComponent(module)
 {
-    private bool ShellUp => Module.Enemies((uint)OID.ChitinCarapace).Any(s => s.IsTargetable) || Module.Enemies((uint)OID.Corona).Any(s => s.IsTargetable);
+    private bool ShellUp => T02Bismarck.AnyTargetable(Module, (uint)OID.ChitinCarapace) || T02Bismarck.AnyTargetable(Module, (uint)OID.Corona);
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (ShellUp && actor.FindStatus(SID.Whaleback) == null)
+        if (actor.FindStatus((uint)SID.Whaleback) == null && ShellUp)
             hints.Add("Get on Bismarck's back!");
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (ShellUp && actor.FindStatus(SID.Whaleback) == null)
+        if (actor.FindStatus((uint)SID.Whaleback) == null && ShellUp)
             hints.AddForbiddenZone(new SDInvertedRect(new WPos(1.5f, -4.5f), new WPos(8.5f, -4.5f), 2.5f));
     }
 }
 
-class Interactables(BossModule module) : BossComponent(module)
+// field generator and Dragonkiller cannons; each live cannon gets one gunner, assigned by proximity
+sealed class Interactables(BossModule module) : BossComponent(module)
 {
     private readonly Dictionary<ulong, ulong> _gunners = [];
+    private readonly List<Actor> _cannons = [];
+    private readonly List<Actor> _party = [];
+    private readonly List<ulong> _stale = [];
 
-    private IEnumerable<Actor> Usable(OID oid) => Module.Enemies(oid).Where(o => o.IsTargetable);
-    private IEnumerable<Actor> Cannons => Usable(OID.DragonkillerNorth).Concat(Usable(OID.DragonkillerSouth));
-
-    public override void AddGlobalHints(GlobalHints hints)
+    private List<Actor> Cannons()
     {
-        if (Usable(OID.FieldGeneratorSwitch).Any())
+        _cannons.Clear();
+        AddTargetable(_cannons, (uint)OID.DragonkillerNorth);
+        AddTargetable(_cannons, (uint)OID.DragonkillerSouth);
+        _cannons.Sort(static (a, b) => a.InstanceID.CompareTo(b.InstanceID));
+        return _cannons;
+    }
+
+    private void AddTargetable(List<Actor> list, uint oid)
+    {
+        var actors = Module.Enemies(oid);
+        for (var i = 0; i < actors.Count; ++i)
+        {
+            if (actors[i].IsTargetable)
+                list.Add(actors[i]);
+        }
+    }
+
+    private Actor? FirstTargetable(uint oid)
+    {
+        var actors = Module.Enemies(oid);
+        for (var i = 0; i < actors.Count; ++i)
+        {
+            if (actors[i].IsTargetable)
+                return actors[i];
+        }
+        return null;
+    }
+
+    public override void AddGlobalHints(Actor actor, GlobalHints hints)
+    {
+        if (FirstTargetable((uint)OID.FieldGeneratorSwitch) != null)
             hints.Add("Use the field generator!");
-        if (Cannons.Any())
+        if (FirstTargetable((uint)OID.DragonkillerNorth) != null || FirstTargetable((uint)OID.DragonkillerSouth) != null)
             hints.Add("Fire the Dragonkiller cannons!");
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        var party = Raid.WithoutSlot().Where(p => !p.IsDead).ToList();
-        var cannons = Cannons.OrderBy(c => c.InstanceID).ToList();
-        foreach (var stale in _gunners.Keys.Where(k => !cannons.Any(c => c.InstanceID == k)).ToList())
-            _gunners.Remove(stale);
-        if (cannons.Count > 0)
+        _party.Clear();
+        var raid = Raid.WithoutSlot();
+        for (var i = 0; i < raid.Length; ++i)
         {
-            if (party.Count <= 1)
+            if (!raid[i].IsDead)
+                _party.Add(raid[i]);
+        }
+        var cannons = Cannons();
+
+        // forget assignments for cannons that are no longer usable
+        _stale.Clear();
+        foreach (var k in _gunners.Keys)
+        {
+            var found = false;
+            for (var i = 0; i < cannons.Count; ++i)
             {
-                hints.InteractWithTarget = cannons.MinBy(actor.DistanceToHitbox);
+                if (cannons[i].InstanceID == k)
+                {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                _stale.Add(k);
+        }
+        for (var i = 0; i < _stale.Count; ++i)
+            _gunners.Remove(_stale[i]);
+
+        if (cannons.Count != 0)
+        {
+            if (_party.Count <= 1)
+            {
+                // solo: take the nearest cannon
+                Actor? nearest = null;
+                var best = float.MaxValue;
+                for (var i = 0; i < cannons.Count; ++i)
+                {
+                    var d = actor.DistanceToHitbox(cannons[i]);
+                    if (d < best)
+                    {
+                        best = d;
+                        nearest = cannons[i];
+                    }
+                }
+                hints.InteractWithTarget = nearest;
                 if (cannons.Count == 1)
                     hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Sprint), actor, ActionQueue.Priority.High);
                 return;
             }
 
-            foreach (var cannon in cannons)
+            for (var c = 0; c < cannons.Count; ++c)
             {
-                if (_gunners.TryGetValue(cannon.InstanceID, out var id) && party.Any(p => p.InstanceID == id))
+                var cannon = cannons[c];
+                if (_gunners.TryGetValue(cannon.InstanceID, out var id) && PartyContains(id))
                     continue;
-                var gunner = party.Where(p => !_gunners.ContainsValue(p.InstanceID)).MinBy(cannon.DistanceToHitbox);
+                Actor? gunner = null;
+                var best = float.MaxValue;
+                for (var i = 0; i < _party.Count; ++i)
+                {
+                    var p = _party[i];
+                    if (_gunners.ContainsValue(p.InstanceID))
+                        continue;
+                    var d = cannon.DistanceToHitbox(p);
+                    if (d < best)
+                    {
+                        best = d;
+                        gunner = p;
+                    }
+                }
                 if (gunner != null)
                     _gunners[cannon.InstanceID] = gunner.InstanceID;
             }
-            if (cannons.FirstOrDefault(c => _gunners.GetValueOrDefault(c.InstanceID) == actor.InstanceID) is { } mine)
+            for (var c = 0; c < cannons.Count; ++c)
             {
-                hints.InteractWithTarget = mine;
-                hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Sprint), actor, ActionQueue.Priority.High);
+                var cannon = cannons[c];
+                if (_gunners.TryGetValue(cannon.InstanceID, out var id) && id == actor.InstanceID)
+                {
+                    hints.InteractWithTarget = cannon;
+                    hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Sprint), actor, ActionQueue.Priority.High);
+                    break;
+                }
             }
         }
-        else if (party.Count <= 1 && Usable(OID.FieldGeneratorSwitch).FirstOrDefault() is { } generator)
+        else if (_party.Count <= 1 && FirstTargetable((uint)OID.FieldGeneratorSwitch) is Actor generator)
         {
             hints.InteractWithTarget = generator;
         }
     }
+
+    private bool PartyContains(ulong id)
+    {
+        for (var i = 0; i < _party.Count; ++i)
+        {
+            if (_party[i].InstanceID == id)
+                return true;
+        }
+        return false;
+    }
 }
 
-class DeckArena(BossModule module) : BossComponent(module)
+// the arena is the airship deck; while Bismarck is chained down its shell becomes walkable too
+sealed class DeckArena(BossModule module) : BossComponent(module)
 {
-    private static readonly WPos[] _deck = [
-        new(-17.5f, -18), new(-12.5f, -18), new(-11.5f, -14.5f), new(-10, -13.5f), new(-8, -12.5f), new(-4.5f, -11.5f), new(-4, -7.5f), new(-3.5f, -6),
-        new(-0.5f, -3.5f), new(-0.5f, -1.5f), new(-2.5f, 0), new(-3.5f, 1.5f), new(-1, 4.5f), new(0, 6.5f), new(-2, 10), new(-8, 12),
-        new(-10, 14), new(-11.5f, 14.5f), new(-11.5f, 18.5f), new(-17, 19.5f), new(-19, 18), new(-22, 16), new(-24, 13.5f), new(-26.5f, 11),
-        new(-27, 7.5f), new(-28, 5), new(-28, 1.5f), new(-26.5f, 0), new(-26.5f, -7), new(-25.5f, -11.5f), new(-21, -12.5f), new(-20.5f, -14.5f),
-        new(-19, -15.5f)];
-    private static readonly WPos[] _shell = [new(-6, -10.5f), new(9.5f, -10.5f), new(9.5f, 1.5f), new(-6, 1.5f)];
-
-    public static readonly ArenaBoundsCustom DeckBounds = new([new PolygonCustom(_deck)]);
-    public static readonly ArenaBoundsCustom ShellBounds = new([new PolygonCustom(_deck), new PolygonCustom(_shell)]);
-
     public override void Update()
     {
-        var shellUp = Module.Enemies((uint)OID.Dragonkiller).Any(d => d.Tether.ID != 0);
-        var bounds = shellUp ? ShellBounds : DeckBounds;
+        var shellUp = false;
+        var chains = Module.Enemies((uint)OID.Dragonkiller);
+        for (var i = 0; i < chains.Count; ++i)
+        {
+            if (chains[i].Tether.ID != 0)
+            {
+                shellUp = true;
+                break;
+            }
+        }
+        var bounds = shellUp ? T02Bismarck.ShellBounds : T02Bismarck.DeckBounds;
         if (!ReferenceEquals(Arena.Bounds, bounds))
         {
-            Arena.Center = bounds.Center;
             Arena.Bounds = bounds;
+            Arena.Center = bounds.Center;
         }
     }
 }
 
-class BismarckAdds(BossModule module) : Components.AddsMulti(module, [(uint)OID.LanMaiiVundu, (uint)OID.VukMaiiVundu, (uint)OID.SoSanuwa, (uint)OID.UlSanuwa, (uint)OID.VaporBubble, (uint)OID.ChitinCarapace, (uint)OID.Corona], 1);
+sealed class BismarckAdds(BossModule module) : Components.AddsMulti(module, [(uint)OID.LanMaiiVundu, (uint)OID.VukMaiiVundu, (uint)OID.SoSanuwa, (uint)OID.UlSanuwa,
+(uint)OID.VaporBubble, (uint)OID.ChitinCarapace, (uint)OID.Corona], 1);
 
-class T02BismarckStates : StateMachineBuilder
+sealed class T02BismarckStates : StateMachineBuilder
 {
     public T02BismarckStates(BossModule module) : base(module)
     {
@@ -251,7 +349,49 @@ class T02BismarckStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "Kagekazu", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 88, NameID = 3649)]
-public class T02Bismarck(WorldState ws, Actor primary) : BossModule(ws, primary, DeckArena.DeckBounds.Center, DeckArena.DeckBounds)
+public sealed class T02Bismarck(WorldState ws, Actor primary) : BossModule(ws, primary, DeckBounds.Center, DeckBounds)
 {
-    protected override bool CheckPull() => Raid.WithoutSlot().Any(p => p.InCombat);
+    private static readonly WPos[] _deck = [
+        new(-17.5f, -18f), new(-12.5f, -18f), new(-11.5f, -14.5f), new(-10f, -13.5f), new(-8f, -12.5f), new(-4.5f, -11.5f), new(-4f, -7.5f), new(-3.5f, -6f),
+        new(-0.5f, -3.5f), new(-0.5f, -1.5f), new(-2.5f, 0f), new(-3.5f, 1.5f), new(-1f, 4.5f), new(0f, 6.5f), new(-2f, 10f), new(-8f, 12f),
+        new(-10f, 14f), new(-11.5f, 14.5f), new(-11.5f, 18.5f), new(-17f, 19.5f), new(-19f, 18f), new(-22f, 16f), new(-24f, 13.5f), new(-26.5f, 11f),
+        new(-27f, 7.5f), new(-28f, 5f), new(-28f, 1.5f), new(-26.5f, 0f), new(-26.5f, -7f), new(-25.5f, -11.5f), new(-21f, -12.5f), new(-20.5f, -14.5f),
+        new(-19f, -15.5f)];
+    private static readonly WPos[] _shell = [new(-6f, -10.5f), new(9.5f, -10.5f), new(9.5f, 1.5f), new(-6f, 1.5f)];
+
+    public static readonly ArenaBoundsCustom DeckBounds = new([new PolygonCustom(_deck)]);
+    public static readonly ArenaBoundsCustom ShellBounds = new([new PolygonCustom(_deck), new PolygonCustom(_shell)]);
+
+    public static Actor? FirstAlive(BossModule module, uint oid)
+    {
+        var actors = module.Enemies(oid);
+        for (var i = 0; i < actors.Count; ++i)
+        {
+            if (!actors[i].IsDead)
+                return actors[i];
+        }
+        return null;
+    }
+
+    public static bool AnyTargetable(BossModule module, uint oid)
+    {
+        var actors = module.Enemies(oid);
+        for (var i = 0; i < actors.Count; ++i)
+        {
+            if (actors[i].IsTargetable)
+                return true;
+        }
+        return false;
+    }
+
+    protected override bool CheckPull()
+    {
+        var party = Raid.WithoutSlot();
+        for (var i = 0; i < party.Length; ++i)
+        {
+            if (party[i].InCombat)
+                return true;
+        }
+        return false;
+    }
 }

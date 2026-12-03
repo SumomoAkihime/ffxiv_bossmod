@@ -55,64 +55,39 @@ public enum TetherID : uint
     SeedSuck = 43, // Tendrils->player (fail)
 }
 
-class GroundRazingParticleBeam(BossModule module) : Components.RaidwideCast(module, (uint)AID.GroundRazingParticleBeam);
-class EmptyPlane(BossModule module) : Components.RaidwideCast(module, (uint)AID.EmptyPlane);
-class ObscureWoods(BossModule module) : Components.RaidwideCast(module, (uint)AID.ObscureWoods);
-class DelugeOfDarkness(BossModule module) : Components.RaidwideCast(module, (uint)AID.DelugeOfDarkness);
-class TheArtOfDarkness(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.TheArtOfDarknessL, (uint)AID.TheArtOfDarknessR], new AOEShapeCone(60, 90.Degrees()));
-class WideAngleParticleBeam(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WideAngleParticleBeam, new AOEShapeCone(45, 65.Degrees()));
-class WideAnglePhaser(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WideAnglePhaserAOE, new AOEShapeCone(45, 65.Degrees()));
-class ZeroFormParticleBeam(BossModule module) : Components.BaitAwayCast(module, (uint)AID.ZeroFormParticleBeam, new AOEShapeRect(60, 4));
-class AntiAirParticleBeam(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AntiAirParticleBeam, 13);
-class CloneZeroFormParticleBeam(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CloneZeroFormParticleBeam, new AOEShapeRect(60, 4));
-class EvilSeed(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EvilSeed, 4);
-class BadVibrations(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BadVibrations, new AOEShapeCone(22, 90.Degrees()));
-class WasteAway(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.WasteAway, 12)
+sealed class GroundRazingParticleBeam(BossModule module) : Components.RaidwideCast(module, (uint)AID.GroundRazingParticleBeam);
+sealed class EmptyPlane(BossModule module) : Components.RaidwideCast(module, (uint)AID.EmptyPlane);
+sealed class ObscureWoods(BossModule module) : Components.RaidwideCast(module, (uint)AID.ObscureWoods);
+sealed class DelugeOfDarkness(BossModule module) : Components.RaidwideCast(module, (uint)AID.DelugeOfDarkness);
+sealed class TheArtOfDarkness(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.TheArtOfDarknessL, (uint)AID.TheArtOfDarknessR], new AOEShapeCone(60, 90.Degrees()));
+sealed class WideAngleParticleBeam(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WideAngleParticleBeam, new AOEShapeCone(45, 65.Degrees()));
+sealed class WideAnglePhaser(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WideAnglePhaserAOE, new AOEShapeCone(45, 65.Degrees()));
+sealed class ZeroFormParticleBeam(BossModule module) : Components.BaitAwayCast(module, (uint)AID.ZeroFormParticleBeam, new AOEShapeRect(60, 4));
+sealed class AntiAirParticleBeam(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AntiAirParticleBeam, 13);
+sealed class CloneZeroFormParticleBeam(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CloneZeroFormParticleBeam, new AOEShapeRect(60, 4));
+sealed class EvilSeed(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EvilSeed, 4);
+sealed class BadVibrations(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BadVibrations, new AOEShapeCone(22, 90.Degrees()));
+sealed class WasteAway(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.WasteAway, 12);
+
+sealed class HyperchargedClouds(BossModule module) : Components.Adds(module, (uint)OID.HyperchargedCloud, 2)
 {
-    private sealed class UnsafeLanding(Func<WPos, bool> unsafePosition) : ShapeDistance
-    {
-        public override float Distance(in WPos p) => unsafePosition(p) ? float.MinValue : float.MaxValue;
-    }
+    private FloodOfEmptiness? _flood;
 
-    public override bool DestinationUnsafe(int slot, Actor actor, WPos pos)
-    {
-        if (!Arena.InBounds(pos))
-            return true;
-        foreach (var c in Module.Components.OfType<Components.GenericAOEs>())
-            if (c.ActiveAOEs(slot, actor).ToArray().Any(a => a.Risky && a.Check(pos)))
-                return true;
-        return false;
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        foreach (var s in ActiveKnockbacks(slot, actor))
-        {
-            if (IsImmune(slot, s.Activation))
-                continue;
-            var origin = s.Origin;
-            var dist = s.Distance;
-            hints.AddForbiddenZone(new UnsafeLanding(p => DestinationUnsafe(slot, actor, AwayFromSource(p, origin, dist))), s.Activation);
-        }
-    }
-}
-
-class HyperchargedClouds(BossModule module) : Components.Adds(module, (uint)OID.HyperchargedCloud, 2)
-{
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);
-        if (Module.FindComponent<FloodOfEmptiness>() is { } flood && flood.ActiveAOEs(slot, actor).ToArray().Any())
+        _flood ??= Module.FindComponent<FloodOfEmptiness>();
+        if (_flood != null && _flood.ActiveAOEs(slot, actor).Length != 0)
             hints.AddForbiddenZone(FloodOfEmptiness.Tile, FloodOfEmptiness.CenterTile);
     }
 }
 
-class RejuvenatingBalm(BossModule module) : Components.GenericAOEs(module, (uint)AID.RejuvenatingBalmAOE)
+sealed class RejuvenatingBalm(BossModule module) : Components.GenericAOEs(module, (uint)AID.RejuvenatingBalmAOE)
 {
     private readonly List<AOEInstance> _aoes = [];
     private static readonly AOEShapeCircle _shape = new(40);
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes.ToArray();
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
@@ -128,38 +103,52 @@ class RejuvenatingBalm(BossModule module) : Components.GenericAOEs(module, (uint
         if (spell.Action.ID != WatchedAction)
             return;
         var origin = WorldState.Actors.Find(spell.TargetID)?.Position ?? spell.LocXZ;
-        _aoes.RemoveAll(a => a.Origin.AlmostEqual(origin, 1));
+        for (var i = _aoes.Count - 1; i >= 0; --i)
+        {
+            if (_aoes[i].Origin.AlmostEqual(origin, 1f))
+                _aoes.RemoveAt(i);
+        }
     }
 }
 
-class FloodOfEmptiness(BossModule module) : Components.GenericAOEs(module)
+sealed class FloodOfEmptiness(BossModule module) : Components.GenericAOEs(module)
 {
     public static readonly AOEShapeRect Tile = new(4, 4, 4);
+    public static readonly AOEShapeRect AITile = new(4.5f, 4.5f, 4.5f); // I don't have a better solution than this. I think if you run too close to the edge the server can just fudge your position
     public static readonly WPos CenterTile = new(100, 100);
     private readonly List<AOEInstance> _aoes = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes.ToArray();
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var aoe in _aoes)
+            hints.AddForbiddenZone(AITile, aoe.Origin, aoe.Rotation, aoe.Activation);
+    }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID is AID.MireOfDespair or AID.EarthShatteringParticleBeam)
+        if (spell.Action.ID is (uint)AID.MireOfDespair or (uint)AID.EarthShatteringParticleBeam)
             _aoes.Add(new(Tile, TileCenter(spell.LocXZ), default, Module.CastFinishAt(spell)));
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        switch ((AID)spell.Action.ID)
+        switch (spell.Action.ID)
         {
-            case AID.MireOfDespair:
-            case AID.EarthShatteringParticleBeam:
+            case (uint)AID.MireOfDespair:
+            case (uint)AID.EarthShatteringParticleBeam:
                 var origin = TileCenter(spell.TargetXZ.AlmostEqual(default, 1) ? caster.Position : spell.TargetXZ);
-                for (var i = 0; i < _aoes.Count; ++i)
-                    if (_aoes[i].Origin.AlmostEqual(origin, 1))
-                        _aoes[i] = _aoes[i] with { Activation = default };
+                var aoes = CollectionsMarshal.AsSpan(_aoes);
+                for (var i = 0; i < aoes.Length; ++i)
+                {
+                    if (aoes[i].Origin.AlmostEqual(origin, 1f))
+                        aoes[i].Activation = default;
+                }
                 break;
-            case AID.ObscureWoods:
-            case AID.DelugeOfDarkness:
-            case AID.DelugeOfDarknessAOE:
+            case (uint)AID.ObscureWoods:
+            case (uint)AID.DelugeOfDarkness:
+            case (uint)AID.DelugeOfDarknessAOE:
                 _aoes.Clear();
                 break;
         }
@@ -174,9 +163,27 @@ class FloodOfEmptiness(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
-class SeedVoidzones(BossModule module) : Components.Voidzone(module, 4, m => m.Enemies((uint)OID.StygianTendrils).Where(a => a.EventState != 7));
+sealed class SeedVoidzones(BossModule module) : Components.Voidzone(module, 4, GetVoidzones)
+{
+    private static Actor[] GetVoidzones(BossModule module)
+    {
+        var enemies = module.Enemies((uint)OID.StygianTendrils);
+        var count = enemies.Count;
+        if (count == 0)
+            return [];
+        var voidzones = new Actor[count];
+        var index = 0;
+        for (var i = 0; i < count; ++i)
+        {
+            var z = enemies[i];
+            if (z.EventState != 7)
+                voidzones[index++] = z;
+        }
+        return voidzones[..index];
+    }
+}
 
-class SeedTethers(BossModule module) : BossComponent(module)
+sealed class SeedTethers(BossModule module) : BossComponent(module)
 {
     private readonly List<(Actor Source, Actor Target, uint ID)> _tethers = [];
 
@@ -184,10 +191,10 @@ class SeedTethers(BossModule module) : BossComponent(module)
     {
         if (source.OID != (uint)OID.StygianTendrils)
             return;
-        _tethers.RemoveAll(t => t.Source == source);
+        RemoveTethers(source);
         if (tether.ID == 0 || tether.Target == 0)
             return;
-        if ((TetherID)tether.ID is TetherID.SeedNear or TetherID.SeedFar or TetherID.SeedSuck)
+        if (tether.ID is (uint)TetherID.SeedNear or (uint)TetherID.SeedFar or (uint)TetherID.SeedSuck)
             if (WorldState.Actors.Find(tether.Target) is { } target)
                 _tethers.Add((source, target, tether.ID));
     }
@@ -195,13 +202,22 @@ class SeedTethers(BossModule module) : BossComponent(module)
     public override void OnUntethered(Actor source, in ActorTetherInfo tether)
     {
         if (source.OID == (uint)OID.StygianTendrils)
-            _tethers.RemoveAll(t => t.Source == source);
+            RemoveTethers(source);
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID is AID.Withdraw or AID.Aetherosynthesis or AID.DelugeOfDarkness)
+        if (spell.Action.ID is (uint)AID.Withdraw or (uint)AID.Aetherosynthesis or (uint)AID.DelugeOfDarkness)
             _tethers.Clear();
+    }
+
+    private void RemoveTethers(Actor source)
+    {
+        for (var i = _tethers.Count - 1; i >= 0; --i)
+        {
+            if (_tethers[i].Source == source)
+                _tethers.RemoveAt(i);
+        }
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
@@ -210,10 +226,10 @@ class SeedTethers(BossModule module) : BossComponent(module)
         {
             if (tgt != actor)
                 continue;
-            hints.Add((TetherID)id switch
+            hints.Add(id switch
             {
-                TetherID.SeedNear => "Get next to seeds!",
-                TetherID.SeedFar => "Run away from seeds!",
+                (uint)TetherID.SeedNear => "Get next to seeds!",
+                (uint)TetherID.SeedFar => "Run away from seeds!",
                 _ => "Break seed tether!"
             });
         }
@@ -223,10 +239,10 @@ class SeedTethers(BossModule module) : BossComponent(module)
     {
         foreach (var (src, tgt, id) in _tethers)
         {
-            var color = (TetherID)id switch
+            var color = id switch
             {
-                TetherID.SeedNear => Colors.Safe,
-                TetherID.SeedFar => Colors.Danger,
+                (uint)TetherID.SeedNear => Colors.Safe,
+                (uint)TetherID.SeedFar => Colors.Danger,
                 _ => Colors.Danger
             };
             Arena.AddLine(src.Position, tgt.Position, color);
@@ -242,15 +258,15 @@ class SeedTethers(BossModule module) : BossComponent(module)
             var offset = actor.Position - src.Position;
             var dist = offset.Length();
             var dir = dist > 0.1f ? offset / dist : new WDir(1, 0);
-            switch ((TetherID)id)
+            switch (id)
             {
-                case TetherID.SeedNear:
+                case (uint)TetherID.SeedNear:
                     // sit just outside the voidzone
                     hints.AddForbiddenZone(new SDCircle(src.Position, 4));
                     hints.GoalZones.Add(AIHints.GoalProximity(src.Position + dir * 5, 40, 1000));
                     break;
-                case TetherID.SeedFar:
-                case TetherID.SeedSuck:
+                case (uint)TetherID.SeedFar:
+                case (uint)TetherID.SeedSuck:
                     // breaks at ~12y
                     hints.AddForbiddenZone(new SDCircle(src.Position, 15));
                     break;
@@ -259,7 +275,7 @@ class SeedTethers(BossModule module) : BossComponent(module)
     }
 }
 
-class UnstableTiles : Components.GenericAOEs
+sealed class UnstableTiles : Components.GenericAOEs
 {
     private enum TileState { None, Yellow, Red, Destroyed }
 
@@ -269,6 +285,7 @@ class UnstableTiles : Components.GenericAOEs
     private bool _active;
 
     private static readonly AOEShapeRect _tile = new(4, 4, 4);
+    private readonly List<AOEInstance> _aoes = [];
 
     public UnstableTiles(BossModule module) : base(module)
     {
@@ -280,14 +297,14 @@ class UnstableTiles : Components.GenericAOEs
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        var result = new List<AOEInstance>();
+        _aoes.Clear();
         for (var i = 0; i < _states.Length; ++i)
         {
-            if (_states[i] is not (TileState.Red or TileState.Destroyed) || _centers[i] is not { } c)
+            if (_states[i] is not (TileState.Red or TileState.Destroyed) || _centers[i] is not WPos c)
                 continue;
-            result.Add(new(_tile, c, default, _activation[i]));
+            _aoes.Add(new(_tile, c, default, _activation[i]));
         }
-        return result.ToArray();
+        return CollectionsMarshal.AsSpan(_aoes);
     }
 
     public override void OnMapEffect(byte index, uint state)
@@ -334,7 +351,7 @@ class UnstableTiles : Components.GenericAOEs
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID is AID.ObscureWoods or AID.DelugeOfDarkness or AID.DelugeOfDarknessAOE)
+        if (spell.Action.ID is (uint)AID.ObscureWoods or (uint)AID.DelugeOfDarkness or (uint)AID.DelugeOfDarknessAOE)
             Reset();
     }
 
@@ -403,12 +420,24 @@ class UnstableTiles : Components.GenericAOEs
         }
 
         Actor? best = null;
-        foreach (var actor in Raid.WithoutSlot(true))
+        var party = Raid.WithoutSlot(true);
+        var player = Raid.Player();
+        for (var p = 0; p < party.Length; ++p)
         {
+            var actor = party[p];
             var cell = CellCenter(actor.Position);
-            if (claimed.Any(c => c.AlmostEqual(cell, 1)))
+            var taken = false;
+            for (var i = 0; i < claimed.Count; ++i)
+            {
+                if (claimed[i].AlmostEqual(cell, 1f))
+                {
+                    taken = true;
+                    break;
+                }
+            }
+            if (taken)
                 continue;
-            if (best == null || actor == Raid.Player())
+            if (best == null || actor == player)
                 best = actor;
         }
 
@@ -426,13 +455,13 @@ class UnstableTiles : Components.GenericAOEs
     }
 }
 
-class ParticleConcentration(BossModule module) : Components.GenericTowers(module, (uint)AID.ParticleBeam)
+sealed class ParticleConcentration(BossModule module) : Components.GenericTowers(module, (uint)AID.ParticleBeam)
 {
     private static readonly WDir[] _offsets = [new(-8, -8), new(8, -8), new(-8, 8), new(8, 8)];
 
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID == AID.ParticleConcentration)
+        if (spell.Action.ID == (uint)AID.ParticleConcentration)
         {
             var act = WorldState.FutureTime(10.3f);
             foreach (var o in _offsets)
@@ -442,15 +471,19 @@ class ParticleConcentration(BossModule module) : Components.GenericTowers(module
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if ((AID)spell.Action.ID is AID.ParticleBeam or AID.ParticleBlast)
+        if (spell.Action.ID is (uint)AID.ParticleBeam or (uint)AID.ParticleBlast)
         {
             NumCasts++;
-            Towers.RemoveAll(t => t.Position.AlmostEqual(caster.Position, 2));
+            for (var i = Towers.Count - 1; i >= 0; --i)
+            {
+                if (Towers[i].Position.AlmostEqual(caster.Position, 2f))
+                    Towers.RemoveAt(i);
+            }
         }
     }
 }
 
-class E09CloudOfDarknessStates : StateMachineBuilder
+sealed class E09CloudOfDarknessStates : StateMachineBuilder
 {
     public E09CloudOfDarknessStates(BossModule module) : base(module)
     {
@@ -479,12 +512,12 @@ class E09CloudOfDarknessStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 749, NameID = 9764)]
-public class E09CloudOfDarkness(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsSquare(20))
+public sealed class E09CloudOfDarkness(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsSquare(20))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {
-        Arena.Actor(PrimaryActor, Colors.Enemy);
-        Arena.Actors(Enemies((uint)OID.HyperchargedCloud), Colors.Enemy);
+        Arena.Actor(PrimaryActor);
+        Arena.Actors(Enemies((uint)OID.HyperchargedCloud));
         Arena.Actors(Enemies((uint)OID.CloneOfDarkness), Colors.Object);
         Arena.Actors(Enemies((uint)OID.StygianArbor), Colors.Object);
     }

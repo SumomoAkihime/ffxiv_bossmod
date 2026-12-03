@@ -1,68 +1,110 @@
 namespace BossMod.Shadowbringers.Alliance.A12Hobbes;
 
-class Impact(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Impact, new AOEShapeCircle(15));
-class Towerfall(BossModule module) : Components.GenericAOEs(module, (uint)AID.Towerfall)
-{
-    private readonly List<AOEInstance> _predicted = [];
+sealed class Impact(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Impact, 15f);
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_predicted);
+sealed class Towerfall(BossModule module) : Components.GenericAOEs(module, (uint)AID.Towerfall)
+{
+    private static readonly AOEShapeRect rect = new(20f, 4f);
+    private readonly List<AOEInstance> _aoes = new(4);
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == WatchedAction)
+        var id = spell.Action.ID;
+        if (id == WatchedAction)
         {
-            NumCasts++;
-            var ix = _predicted.FindIndex(p => p.Origin.AlmostEqual(caster.Position, 1) && p.Rotation.AlmostEqual(spell.Rotation, 0.1f));
-            if (ix < 0)
-                ReportError($"missing cast for {spell.Rotation}");
-            else
-                _predicted.RemoveAt(ix);
+            ++NumCasts;
+            var count = _aoes.Count;
+            var aoes = CollectionsMarshal.AsSpan(_aoes);
+            for (var i = 0; i < count; ++i)
+            {
+                ref var aoe = ref aoes[i];
+                if (aoe.Origin.AlmostEqual(caster.Position, 1f) && aoe.Rotation.AlmostEqual(spell.Rotation, 0.1f))
+                {
+                    _aoes.RemoveAt(i);
+                    return;
+                }
+            }
+            ReportError($"missing prediction for {spell.Rotation}");
+            return;
         }
 
-        var deg = (AID)spell.Action.ID switch
+        var deg = id switch
         {
-            AID.ImpactRotation1 => 0,
-            AID.ImpactRotation2 => 67.5f,
-            AID.ImpactRotation3 => 45,
-            AID.ImpactRotation4 => 22.5f,
-            _ => -1
+            (uint)AID.ImpactRotation1 => 0f,
+            (uint)AID.ImpactRotation2 => 67.5f,
+            (uint)AID.ImpactRotation3 => 45f,
+            (uint)AID.ImpactRotation4 => 22.5f,
+            _ => -1f
         };
 
-        if (deg >= 0)
+        if (deg >= 0f)
         {
-            var rotation = deg.Degrees();
-            for (var i = 0; i < 4; i++)
+            var rotation = caster.Rotation + deg.Degrees();
+            var pos = caster.Position;
+            var act = WorldState.FutureTime(3d);
+            for (var i = 0; i < 4; ++i)
             {
-                _predicted.Add(new(new AOEShapeRect(20, 4), caster.Position, caster.Rotation + rotation, WorldState.FutureTime(3)));
-                rotation += 90.Degrees();
+                _aoes.Add(new(rect, pos, rotation, act));
+                rotation += 90f.Degrees();
             }
         }
     }
 }
 
-class ConvenientSelfDestruction(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeCircle(5), (uint)TetherID.ConvenientSelfDestruction, (uint)AID.ConvenientSelfDestruction, centerAtTarget: true)
+sealed class ConvenientSelfDestruction(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeCircle(5f), (uint)TetherID.ConvenientSelfDestruction, (uint)AID.ConvenientSelfDestruction, centerAtTarget: true)
 {
-    public DateTime Activation { get; private set; }
+    public DateTime Activation;
 
-    // with this much time remaining before explosion, treat it as a regular spread mechanic, since trying to pass tethers might kill more people
-    public const float PanicTime = 1.2f;
+    private const double PanicTime = 1.2d;
 
-    private IEnumerable<Bait> ImportantBaits(Actor a)
+    private bool Panic => WorldState.FutureTime(PanicTime) > Activation;
+
+    private readonly List<Bait> _platformBaits = [];
+
+    private List<Bait> NonTankBaitsOnPlatform(Actor actor)
     {
-        var plat = A12Hobbes.PlatformCenters.MinBy(p => (p - a.Position).LengthSq());
-        return CurrentBaits.Where(b => b.Source.Position.InCircle(plat, 20));
+        var result = _platformBaits;
+        result.Clear();
+        var plat = A12Hobbes.PlatformCenters[A12Hobbes.PlatformIndex(actor.Position)];
+        var count = CurrentBaits.Count;
+        var baits = CollectionsMarshal.AsSpan(CurrentBaits);
+        for (var i = 0; i < count; ++i)
+        {
+            ref var b = ref baits[i];
+            if (!b.Source.IsDead && b.Target.Role != Role.Tank && b.Source.Position.InCircle(plat, A12Hobbes.PlatformRadius))
+            {
+                result.Add(b);
+            }
+        }
+        return result;
+    }
+
+    private bool HaveLiveTank()
+    {
+        for (var i = 0; i < PartyState.MaxPartySize; ++i)
+        {
+            if (Raid[i] is Actor p && !p.IsDead && p.Role == Role.Tank)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         base.OnEventCast(caster, spell);
-        if ((AID)spell.Action.ID == AID.Impact)
-            Activation = WorldState.FutureTime(9.5f);
+        if (spell.Action.ID == (uint)AID.Impact)
+        {
+            Activation = WorldState.FutureTime(9.5d);
+        }
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (WorldState.FutureTime(PanicTime) > Activation)
+        if (Panic)
         {
             base.AddAIHints(slot, actor, assignment, hints);
             return;
@@ -70,45 +112,44 @@ class ConvenientSelfDestruction(BossModule module) : Components.BaitAwayTethers(
 
         if (actor.Role == Role.Tank)
         {
-            ShapeDistance[] playerBaits = [.. ImportantBaits(actor).Where(b => b.Target.Role != Role.Tank).Select(b => (ShapeDistance)new SDRect(b.Source.Position, b.Target.Position, 1))];
-            if (playerBaits.Length > 0)
+            var baits = NonTankBaitsOnPlatform(actor);
+            var count = baits.Count;
+            if (count != 0)
             {
-                hints.AddForbiddenZone(new SDOutsideOfUnion(playerBaits), Activation);
-                return;
+                var lines = new ShapeDistance[count];
+                for (var i = 0; i < count; ++i)
+                {
+                    var b = baits[i];
+                    lines[i] = new SDRect(b.Source.Position, b.Target.Position, 1f);
+                }
+                hints.AddForbiddenZone(new SDInvertedUnion(lines), Activation);
             }
         }
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (WorldState.FutureTime(PanicTime) > Activation)
+        if (!Panic)
         {
-            base.AddHints(slot, actor, hints);
-            return;
-        }
-
-        if (actor.Role == Role.Tank)
-        {
-            if (ImportantBaits(actor).Any(b => b.Target.Role != Role.Tank))
+            if (actor.Role == Role.Tank)
             {
-                hints.Add("Take tethers from party!");
-                return;
+                if (NonTankBaitsOnPlatform(actor).Count != 0)
+                {
+                    hints.Add("Take tethers from party!");
+                    return;
+                }
             }
-        }
-        else
-        {
-            var haveTank = Raid.WithoutSlot(excludeAlliance: true, includeDead: false).Any(p => p.Role == Role.Tank);
-            if (ActiveBaitsOn(actor).Any() && haveTank)
+            else if (IsBaitTarget(actor) && HaveLiveTank())
             {
                 hints.Add("Pass tether to tank!");
                 return;
             }
         }
-
         base.AddHints(slot, actor, hints);
     }
 
-    public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => ActiveBaitsOn(pc).Any() && pc.Role != Role.Tank && player.Role == Role.Tank && playerSlot < 8
+    public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor)
+        => pc.Role != Role.Tank && player.Role == Role.Tank && playerSlot < PartyState.MaxPartySize && IsBaitTarget(pc)
             ? PlayerPriority.Critical
             : base.CalcPriority(pcSlot, pc, playerSlot, player, ref customColor);
 }

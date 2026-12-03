@@ -15,11 +15,11 @@ class Octagons(BossModule module) : Components.GenericAOEs(module)
     new(spears[0], OuterRadius, Vertices, angle[0]), new(spears[1], InnerRadius, Vertices, angle[1]),
     new(spears[1], OuterRadius, Vertices, angle[1]), new(spears[2], InnerRadius, Vertices, angle[2]),
     new(spears[2], OuterRadius, Vertices, angle[2])];
-    private static readonly Shape[] baseArena = [new Circle(A23Halone.ArenaCenter, 29.5f)];
+    private static readonly Shape[] baseArena = [new Circle(new WPos(-700f, 600f), 29.5f)];
     private readonly List<Polygon> octagonsInner = [shapes[0], shapes[2], shapes[4]], octagonsOuter = [shapes[1], shapes[3], shapes[5]];
 
     private AOEInstance[] _aoe = [];
-    private static readonly AOEShapeCustom customShape = new([new Square(A23Halone.ArenaCenter, 29.5f)], [shapes[0], shapes[2], shapes[4]]); // using a square should be less cpu intensive, gets clipped with arena border anyway
+    private static readonly AOEShapeCustom customShape = new([new Square(new WPos(-700f, 600f), 29.5f)], [shapes[0], shapes[2], shapes[4]]); // using a square should be less cpu intensive, gets clipped with arena border anyway
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
 

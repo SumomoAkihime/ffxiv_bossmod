@@ -34,6 +34,16 @@ sealed class FunkyFloor(BossModule module) : Components.GenericAOEs(module)
         return centers;
     }
 
+    public override void Update()
+    {
+        if (_activeSet != null && _aoes.Count > 0 && WorldState.CurrentTime > _aoes[0].Activation.AddSeconds(2d))
+        {
+            _activeSet = null;
+            _aoes.Clear();
+            NumCasts = 0;
+        }
+    }
+
     public override void OnMapEffect(byte index, uint state)
     {
         if (index != 0x03 || _activeSet != null)

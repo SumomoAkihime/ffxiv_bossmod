@@ -221,3 +221,108 @@ public class A33ThunderGod(WorldState ws, Actor primary) : BossModule(ws, primar
         Arena.Actors(Enemies((uint)OID.EphemeralKnight));
     }
 }
+
+class CrushHelm(BossModule module) : BossComponent(module)
+{
+    private BitMask _targets;
+    private DateTime _activation;
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.CrushHelm1)
+            _activation = Module.CastFinishAt(spell, 1.1d);
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID == (uint)AID.CrushHelm2)
+        {
+            var slot = Raid.FindSlot(spell.MainTargetID);
+            if (slot >= 0)
+                _targets.Set(slot);
+        }
+        else if (spell.Action.ID == (uint)AID.CrushHelm3)
+        {
+            _targets = default;
+            _activation = default;
+        }
+    }
+
+    public override void AddGlobalHints(Actor actor, GlobalHints hints)
+    {
+        if (_activation != default)
+            hints.Add("Tankbusters");
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (_activation != default && _targets[slot])
+            hints.Add("Tankbuster on you!", false);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (_activation != default && _targets != default)
+            hints.AddPredictedDamage(_targets, _activation, AIHints.PredictedDamageType.Tankbuster);
+    }
+}
+
+sealed class CrushAccessory(BossModule module) : Components.GenericAOEs(module)
+{
+    private static readonly AOEShapeDonut donut = new(5f, 20f);
+    private readonly List<AOEInstance> _aoes = new(6);
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.CrushAccessory2)
+            _aoes.Add(new(donut, spell.LocXZ, default, Module.CastFinishAt(spell)));
+    }
+
+    public override void OnActorEAnim(Actor actor, uint state)
+    {
+        if (state == 0x00040008u && actor.OID == (uint)OID.ArenaCollision && actor.Position.AlmostEqual(Arena.Center, 1f))
+            _aoes.Clear();
+    }
+
+    public override void OnActorDeath(Actor actor)
+    {
+        if (_aoes.Count == 0 || actor.OID != (uint)OID.Icewolf)
+            return;
+        var wolves = Module.Enemies((uint)OID.Icewolf);
+        var count = wolves.Count;
+        for (var i = 0; i < count; ++i)
+        {
+            if (!wolves[i].IsDead)
+                return;
+        }
+        _aoes.Clear();
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (_aoes.Count != 0 && _aoes[0].Activation <= WorldState.CurrentTime)
+        {
+            var count = _aoes.Count;
+            for (var i = 0; i < count; ++i)
+            {
+                if (_aoes[i].Check(actor.Position))
+                {
+                    hints.Add("Get off the ice!");
+                    return;
+                }
+            }
+        }
+        else
+            base.AddHints(slot, actor, hints);
+    }
+}
+
+class Adds(BossModule module) : Components.AddsMulti(module, [(uint)OID.EphemeralKnight, (uint)OID.Icewolf]);
+
+class Burst(BossModule module) : Components.RaidwideCast(module, (uint)AID.Burst);
+
+class CleansingStrike(BossModule module) : Components.RaidwideCast(module, (uint)AID.CleansingStrike, "Raidwide (1 HP + Doom - heal to full!)");
+
+class EphemeralDivineRuination(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(70f, 3f), (uint)TetherID.Tether50, (uint)AID.DivineRuination3, (uint)OID.EphemeralKnight, 5.1d);

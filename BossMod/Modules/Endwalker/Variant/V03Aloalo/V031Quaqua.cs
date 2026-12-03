@@ -224,7 +224,7 @@ sealed class ArcaneArmamentsPoison(BossModule module) : Components.GenericAOEs(m
         _puddles.RemoveAll(p => p.Actor == actor);
     }
 
-    public override void OnActorEState(Actor actor, ushort state)
+    public override void OnActorEAnim(Actor actor, uint state)
     {
         if (actor.OID == (uint)OID.PoisonPuddle)
             _puddles.RemoveAll(p => p.Actor == actor);
@@ -683,9 +683,7 @@ sealed class CloudToGround(BossModule module) : Components.Exaflare(module, 6, (
     {
         if (spell.Action.ID == WatchedAction)
         {
-            var advance = 6 * spell.Rotation.ToDirection();
-            var max = Math.Clamp((int)(Module.Bounds.Radius * 2 / 6) + 1, 1, 8);
-            Lines.Add(new(caster.Position, advance, Module.CastFinishAt(spell), 1d, max, 4));
+            Lines.Add(new(caster.Position, 6f * spell.Rotation.ToDirection(), Module.CastFinishAt(spell), 2.1d, 7, 4));
         }
     }
 
@@ -703,7 +701,7 @@ sealed class CloudToGround(BossModule module) : Components.Exaflare(module, 6, (
         }
 
         AdvanceLine(Lines[index], caster.Position);
-        if (Lines[index].ExplosionsLeft == 0 || !Arena.InBounds(Lines[index].Next))
+        if (Lines[index].ExplosionsLeft == 0)
             Lines.RemoveAt(index);
     }
 

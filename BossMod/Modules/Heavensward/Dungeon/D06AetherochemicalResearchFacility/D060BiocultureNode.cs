@@ -169,7 +169,7 @@ public class D060BiocultureNode(WorldState ws, Actor primary) : BossModule(ws, p
     public static readonly uint[] Trash2 = [(uint)OID.Boss, (uint)OID.CulturedChimera, (uint)OID.BiocultureNode, (uint)OID.CulturedReptoid, (uint)OID.CulturedMirrorknight,
     (uint)OID.Biohazard];
 
-    protected override bool CheckPull() => Arena.InBounds(Raid.Player()!.Position);
+    protected override bool CheckPull() => Raid.Player() is Actor player && Arena.InBounds(player.Position);
 
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {

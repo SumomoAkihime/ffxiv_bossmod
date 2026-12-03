@@ -15,7 +15,6 @@ public sealed class AIHintsBuilder : IDisposable
     private readonly RotationSolverRebornModule? _rsr;
     private readonly Dictionary<ulong, (Actor Caster, Actor? Target, AOEShape Shape, bool IsCharge)> _activeAOEs = [];
     private readonly Dictionary<ulong, (Actor Caster, Actor? Target, AOEShape Shape)> _activeGazes = [];
-    private readonly List<Actor> _invincible = [];
     private ArenaBoundsCircle? _activeFateBounds;
 
     private static readonly uint[] invincibleStatuses =
@@ -43,8 +42,6 @@ public sealed class AIHintsBuilder : IDisposable
         (
             ws.Actors.CastStarted.Subscribe(OnCastStarted),
             ws.Actors.CastFinished.Subscribe(OnCastFinished),
-            ws.Actors.StatusGain.Subscribe(OnStatusGain),
-            ws.Actors.StatusLose.Subscribe(OnStatusLose),
             ws.Client.ActiveFateChanged.Subscribe(_ => _activeFateBounds = null)
         );
     }
@@ -103,7 +100,7 @@ public sealed class AIHintsBuilder : IDisposable
             var soon = now.AddSeconds(0.75d);
             var hasForbiddenDirection = hints.ForbiddenDirections.Count > 0;
             var forbiddenDirActivation = hasForbiddenDirection ? hints.ForbiddenDirections.Ref(0).activation : DateTime.MaxValue;
-            var isPyretic = hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Pyretic;
+            var isPyretic = hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoActions);
             var finish = hints.ImminentSpecialMode.finish;
             var pyreticActivation = isPyretic ? hints.ImminentSpecialMode.activation : DateTime.MaxValue;
 
@@ -139,7 +136,8 @@ public sealed class AIHintsBuilder : IDisposable
             }
 
             // determine default priority for the enemy
-            var priority = actor.FateID > 0 && actor.FateID != allowedFateID ? AIHints.Enemy.PriorityInvincible // fate mob in fate we are NOT a part of can't be damaged at all
+            var priority = actor.Statuses.Any(status => invincibleStatuses.Contains(status.ID)) ? AIHints.Enemy.PriorityInvincible
+                : actor.FateID > 0 && actor.FateID != allowedFateID ? AIHints.Enemy.PriorityInvincible // fate mob in fate we are NOT a part of can't be damaged at all
                 : MathF.Abs(actor.PosRot.Y - (_ws.Party.Player()?.PosRot.Y ?? 0)) > 12 ? AIHints.Enemy.PriorityInvincible // too far away from us vertically - TODO, this really sucks as a solution, but figuring out whether a particular enemy can be moved to is extremely hard
                 : actor.PendingDead ? AIHints.Enemy.PriorityPointless // this mob is about to be dead, any attacks will likely ghost
                 : actor.AggroPlayer ? 0 // enemies in our enmity list can be attacked, regardless of who they are targeting (since they are keeping us in combat)
@@ -266,11 +264,7 @@ public sealed class AIHintsBuilder : IDisposable
             }
         }
 
-        var count = _invincible.Count;
-        for (var i = 0; i < count; ++i)
-        {
-            hints.SetPriority(_invincible[i], AIHints.Enemy.PriorityInvincible);
-        }
+
     }
 
     private void OnCastStarted(Actor actor)
@@ -328,32 +322,6 @@ public sealed class AIHintsBuilder : IDisposable
     {
         _activeAOEs.Remove(actor.InstanceID);
         _activeGazes.Remove(actor.InstanceID);
-    }
-
-    private void OnStatusGain(Actor actor, int index)
-    {
-        var statusID = actor.Statuses[index].ID;
-        for (var i = 0; i < 32; ++i)
-        {
-            if (statusID == invincibleStatuses[i])
-            {
-                _invincible.Add(actor);
-                return;
-            }
-        }
-    }
-
-    private void OnStatusLose(Actor actor, int index)
-    {
-        var statusID = actor.Statuses[index].ID;
-        for (var i = 0; i < 32; ++i)
-        {
-            if (statusID == invincibleStatuses[i])
-            {
-                _invincible.Remove(actor);
-                return;
-            }
-        }
     }
 
     private static Angle DetermineConeAngle(ref (byte, byte, byte, uint RowId, string Name, string PathAlly, string Path, int Pos, bool Omen, uint) data)

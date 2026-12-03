@@ -1,116 +1,73 @@
 namespace BossMod.Shadowbringers.Alliance.A12Hobbes;
 
-class UnwillingCargoRing(BossModule module) : Components.GenericAOEs(module)
+sealed class UnwillingCargoRing(BossModule module) : Components.GenericAOEs(module)
 {
-    public bool Active { get; private set; }
+    private static readonly AOEShapeDonut donut = new(17.5f, 20f);
+    private AOEInstance[] _aoe = [];
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => Active ? new AOEInstance[] { new(new AOEShapeDonut(17.5f, 20), new(-805, -270)) } : Array.Empty<AOEInstance>();
+        => A12Hobbes.PlatformIndex(actor.Position) == 1 ? _aoe : [];
 
     public override void OnMapEffect(byte index, uint state)
     {
-        if (index == 4)
+        if (index == 0x04)
         {
-            if (state == 0x00020001)
-                Active = true;
-            else if (state == 0x00080004)
-                Active = false;
+            if (state == 0x00020001u)
+            {
+                _aoe = [new(donut, UnwillingCargo.PlatformCenter)];
+            }
+            else if (state == 0x00080004u)
+            {
+                _aoe = [];
+            }
         }
     }
 }
 
-class UnwillingCargo(BossModule module) : Components.GenericKnockback(module, (uint)AID.UnwillingCargo, stopAtWall: true)
+sealed class UnwillingCargo(BossModule module) : Components.GenericKnockback(module, (uint)AID.UnwillingCargo, stopAtWall: true)
 {
-    public DateTime Activation { get; private set; }
+    public static readonly WPos PlatformCenter = A12Hobbes.PlatformCenters[1];
+    private const float Distance = 15f;
+    private const float SafeRadius = 17.5f;
+    private static readonly AOEShapeRect full = new(20f, 20f, 20f);
+    private static readonly AOEShapeRect strip = new(20f, 3.5f, 20f);
 
-    // blue = knockback west, pink = knockback east
-    enum Pattern
-    {
-        None,
-        Blue,
-        Pink,
-        BluePink,
-        PinkBlue
-    }
-    private Pattern _pattern;
+    private Knockback[] _kbs = [];
+    private ShapeDistance? _forbidden;
+    public DateTime Activation;
 
-    private sealed class CargoUnsafeZone(Pattern pattern) : ShapeDistance
+    public bool IsAffected(Actor actor) => Activation > WorldState.CurrentTime && OnPlatform(actor);
+    private static bool OnPlatform(Actor actor) => actor.Position.InCircle(PlatformCenter, A12Hobbes.PlatformRadius);
+
+    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor) => OnPlatform(actor) ? _kbs : [];
+
+    public override bool DestinationUnsafe(int slot, Actor actor, WPos pos) => !pos.InCircle(PlatformCenter, SafeRadius);
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        public override bool Contains(in WPos p)
+        if (_forbidden != null && OnPlatform(actor) && !IsImmune(slot, Activation))
         {
-            var dir = ExpectedDirection(pattern, p);
-            return dir != default && !(p + dir).InCircle(new WPos(-805, -270), 17.5f);
+            hints.AddForbiddenZone(_forbidden, Activation);
         }
-
-        public override float Distance(in WPos p) => Contains(p) ? 0 : 1;
-        public override bool RowIntersectsShape(WPos rowStart, WDir dx, float width, float cushion = default) => true;
-    }
-
-    enum Color
-    {
-        None,
-        Blue,
-        Pink
-    }
-
-    private static WDir ExpectedDirection(Pattern pattern, WPos p)
-    {
-        var stripe = MathF.Abs(p.Z + 270) switch
-        {
-            < 3.5f => 1,
-            < 10.5f => 0,
-            < 17.5f => 1,
-            _ => -1
-        };
-        if (stripe < 0)
-            return default;
-
-        var blue = new WDir(-15, 0);
-        var pink = new WDir(15, 0);
-
-        return pattern switch
-        {
-            Pattern.Blue => blue,
-            Pattern.Pink => pink,
-            Pattern.BluePink => stripe == 1 ? blue : pink,
-            Pattern.PinkBlue => stripe == 1 ? pink : blue,
-            _ => default
-        };
-
-    }
-
-    public bool IsAffected(Actor actor) => Activation > WorldState.CurrentTime && MathF.Abs(actor.Position.Z + 270) < 20;
-
-    public override bool DestinationUnsafe(int slot, Actor actor, WPos pos) => !pos.InCircle(new WPos(-805, -270), 17.5f);
-
-    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
-    {
-        if (IsImmune(slot, Activation))
-            return [];
-
-        var dir = ExpectedDirection(_pattern, actor.Position);
-        return dir != default
-            ? new Knockback[] { new(actor.Position, 15, Activation, direction: Angle.FromDirection(dir), kind: Kind.DirForward) }
-            : Array.Empty<Knockback>();
     }
 
     public override void OnMapEffect(byte index, uint state)
     {
-        if (index == 5)
+        if (index == 0x05)
         {
             switch (state)
             {
-                case 0x00200020:
-                    SetPattern(Pattern.Blue);
+                case 0x00200020u: // blue
+                    SetPattern(-1f, false);
                     break;
-                case 0x01000100:
-                    SetPattern(Pattern.Pink);
+                case 0x01000100u: // pink
+                    SetPattern(1f, false);
                     break;
-                case 0x08000800:
-                    SetPattern(Pattern.BluePink);
+                case 0x08000800u: // blue/pink strips
+                    SetPattern(-1f, true);
                     break;
-                case 0x40004000:
-                    SetPattern(Pattern.PinkBlue);
+                case 0x40004000u: // pink/blue strips
+                    SetPattern(1f, true);
                     break;
             }
         }
@@ -120,20 +77,32 @@ class UnwillingCargo(BossModule module) : Components.GenericKnockback(module, (u
     {
         if (spell.Action.ID == WatchedAction)
         {
-            NumCasts++;
-            _pattern = Pattern.None;
+            ++NumCasts;
+            _kbs = [];
+            _forbidden = null;
         }
     }
 
-    private void SetPattern(Pattern p)
+    private void SetPattern(float sign, bool strips)
     {
-        _pattern = p;
-        Activation = WorldState.FutureTime(6.1f);
-    }
+        Activation = WorldState.FutureTime(6.1d);
+        var dir = sign * 90f.Degrees();
+        if (!strips)
+        {
+            _kbs = [new(PlatformCenter, Distance, Activation, full, dir, Kind.DirForward)];
+            _forbidden = new SDInvertedCircle(PlatformCenter - Distance * dir.ToDirection(), SafeRadius);
+            return;
+        }
 
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        if (!ActiveKnockbacks(slot, actor).IsEmpty)
-            hints.AddForbiddenZone(new CargoUnsafeZone(_pattern), Activation);
+        _kbs = new Knockback[5];
+        var zones = new ShapeDistance[5];
+        for (var i = 0; i < 5; ++i)
+        {
+            var origin = PlatformCenter + new WDir(default, (i - 2) * 7f);
+            var d = (i & 1) == 0 ? dir : -dir;
+            _kbs[i] = new(origin, Distance, Activation, strip, d, Kind.DirForward);
+            zones[i] = new SDIntersection([new SDRect(origin, d, 20f, 20f, 3.5f), new SDInvertedCircle(PlatformCenter - Distance * d.ToDirection(), SafeRadius)]);
+        }
+        _forbidden = new SDUnion(zones);
     }
 }

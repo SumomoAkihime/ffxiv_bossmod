@@ -182,3 +182,51 @@ public class A34UltimaP1(WorldState ws, Actor primary) : BossModule(ws, primary,
     public static readonly ArenaBoundsSquare DefaultBounds = new(30f);
     public static readonly ArenaBoundsCircle UltimateIllusionBounds = new(8f);
 }
+
+class DarkCannonade(BossModule module) : Components.StackTogether(module, (uint)IconID.DoritoStack, 5.1f, 3f);
+
+class Hammerfall(BossModule module) : Components.GenericAOEs(module)
+{
+    private static readonly AOEShapeCircle _shape = new(30f);
+    private readonly List<AOEInstance> _aoes = [];
+    private readonly HashSet<ulong> _seen = [];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
+
+    public override void Update()
+    {
+        var objs = Module.Enemies((uint)OID.HammerfallObj);
+        var count = objs.Count;
+        for (var i = 0; i < count; ++i)
+        {
+            var obj = objs[i];
+            if (obj.EventState != 7 && _seen.Add(obj.InstanceID))
+                _aoes.Add(new(_shape, obj.Position.Quantized(), default, WorldState.FutureTime(16.1d), actorID: obj.InstanceID));
+        }
+    }
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.Hammerfall)
+        {
+            _aoes.Clear();
+            _aoes.Add(new(_shape, spell.LocXZ, default, Module.CastFinishAt(spell), actorID: caster.InstanceID));
+        }
+    }
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.Hammerfall)
+            _aoes.Clear();
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID == (uint)AID.Hammerfall)
+            _aoes.Clear();
+    }
+}
+
+class Materialize(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Materialize, 6f);
+
+class Adds(BossModule module) : Components.Adds(module, (uint)OID.Ruination, 1);

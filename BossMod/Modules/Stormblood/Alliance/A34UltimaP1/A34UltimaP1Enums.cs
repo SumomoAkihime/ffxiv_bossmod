@@ -2,6 +2,7 @@
 
 public enum OID : uint
 {
+    HammerfallObj = 2009697,
     Boss = 0x2604, // R10.400, x?
     Helper = 0x233C, // R0.500, x?
     Agrias1 = 0x262B, // R0.500, x0 (spawn during fight)

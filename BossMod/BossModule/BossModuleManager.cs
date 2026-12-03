@@ -96,6 +96,10 @@ public sealed class BossModuleManager : IDisposable
                 {
                     continue;
                 }
+                if (!m.ShouldLoad(new(playerPos.X, playerPos.Z)))
+                {
+                    continue;
+                }
                 if ((playerPos - prim.PosRot.AsVector3()).LengthSquared() <= maxSq)
                 {
                     var countL = LoadedModules.Count;
@@ -153,7 +157,7 @@ public sealed class BossModuleManager : IDisposable
 
                 var actor = m.PrimaryActor;
                 // Active encounters stay loaded inside instances (e.g. distant prison platforms).
-                if ((WorldState.CurrentCFCID == 0 || !isActive) && (playerPos - actor.PosRot.AsVector3()).LengthSquared() > maxSq && actor.SpawnIndex != -99)
+                if ((WorldState.CurrentCFCID == 0 || !isActive) && ((playerPos - actor.PosRot.AsVector3()).LengthSquared() > maxSq || !m.ShouldLoad(new(playerPos.X, playerPos.Z))) && actor.SpawnIndex != -99)
                 {
                     MoveModuleToPending(i--);
                     continue;
@@ -207,7 +211,7 @@ public sealed class BossModuleManager : IDisposable
     private void LoadModule(BossModule m, bool oidExists = false)
     {
         var maxDist = Math.Max(Config.MaxLoadDistance, 100f);
-        if (ModuleEligible(m) && !oidExists && WorldState.Party[0]?.PosRot.AsVector3() is Vector3 playerPos && (playerPos - m.PrimaryActor.PosRot.AsVector3()).LengthSquared() <= maxDist * maxDist)
+        if (ModuleEligible(m) && !oidExists && WorldState.Party[0]?.PosRot.AsVector3() is Vector3 playerPos && m.ShouldLoad(new(playerPos.X, playerPos.Z)) && (playerPos - m.PrimaryActor.PosRot.AsVector3()).LengthSquared() <= maxDist * maxDist)
         {
             LoadedModules.Add(m);
             Service.Log($"[BMM] Boss module '{m.GetType()}' loaded for actor {m.PrimaryActor}");

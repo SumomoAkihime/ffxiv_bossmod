@@ -1,26 +1,17 @@
 ﻿namespace BossMod.Shadowbringers.Alliance.A32HanselGretel;
 
-[SkipLocalsInit]
 sealed class WailLamentation(BossModule module) : Components.RaidwideCasts(module, [(uint)AID.Wail1, (uint)AID.Wail2, (uint)AID.Lamentation1, (uint)AID.Lamentation2]);
-[SkipLocalsInit]
 sealed class CripplingBlow(BossModule module) : Components.SingleTargetDelayableCasts(module, [(uint)AID.CripplingBlow1, (uint)AID.CripplingBlow2]);
 
-[SkipLocalsInit]
 sealed class BloodySweep(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.BloodySweep1, (uint)AID.BloodySweep2,
 (uint)AID.BloodySweep3, (uint)AID.BloodySweep4], new AOEShapeRect(50, 12.5f));
 
-[SkipLocalsInit]
 sealed class PassingLance(BossModule module) : Components.SimpleAOEs(module, (uint)AID.PassingLance, new AOEShapeRect(50f, 12f));
-[SkipLocalsInit]
-sealed class UnevenFooting(BossModule module) : Components.SimpleAOEs(module, (uint)AID.UnevenFooting, 23f);
-[SkipLocalsInit]
+sealed class UnevenFooting(BossModule module) : Components.ProximityAOEs(module, (uint)AID.UnevenFooting, 23f);
 sealed class HungryLance(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.HungryLance1, (uint)AID.HungryLance2], new AOEShapeCone(40f, 60f.Degrees()));
 
-[SkipLocalsInit]
 sealed class Breakthrough(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Breakthrough, new AOEShapeRect(53f, 16f));
-[SkipLocalsInit]
 sealed class SeedOfMagicBeta(BossModule module) : Components.SimpleAOEs(module, (uint)AID.SeedOfMagicBeta, 5f);
-[SkipLocalsInit]
 sealed class UpgradedShield(BossModule module) : Components.DirectionalParry(module, [(uint)OID.Gretel, (uint)OID.Hansel])
 {
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
@@ -32,13 +23,20 @@ sealed class UpgradedShield(BossModule module) : Components.DirectionalParry(mod
     }
 }
 
-[SkipLocalsInit]
 sealed class MagicalConfluence(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly List<Actor> voidzones = module.Enemies((uint)OID.MagicalConfluence);
     private readonly AOEShapeCircle circle = new(4f);
     private readonly AOEShapeArcCapsule arcCW = new(4f, 30f.Degrees(), module.Arena.Center), arcCCW = new(4f, -30f.Degrees(), module.Arena.Center);
+    private readonly AOEShapeCapsule capsule = new(4f, 10f);
 
+    private static bool MovesStraight(Actor vz, WPos center)
+    {
+        var offset = center - vz.Position;
+        return offset.LengthSq() < 9f || Math.Abs(vz.Rotation.ToDirection().Dot(offset.Normalized())) > 0.7f;
+    }
+
+    private AOEInstance[] _aoesBuffer = [];
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         var count = voidzones.Count;
@@ -46,7 +44,10 @@ sealed class MagicalConfluence(BossModule module) : Components.GenericAOEs(modul
         {
             return [];
         }
-        var aoes = new AOEInstance[count];
+        var aoesLen = count;
+        if (_aoesBuffer.Length < aoesLen)
+            _aoesBuffer = new AOEInstance[aoesLen];
+        var aoes = _aoesBuffer;
         var center = Arena.Center;
         for (var i = 0; i < count; ++i)
         {
@@ -56,6 +57,10 @@ sealed class MagicalConfluence(BossModule module) : Components.GenericAOEs(modul
             {
                 aoes[i] = new(circle, pos.Quantized());
             }
+            else if (MovesStraight(vz, center))
+            {
+                aoes[i] = new(capsule, pos.Quantized(), vz.Rotation);
+            }
             else
             {
                 var dir = pos - center;
@@ -63,7 +68,7 @@ sealed class MagicalConfluence(BossModule module) : Components.GenericAOEs(modul
                 aoes[i] = new(ccw ? arcCCW : arcCW, pos.Quantized());
             }
         }
-        return aoes;
+        return aoes.AsSpan(0, aoesLen);
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
@@ -88,7 +93,14 @@ sealed class MagicalConfluence(BossModule module) : Components.GenericAOEs(modul
             var ccw = vz.Rotation.ToDirection().OrthoR().Dot(dir) < 0f;
             var mult = ccw ? -1f : 1f;
             var mov = vz.LastFrameMovement != default;
-            if (mov)
+            if (mov && MovesStraight(vz, center))
+            {
+                var heading = vz.Rotation.ToDirection();
+                hints.AddForbiddenZone(new SDCapsule(pos, heading, 6f, 4f), forbiddenNearFuture);
+                hints.AddForbiddenZone(new SDCapsule(pos, heading, 10f, 4f), forbiddenSoon);
+                hints.AddForbiddenZone(new SDCapsule(pos, heading, 14f, 4f), forbiddenFarFuture);
+            }
+            else if (mov)
             {
                 hints.AddForbiddenZone(new SDArcCapsule(pos, center, mult * a15, 4f), forbiddenNearFuture);
                 hints.AddForbiddenZone(new SDArcCapsule(pos, center, mult * a25, 4f), forbiddenSoon);
@@ -100,7 +112,6 @@ sealed class MagicalConfluence(BossModule module) : Components.GenericAOEs(modul
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = "The Combat Reborn Team (Malediktus, LTS)", PrimaryActorOID = (uint)OID.Gretel, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 779, NameID = 9990, SortOrder = 2)]
-[SkipLocalsInit]
 public sealed class A32HanselGretel(WorldState ws, Actor primary) : BossModule(ws, primary, new(-800f, -951.03119f), new ArenaBoundsCircle(24.5f))
 {
     public Actor? BossHansel;

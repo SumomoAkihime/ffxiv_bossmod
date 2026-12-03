@@ -1,56 +1,91 @@
 namespace BossMod.Shadowbringers.Alliance.A12Hobbes;
 
-class OilWell(BossModule module) : Components.GenericAOEs(module, (uint)AID.OilWell)
+sealed class OilWell(BossModule module) : Components.GenericAOEs(module, (uint)AID.OilWell)
 {
-    public DateTime Activation { get; private set; }
+    private static readonly WPos platformCenter = A12Hobbes.PlatformCenters[2];
+    private static readonly WPos[] pads = MakePads();
+    private static readonly AOEShapeCircle circle = new(6f);
+    private static readonly SDUnion padsShape = new([new SDCircle(pads[0], 6f), new SDCircle(pads[1], 6f), new SDCircle(pads[2], 6f), new SDCircle(pads[3], 6f)]);
+    private static readonly SDInvertedUnion padsShapeInverted = new([new SDCircle(pads[0], 6f), new SDCircle(pads[1], 6f), new SDCircle(pads[2], 6f), new SDCircle(pads[3], 6f)]);
+    private readonly List<AOEInstance> _aoes = new(4);
+    private DateTime _activation;
     private bool _inverted;
-    private static readonly List<WPos> Platforms = MakePlatforms();
 
-    private static List<WPos> MakePlatforms()
+    private static WPos[] MakePads()
     {
-        var centers = CurveApprox.Rect(new(8, 0), new(0, 8));
-        WPos platformCenter = new(-779, -225);
-        return [.. centers.Select(c => platformCenter + c.Rotate(-120.Degrees()))];
+        var rot = -120f.Degrees();
+        return [platformCenter + new WDir(8f, 8f).Rotate(rot), platformCenter + new WDir(-8f, 8f).Rotate(rot),
+            platformCenter + new WDir(-8f, -8f).Rotate(rot), platformCenter + new WDir(8f, -8f).Rotate(rot)];
     }
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => Activation == default ? [] : Platforms.Select(c => new AOEInstance(new AOEShapeCircle(6), c, activation: Activation, risky: !_inverted, color: _inverted ? Colors.SafeFromAOE : Colors.AOE)).ToArray();
+        => Relevant(actor) ? CollectionsMarshal.AsSpan(_aoes) : [];
+
+    private static bool Relevant(Actor a) => a.Position.InCircle(platformCenter, A12Hobbes.PlatformRadius);
+
+    private static bool OnPad(WPos pos)
+    {
+        for (var i = 0; i < 4; ++i)
+        {
+            if (pos.InCircle(pads[i], 6f))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (Activation != default && Relevant(actor))
+        if (_aoes.Count != 0 && Relevant(actor))
         {
-            ShapeDistance[] platforms = [.. Platforms.Select(p => (ShapeDistance)new SDCircle(p, 6))];
-            hints.AddForbiddenZone(_inverted ? new SDOutsideOfUnion(platforms) : new SDUnion(platforms), Activation);
+            hints.AddForbiddenZone(_inverted ? padsShapeInverted : padsShape, _activation);
         }
     }
 
-    bool Relevant(Actor a) => a.Position.InCircle(new(-779, -225), 20);
-    static bool OnPlatform(WPos a) => Platforms.Any(p => p.InCircle(a, 6));
-
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        base.AddHints(slot, actor, hints);
-
-        if (Activation != default && _inverted && Relevant(actor) && !OnPlatform(actor.Position))
-            hints.Add("Go to platform!");
+        if (_aoes.Count == 0 || !Relevant(actor))
+        {
+            return;
+        }
+        if (_inverted)
+        {
+            if (!OnPad(actor.Position))
+            {
+                hints.Add("Go to platform!");
+            }
+        }
+        else if (OnPad(actor.Position))
+        {
+            hints.Add(WarningText);
+        }
     }
 
     public override void OnMapEffect(byte index, uint state)
     {
-        if (index == 6)
+        if (index == 0x06)
         {
             switch (state)
             {
-                case 0x01000080:
-                    Activation = WorldState.FutureTime(4.2f);
-                    _inverted = false;
+                case 0x01000080u:
+                    Activate(false);
                     break;
-                case 0x00200010:
-                    Activation = WorldState.FutureTime(4.2f);
-                    _inverted = true;
+                case 0x00200010u:
+                    Activate(true);
                     break;
             }
+        }
+    }
+
+    private void Activate(bool inverted)
+    {
+        _activation = WorldState.FutureTime(4.2d);
+        _inverted = inverted;
+        _aoes.Clear();
+        for (var i = 0; i < 4; ++i)
+        {
+            _aoes.Add(new(circle, pads[i], default, _activation, inverted ? Colors.SafeFromAOE : default, !inverted));
         }
     }
 
@@ -58,8 +93,8 @@ class OilWell(BossModule module) : Components.GenericAOEs(module, (uint)AID.OilW
     {
         if (spell.Action.ID == WatchedAction)
         {
-            NumCasts++;
-            Activation = default;
+            ++NumCasts;
+            _aoes.Clear();
         }
     }
 }

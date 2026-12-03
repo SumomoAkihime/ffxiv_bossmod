@@ -5,7 +5,7 @@ public enum OID : uint
     Boss = 0x2C7E,
     FlightUnit = 0x2C80,
     Helper = 0x233C,
-    MediumExploder = 0x2C7F, // R1.200, x0 (spawn during fight)
+    MediumExploder = 0x2C7F // R1.200, x0 (spawn during fight)
 }
 
 public enum AID : uint
@@ -19,7 +19,7 @@ public enum AID : uint
     EnergyRing2 = 18744, // Helper->self, 4.0s cast, range 12-24 donut
     EnergyRing3 = 18745, // Helper->self, 4.0s cast, range 24-36 donut
     EnergyRing4 = 18746, // Helper->self, 4.0s cast, range 36-48 donut
-    ConvenientSelfDestruction = 18748, // 2C7F->self, no cast, range 10 circle
+    ConvenientSelfDestruction = 18748, // MediumExploder->self, no cast, range 10 circle
     LaserTurret = 18747, // Boss->self, 4.0s cast, range 85 width 10 rect
     AutoAttackUnit = 18189, // FlightUnit->player, no cast, single-target
     FlightDash1 = 18749, // FlightUnit->self, no cast, single-target
@@ -27,28 +27,29 @@ public enum AID : uint
     AreaBombingManeuver = 18754, // FlightUnit->self, 3.0s cast, single-target
     BallisticImpact = 18755, // Helper->location, 1.0s cast, range 4 circle
     A360DegreeBombingManeuver = 18753, // FlightUnit->self, 5.0s cast, range 100 circle
-    LightfastBlade = 18752, // FlightUnit->self, 5.0s cast, range 48 180-degree cone
+    LightfastBlade = 18752 // FlightUnit->self, 5.0s cast, range 48 180-degree cone
 }
 
 public enum IconID : uint
 {
     Spread = 189, // MediumExploder->self
-    Marker = 23, // player->self
+    Marker = 23 // player->self
 }
 
 public enum TetherID : uint
 {
-    Generic = 17, // MediumExploder/player->player/FlightUnit
+    Generic = 17 // MediumExploder/player->player/FlightUnit
 }
 
-class R360DegreeBombingManeuver(BossModule module) : Components.RaidwideCast(module, (uint)AID.A360DegreeBombingManeuver);
-class LaserTurret(BossModule module) : Components.SimpleAOEs(module, (uint)AID.LaserTurret, new AOEShapeRect(85, 5));
-class LightfastBlade(BossModule module) : Components.SimpleAOEs(module, (uint)AID.LightfastBlade, new AOEShapeCone(48, 90.Degrees()));
-class EnergyRing(BossModule module) : Components.ConcentricAOEs(module, [new AOEShapeCircle(12), new AOEShapeDonut(12, 24), new AOEShapeDonut(24, 36), new AOEShapeDonut(36, 48)])
+sealed class A360DegreeBombingManeuver(BossModule module) : Components.RaidwideCast(module, (uint)AID.A360DegreeBombingManeuver);
+sealed class LaserTurret(BossModule module) : Components.SimpleAOEs(module, (uint)AID.LaserTurret, new AOEShapeRect(85f, 5f));
+sealed class LightfastBlade(BossModule module) : Components.SimpleAOEs(module, (uint)AID.LightfastBlade, new AOEShapeCone(48f, 90f.Degrees()));
+
+sealed class EnergyRing(BossModule module) : Components.ConcentricAOEs(module, [new AOEShapeCircle(12f), new AOEShapeDonut(12f, 24f), new AOEShapeDonut(24f, 36f), new AOEShapeDonut(36f, 48f)])
 {
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID == AID.EnergyRing1)
+        if (spell.Action.ID == (uint)AID.EnergyRing1)
             AddSequence(caster.Position, Module.CastFinishAt(spell));
     }
 
@@ -61,84 +62,103 @@ class EnergyRing(BossModule module) : Components.ConcentricAOEs(module, [new AOE
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        var index = (AID)spell.Action.ID switch
+        var index = spell.Action.ID switch
         {
-            AID.EnergyRing1 => 0,
-            AID.EnergyRing2 => 1,
-            AID.EnergyRing3 => 2,
-            AID.EnergyRing4 => 3,
+            (uint)AID.EnergyRing1 => 0,
+            (uint)AID.EnergyRing2 => 1,
+            (uint)AID.EnergyRing3 => 2,
+            (uint)AID.EnergyRing4 => 3,
             _ => -1
         };
-        AdvanceSequence(index, caster.Position, WorldState.FutureTime(2));
+        if (index >= 0)
+            AdvanceSequence(index, caster.Position, WorldState.FutureTime(2d));
     }
 }
-class ConvenientSelfDestruction(BossModule module) : Components.GenericBaitAway(module, (uint)AID.ConvenientSelfDestruction, centerAtTarget: true)
+
+sealed class ConvenientSelfDestruction(BossModule module) : Components.GenericBaitAway(module, (uint)AID.ConvenientSelfDestruction, centerAtTarget: true)
 {
+    private static readonly AOEShapeCircle _shape = new(10f);
+
     public override void OnTethered(Actor source, in ActorTetherInfo tether)
     {
-        if ((OID)source.OID == OID.MediumExploder && WorldState.Actors.Find(tether.Target) is { } target)
-            CurrentBaits.Add(new(source, target, new AOEShapeCircle(10), WorldState.FutureTime(9.1f)));
+        if (source.OID == (uint)OID.MediumExploder && WorldState.Actors.Find(tether.Target) is Actor target)
+            CurrentBaits.Add(new(source, target, _shape, WorldState.FutureTime(9.1d)));
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == WatchedAction)
+        if (spell.Action.ID != WatchedAction)
+            return;
+        ++NumCasts;
+        for (var i = CurrentBaits.Count - 1; i >= 0; --i)
         {
-            NumCasts++;
-            CurrentBaits.RemoveAll(b => b.Source == caster);
+            if (CurrentBaits[i].Source == caster)
+                CurrentBaits.RemoveAt(i);
         }
     }
 }
 
-class AreaBombingBait(BossModule module) : Components.GenericBaitAway(module)
+sealed class AreaBombingBait(BossModule module) : Components.GenericBaitAway(module)
 {
+    private static readonly AOEShapeRect _shape = new(60f, 4f);
+    private static readonly AOEShapeCircle _keepAway = new(8f);
+
     public override void OnTethered(Actor source, in ActorTetherInfo tether)
     {
-        if (WorldState.Actors.Find(tether.Target) is { } target && (OID)target.OID == OID.FlightUnit)
-            CurrentBaits.Add(new(target, source, new AOEShapeRect(60, 4), WorldState.FutureTime(6)));
+        if (WorldState.Actors.Find(tether.Target) is Actor target && target.OID == (uint)OID.FlightUnit)
+            CurrentBaits.Add(new(target, source, _shape, WorldState.FutureTime(5.1d)));
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if ((AID)spell.Action.ID == AID.BallisticImpact)
+        if (spell.Action.ID == (uint)AID.BallisticImpact)
             CurrentBaits.Clear();
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         var baits = ActiveBaitsOn(actor);
-        if (baits.Count > 0)
-        {
-            var bait = baits[0];
-            // if baiting, just stay far away enough from the boss that we can dodge out of exas in time
-            hints.AddForbiddenZone(new AOEShapeCircle(8), bait.Source.Position, activation: bait.Activation);
-        }
+        if (baits.Count != 0)
+            hints.AddForbiddenZone(_keepAway, baits[0].Source.Position, default, baits[0].Activation);
         else
             base.AddAIHints(slot, actor, assignment, hints);
     }
 }
 
-class AreaBombingExa(BossModule module) : Components.Exaflare(module, new AOEShapeCircle(4), (uint)AID.BallisticImpact)
+sealed class AreaBombingExa(BossModule module) : Components.Exaflare(module, new AOEShapeCircle(4f), (uint)AID.BallisticImpact)
 {
+    private int IndexOfLine(Angle rotation)
+    {
+        for (var i = 0; i < Lines.Count; ++i)
+        {
+            if (Lines[i].Rotation.AlmostEqual(rotation, 0.05f))
+                return i;
+        }
+        return -1;
+    }
+
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if (spell.Action.ID == WatchedAction && !Lines.Any(l => l.Rotation == caster.Rotation))
-            Lines.Add(new(caster.Position, caster.Rotation.ToDirection() * 4, Module.CastFinishAt(spell), 2, 7, 4, caster.Rotation));
+        if (spell.Action.ID == WatchedAction && IndexOfLine(caster.Rotation) < 0)
+            Lines.Add(new(caster.Position, caster.Rotation.ToDirection() * 4f, Module.CastFinishAt(spell), 1.05d, 7, 4, caster.Rotation));
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == WatchedAction)
+        if (spell.Action.ID != WatchedAction)
+            return;
+        ++NumCasts;
+        var l = IndexOfLine(caster.Rotation);
+        if (l >= 0)
         {
-            NumCasts++;
-            var l = Lines.FindIndex(l => l.Rotation == caster.Rotation);
-            if (l >= 0)
-                AdvanceLine(Lines[l], caster.Position);
+            AdvanceLine(Lines[l], caster.Position);
+            if (Lines[l].ExplosionsLeft <= 0)
+                Lines.RemoveAt(l);
         }
     }
 }
 
-class A13GoliathTankStates : StateMachineBuilder
+sealed class A13GoliathTankStates : StateMachineBuilder
 {
     public A13GoliathTankStates(BossModule module) : base(module)
     {
@@ -148,18 +168,28 @@ class A13GoliathTankStates : StateMachineBuilder
             .ActivateOnEnter<LaserTurret>()
             .ActivateOnEnter<AreaBombingBait>()
             .ActivateOnEnter<AreaBombingExa>()
-            .ActivateOnEnter<R360DegreeBombingManeuver>()
+            .ActivateOnEnter<A360DegreeBombingManeuver>()
             .ActivateOnEnter<LightfastBlade>()
-            .Raw.Update = () => Module.PrimaryActor.IsDeadOrDestroyed && Module.Enemies((uint)OID.FlightUnit).All(f => f.IsDeadOrDestroyed || f.HPMP.CurHP == 1);
+            .Raw.Update = () =>
+            {
+                if (!module.PrimaryActor.IsDeadOrDestroyed)
+                    return false;
+                foreach (var f in module.Enemies((uint)OID.FlightUnit))
+                {
+                    if (!f.IsDeadOrDestroyed && f.HPMP.CurHP != 1)
+                        return false;
+                }
+                return true;
+            };
     }
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 700, NameID = 9138)]
-public class A13GoliathTank(WorldState ws, Actor primary) : BossModule(ws, primary, new(-780, 555), new ArenaBoundsCircle(30))
+public sealed class A13GoliathTank(WorldState ws, Actor primary) : BossModule(ws, primary, new(-780f, 555f), new ArenaBoundsCircle(30f))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {
-        Arena.Actor(PrimaryActor, Colors.Enemy);
-        Arena.Actors(Enemies((uint)OID.FlightUnit), Colors.Enemy);
+        Arena.Actor(PrimaryActor);
+        Arena.Actors(Enemies((uint)OID.FlightUnit));
     }
 }

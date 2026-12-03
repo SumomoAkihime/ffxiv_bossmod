@@ -4,18 +4,25 @@ sealed class IvoryPalm(BossModule module) : Components.GenericGaze(module)
 {
     public readonly List<(Actor target, Actor source)> Tethers = new(2);
 
+    private readonly Eye[] _oneEye = new Eye[1];
     public override ReadOnlySpan<Eye> ActiveEyes(int slot, Actor actor)
     {
         var count = Tethers.Count;
         if (count == 0)
+        {
             return [];
+        }
 
         for (var i = 0; i < count; ++i)
         {
             var tether = Tethers[i];
             if (tether.target == actor && !tether.source.IsDead) // apparently tethers don't get removed immediately upon death
             {
-                return new Eye[1] { new(tether.source.Position, inverted: true) };
+                var loc = tether.source.Position.Quantized();
+                {
+                    _oneEye[0] = new(loc, inverted: true, eyeCenter: loc);
+                    return _oneEye;
+                }
             }
         }
         return [];

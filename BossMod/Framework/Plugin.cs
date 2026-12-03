@@ -1,4 +1,5 @@
-﻿using BossMod.Autorotation;
+﻿using FFXIVClientStructs.FFXIV.Client.UI;
+using BossMod.Autorotation;
 using Dalamud.Common;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
@@ -417,6 +418,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         }
 
         HandleFateSync();
+        HandleQTE();
     }
 
     private unsafe void SetTarget(Actor? target, FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject** targetPtr)
@@ -453,6 +455,58 @@ public sealed class Plugin : IAsyncDalamudPlugin
         return targetObj->ObjectKind is FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Treasure
             ? player?.DistanceToHitbox(target) <= 2.09f
             : EventFramework.Instance()->CheckInteractRange(playerObj, targetObj, 1, false);
+    }
+
+    // Compatibility layout and signature from FFXIVClientStructs 73c88ae0d115db0d859ffff2a55c106d7e268526.
+    [StructLayout(LayoutKind.Explicit, Size = 0x268)]
+    private unsafe struct QTEMash
+    {
+        [FieldOffset(0x238)] public uint State;
+        [FieldOffset(0x258)] public FFXIVClientStructs.FFXIV.Component.GUI.AtkComponentGaugeBar* ProgressBar;
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 0x278)]
+    private struct QTEKeep
+    {
+        [FieldOffset(0x268)] public float Progress;
+    }
+
+    private nint _qteMashComplete;
+
+    private unsafe void HandleQTE()
+    {
+        if (sizeof(FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase) != 0x238
+            || !Service.Config.Get<ClassShared.SharedActionsConfig>().AutoQTE)
+            return;
+
+        var units = RaptureAtkUnitManager.Instance()->AllLoadedUnitsList;
+        for (var i = 0; i < units.Count; i++)
+        {
+            var entry = units.Entries[i].Value;
+            if (entry == null || !entry->IsReady || !entry->IsVisible)
+                continue;
+
+            if (MemoryExtensions.StartsWith(entry->Name, "_QTEMash"u8))
+            {
+                var mash = (QTEMash*)entry;
+                if (mash->State == 1 && mash->ProgressBar != null)
+                {
+                    // sets internal state variable to 2 (= success), which triggers QTE (parent addon) success callback on next draw; also does ui teardown
+                    if (_qteMashComplete == 0 && !Service.SigScanner.TryScanText("E8 ?? ?? ?? ?? 33 C9 E8 ?? ?? ?? ?? 33 D2 48 8B CF", out _qteMashComplete))
+                        continue;
+                    mash->ProgressBar->SetGaugeValue(mash->ProgressBar->MaxValue, 0, true);
+                    var complete = (delegate* unmanaged<QTEMash*, void>)_qteMashComplete;
+                    complete(mash);
+                }
+            }
+            // _QTEKeep, _QTEKeepTime
+            else if (MemoryExtensions.StartsWith(entry->Name, "_QTEKeep"u8))
+            {
+                ((QTEKeep*)entry)->Progress = 100;
+            }
+
+            // TODO: other variants?
+        }
     }
 
     private unsafe void HandleFateSync()

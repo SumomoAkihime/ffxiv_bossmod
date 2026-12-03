@@ -58,14 +58,18 @@ sealed class PetrifactionPlayer(BossModule module) : Components.GenericGaze(modu
     private DateTime activation;
     private Actor? target;
 
+    private readonly Eye[] _oneEye = new Eye[1];
     public override ReadOnlySpan<Eye> ActiveEyes(int slot, Actor actor)
     {
         if (target == null)
         {
             return [];
         }
-
-        return new Eye[] { new(target.Position, activation) };
+        var loc = target.Position.Quantized();
+        {
+            _oneEye[0] = new(loc, activation, eyeCenter: loc);
+            return _oneEye;
+        }
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)

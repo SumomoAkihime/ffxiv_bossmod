@@ -199,6 +199,8 @@ public sealed class Actor(ulong instanceID, uint oid, int spawnIndex, uint layou
     public bool IsOpenTreasure;
     public ActorModelState ModelState;
     public ActorForayInfo ForayInfo;
+    public ushort TimelineState;
+    public ulong RenderFlags => (uint)Renderflags;
     public byte EventState; // not sure about the field meaning...
     public ulong OwnerID = ownerID; // uuid of owner, for pets and similar
     public ulong TargetID;

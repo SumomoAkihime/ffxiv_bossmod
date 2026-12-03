@@ -6,12 +6,17 @@ class A32AgriasStates : StateMachineBuilder
     {
         TrivialPhase()
             .ActivateOnEnter<DivineLight>()
+            .ActivateOnEnter<CleansingStrike>()
+            .ActivateOnEnter<HeavenlyJudgment>()
+            .ActivateOnEnter<JudgmentBlade>()
+            .ActivateOnEnter<ThunderSlash>()
             .ActivateOnEnter<NorthswainsStrikeEphemeralKnight>()
             .ActivateOnEnter<CleansingFlameSpread>()
-            .ActivateOnEnter<HallowedBoltAOE>()
-            .ActivateOnEnter<HallowedBoltDonut>()
+            .ActivateOnEnter<HallowedBolt>()
             .ActivateOnEnter<MortalBlow>()
             .ActivateOnEnter<DivineRuination>()
-            .ActivateOnEnter<ThunderSlash>();
+            .ActivateOnEnter<HeavenlyShield>()
+            .ActivateOnEnter<HeavenlySword>()
+            .ActivateOnEnter<Adds>();
     }
 }

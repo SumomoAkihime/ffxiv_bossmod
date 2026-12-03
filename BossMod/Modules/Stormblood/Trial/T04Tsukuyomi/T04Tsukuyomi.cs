@@ -93,6 +93,8 @@ public enum TetherID : uint
 
 sealed class TormentUntoDeath(BossModule module) : Components.BaitAwayCast(module, (uint)AID.TormentUntoDeath,
     new AOEShapeCone(15f, 37.5f.Degrees()), tankbuster: true);
+sealed class TormentUntoDeathRepeat(BossModule module) : Components.BaitAwayCast(module, (uint)AID.TormentUntoDeath1,
+    new AOEShapeCone(15f, 37.5f.Degrees()), tankbuster: true);
 
 sealed class TsukuNoMaiogi(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TsukiNoMaiogi, 10f, 7);
 
@@ -144,7 +146,7 @@ sealed class MoonStatus(BossModule module) : BossComponent(module)
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
         // Check if we have 3 or more stacks. Check if player character is the affected target.
-        if (status.ID is (uint)SID.Moonlit or (uint)SID.Moonshadowed && status.Extra >= 3 && actor.InstanceID == Raid.Player()!.InstanceID)
+        if (status.ID is (uint)SID.Moonlit or (uint)SID.Moonshadowed && status.Extra >= 3 && actor == Raid.Player())
         {
             // This is assuming that moon splits are east/west always
             // if they can be north/south also this will need logic for that.
@@ -160,7 +162,7 @@ sealed class MoonStatus(BossModule module) : BossComponent(module)
     public override void OnStatusLose(Actor actor, ref ActorStatus status)
     {
         // Check that status is dropping from the player character.
-        if (status.ID is (uint)SID.Moonlit or (uint)SID.Moonshadowed && actor.InstanceID == Raid.Player()!.InstanceID)
+        if (status.ID is (uint)SID.Moonlit or (uint)SID.Moonshadowed && actor == Raid.Player())
         {
             _westSideDanger = false;
             _eastSideDanger = false;
@@ -187,60 +189,59 @@ sealed class MoonStatus(BossModule module) : BossComponent(module)
 // Anti-twilight is a raidwide that marks the end of the waxing/ waning phases.
 sealed class Antitwilight(BossModule module) : Components.RaidwideCast(module, (uint)AID.Antitwilight);
 
-class Lunacy(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.Lunacy, 6, 8, 8)
+sealed class Lunacy(BossModule module) : Components.UniformStackSpread(module, 6f, default, 8, 8)
 {
-    private int _numSeries;
-    private int _remaining;
+    private DateTime _lastHit;
 
-    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    public override void Update()
     {
-        base.OnCastStarted(caster, spell);
-        if (spell.Action.ID == StackAction)
-            for (var i = 0; i < Stacks.Count; ++i)
-                Stacks[i] = Stacks[i] with { Hits = _numSeries == 0 ? 3 : 4 };
+        if (_lastHit != default && WorldState.CurrentTime > _lastHit.AddSeconds(2.5d))
+        {
+            _lastHit = default;
+            Stacks.Clear();
+        }
+        base.Update();
     }
 
-    public override void OnCastFinished(Actor caster, ActorCastInfo spell) { }
-
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
-        switch ((AID)spell.Action.ID)
+        if (iconID == (uint)IconID.LunacyStack)
         {
-            case AID.Lunacy:
-                _remaining = _numSeries++ == 0 ? 2 : 3;
-                UpdateStacks(2.1f);
-                break;
-            case AID.Lunacy1:
-                if (--_remaining <= 0)
-                    Stacks.Clear();
-                else
-                    UpdateStacks(1.1f);
-                break;
+            _lastHit = default;
+            Stacks.Clear();
+            AddStack(actor, WorldState.FutureTime(5.1d));
         }
     }
 
-    private void UpdateStacks(float nextHit)
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        for (var i = 0; i < Stacks.Count; ++i)
-            Stacks[i] = Stacks[i] with { Activation = WorldState.FutureTime(nextHit), Hits = _remaining };
+        if (spell.Action.ID is (uint)AID.Lunacy or (uint)AID.Lunacy1 && Stacks.Count != 0)
+        {
+            _lastHit = WorldState.CurrentTime;
+            ref var stack = ref Stacks.Ref(0);
+            stack.Activation = WorldState.FutureTime(1.1d);
+            if (WorldState.Actors.Find(spell.MainTargetID) is Actor target)
+            {
+                stack.Target = target;
+            }
+        }
     }
 }
 
 sealed class BrightDarkBlade(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.BrightBlade, (uint)AID.DarkBlade], new AOEShapeCone(70f, 105f.Degrees()));
 
-class DanceOfTheDead(BossModule module) : Components.RaidwideInstant(module, (uint)AID.DanceOfTheDead1, 5)
+sealed class DanceOfTheDead(BossModule module) : Components.RaidwideInstant(module, (uint)AID.DanceOfTheDead1, 5d)
 {
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         base.OnEventCast(caster, spell);
-        if ((AID)spell.Action.ID == AID.DanceOfTheDead)
+        if (spell.Action.ID == (uint)AID.DanceOfTheDead)
             Activation = WorldState.FutureTime(Delay);
     }
 }
 
 sealed class ToAshes(BossModule module) : Components.RaidwideCast(module, (uint)AID.ToAshes);
 
-[SkipLocalsInit]
 sealed class TsukuyomiStates : StateMachineBuilder
 {
     public TsukuyomiStates(BossModule module) : base(module)
@@ -249,6 +250,7 @@ sealed class TsukuyomiStates : StateMachineBuilder
             // Phase 1 simple aoe attacks
             .ActivateOnEnter<TsukuNoMaiogi>()
             .ActivateOnEnter<TormentUntoDeath>()
+            .ActivateOnEnter<TormentUntoDeathRepeat>()
             .ActivateOnEnter<SteelOfTheUnderworld>()
             .ActivateOnEnter<Reprimand>()
             .ActivateOnEnter<MidnightHaze>()
@@ -288,5 +290,4 @@ sealed class TsukuyomiStates : StateMachineBuilder
     NameID = 7225u,
     SortOrder = 1,
     PlanLevel = 0)]
-[SkipLocalsInit]
 public sealed class Tsukuyomi(WorldState ws, Actor primary) : BossModule(ws, primary, new(100f, 100f), new ArenaBoundsCircle(20f));

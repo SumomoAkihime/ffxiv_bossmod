@@ -37,4 +37,7 @@ public sealed class ReplayManagementConfig : ConfigNode
     [PropertyDisplay("Format for recorded logs")]
     public ReplayLogFormat WorldLogFormat = ReplayLogFormat.BinaryCompressed;
     public string ReplayFolder = "";
+
+    [PropertyDisplay("Anonymize recorded replays")]
+    public bool Anonymize = false;
 }

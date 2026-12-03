@@ -2,6 +2,7 @@
 
 public enum OID : uint
 {
+    ArenaCollision = 2007457,
     Boss = 0x25D7, // R19.880, x?
     Helper = 0x233C, // R0.500, x39, mixed types
 

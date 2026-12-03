@@ -517,6 +517,12 @@ sealed class WorldStateGameSync : IDisposable
         }
 
         DispatchActorEvents(instanceID);
+        if (obj->ObjectKind == ObjectKind.EventObj)
+        {
+            var timelineState = ((EventObject*)obj)->SharedTimelineState;
+            if (act.TimelineState != timelineState)
+                _ws.Execute(new ActorState.OpTimelineStateChange(instanceID, timelineState, 0));
+        }
 
         var castInfo = chr != null ? chr->GetCastInfo() : null;
         if (castInfo != null)

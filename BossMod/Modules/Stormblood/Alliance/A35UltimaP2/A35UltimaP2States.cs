@@ -5,6 +5,8 @@ class A35UltimaP2States : StateMachineBuilder
     public A35UltimaP2States(BossModule module) : base(module)
     {
         TrivialPhase()
+            .ActivateOnEnter<Shockwave>()
+            .ActivateOnEnter<FlareIV>()
             .ActivateOnEnter<HolyIVBait>()
             .ActivateOnEnter<HolyIVSpread>()
             .ActivateOnEnter<Redemption>()

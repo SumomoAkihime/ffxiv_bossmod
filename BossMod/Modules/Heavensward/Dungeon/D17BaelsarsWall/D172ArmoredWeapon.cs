@@ -37,7 +37,7 @@ public enum SID : uint
 class Launcher(BossModule module) : Components.RaidwideCast(module, (uint)AID.Launcher);
 class AssaultCannon(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AssaultCannon, new AOEShapeRect(40.94f, 1f));
 
-class DiffractiveLaser(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.DiffractiveLaser1, (uint)AID.DiffractiveLaser2], 5f);
+class DiffractiveLaser(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.DiffractiveLaser1, (uint)AID.DiffractiveLaser2, (uint)AID.DiffractiveLaserVisual], 5f);
 
 class DynamicSensoryJammer(BossModule module) : Components.StayMove(module, 3f)
 {
