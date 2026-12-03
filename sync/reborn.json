@@ -6,7 +6,7 @@
     "commit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
     "releaseTag": "7.5.8.14",
     "releaseCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
-    "status": "Reborn 7.5.8.14与awgil v7.5.8.14已选择性整合并提交，7.5.8.1401 Release及完整离线回归通过，双仓发布进行中。"
+    "status": "Reborn 7.5.8.14与awgil v7.5.8.14的选择性整合已随7.5.8.1401完成双仓发布，正式Release和完整离线回归通过，具体范围见本批审计及lastRelease。"
   },
   "forkBaseline": "787148f34",
   "purpose": "以 Reborn 雷达与共享支撑为主体，融合 awgil 职业循环及移动、保留多预设与外部插件联动、自建雷达和已验证修复。",
@@ -127,7 +127,8 @@
       "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
       "awgilTag": "v7.5.8.14",
       "scope": "Reborn主线与awgil选择性整合，自动移动、循环、回放及界面依赖适配，保留超魔之塔及已验证修正。",
-      "audit": "upstream-20261203.json"
+      "audit": "upstream-20261203.json",
+      "releasedInVersion": "7.5.8.1401"
     }
   ],
   "requiredPatches": [
@@ -991,7 +992,7 @@
       "towerAndMapFilesPreserved": 433,
       "reviewedProtectedSourceChanges": 8,
       "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401",
-      "published": false,
+      "published": true,
       "environment": {
         "PowerShell": "7.6.9",
         "dotnetSDK": "10.0.203",
@@ -1022,8 +1023,33 @@
           "BossMod/Framework/Shaders/CompileShaders.bat",
           "BossMod/Framework/Shaders/zone_wave.hlsli",
           "BossMod/ThirdParty/.editorconfig"
-        ]
-      }
+        ],
+        "testCommitMatchesManifest": true
+      },
+      "sdkAssemblies": {
+        "Dalamud.dll": "7a4504ca78557b0cbd073e44ef6a4d81ccb15043795c17e9e9dea50be3a761cc",
+        "Dalamud.Bindings.ImGui.dll": "e6d48cb249152c9667df16da5c0e0b7b652437422bd52f9de23853b57ccb398a",
+        "FFXIVClientStructs.dll": "4c90a20c30556df993e2383a4926f0c91f70519fa70021b0dd23fab8fceb9005",
+        "Lumina.dll": "576fb020c87598753f2a460f15fe47dd81921ffc90978169048707761f04cf28",
+        "Lumina.Excel.dll": "5be5c95f6d6f5887ba7ef9913e99728f029629673a6cc5c21fc44cef2e3523cd"
+      },
+      "testHarnesses": {
+        "RotationMovement": {
+          "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\RotationMovement\\bin\\Release\\net10.0-windows10.0.26100.0\\RotationMovement.dll",
+          "sha256": "11e8e2a1d08d282cdaa16d292b454473fe298b3ce7b1499419937cbd1daacca8"
+        },
+        "SupportJobs": {
+          "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\SupportJobs\\bin\\Release\\net10.0-windows10.0.26100.0\\SupportJobs.dll",
+          "sha256": "287c6161dba9e5df159d2bd5081e17d747d1c7b44be545bac7f6735b5c5c6942"
+        },
+        "PolygonQueries": {
+          "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\PolygonQueries\\bin\\Release\\net10.0-windows10.0.26100.0\\PolygonQueries.dll",
+          "sha256": "cad2e956f5c13bc6a9e4fa2bec28df115e6f221f8e4b7c9544fd8a21908de4d2"
+        }
+      },
+      "testManifestSHA256": "5d028442f949e2b5d41e2f2c7749f6627be765bd49cd2de6ec5815b0680c4a80",
+      "sourceRepositoryCommit": "53fffea7241d980fe2181284b0e78b7270a47105",
+      "distributionRepositoryCommit": "5334661e05138d67b794993c70297dbbff169a2d"
     }
   ],
   "lastValidation": {
@@ -1186,7 +1212,7 @@
     "towerAndMapFilesPreserved": 433,
     "reviewedProtectedSourceChanges": 8,
     "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401",
-    "published": false,
+    "published": true,
     "environment": {
       "PowerShell": "7.6.9",
       "dotnetSDK": "10.0.203",
@@ -1217,53 +1243,81 @@
         "BossMod/Framework/Shaders/CompileShaders.bat",
         "BossMod/Framework/Shaders/zone_wave.hlsli",
         "BossMod/ThirdParty/.editorconfig"
-      ]
-    }
+      ],
+      "testCommitMatchesManifest": true
+    },
+    "sdkAssemblies": {
+      "Dalamud.dll": "7a4504ca78557b0cbd073e44ef6a4d81ccb15043795c17e9e9dea50be3a761cc",
+      "Dalamud.Bindings.ImGui.dll": "e6d48cb249152c9667df16da5c0e0b7b652437422bd52f9de23853b57ccb398a",
+      "FFXIVClientStructs.dll": "4c90a20c30556df993e2383a4926f0c91f70519fa70021b0dd23fab8fceb9005",
+      "Lumina.dll": "576fb020c87598753f2a460f15fe47dd81921ffc90978169048707761f04cf28",
+      "Lumina.Excel.dll": "5be5c95f6d6f5887ba7ef9913e99728f029629673a6cc5c21fc44cef2e3523cd"
+    },
+    "testHarnesses": {
+      "RotationMovement": {
+        "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\RotationMovement\\bin\\Release\\net10.0-windows10.0.26100.0\\RotationMovement.dll",
+        "sha256": "11e8e2a1d08d282cdaa16d292b454473fe298b3ce7b1499419937cbd1daacca8"
+      },
+      "SupportJobs": {
+        "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\SupportJobs\\bin\\Release\\net10.0-windows10.0.26100.0\\SupportJobs.dll",
+        "sha256": "287c6161dba9e5df159d2bd5081e17d747d1c7b44be545bac7f6735b5c5c6942"
+      },
+      "PolygonQueries": {
+        "path": "D:\\mod-source\\ffxiv_bossmod\\Tests\\PolygonQueries\\bin\\Release\\net10.0-windows10.0.26100.0\\PolygonQueries.dll",
+        "sha256": "cad2e956f5c13bc6a9e4fa2bec28df115e6f221f8e4b7c9544fd8a21908de4d2"
+      }
+    },
+    "testManifestSHA256": "5d028442f949e2b5d41e2f2c7749f6627be765bd49cd2de6ec5815b0680c4a80",
+    "sourceRepositoryCommit": "53fffea7241d980fe2181284b0e78b7270a47105",
+    "distributionRepositoryCommit": "5334661e05138d67b794993c70297dbbff169a2d"
   },
   "lastRelease": {
-    "date": "2026-11-26",
-    "version": "7.5.8.1001",
+    "date": "2026-12-03",
+    "version": "7.5.8.1401",
     "author": "veyn&Sumomo",
-    "sourceCodeCommit": "349f4553a3619600488cb8fa325d52466f334cad",
-    "sourceRepositoryCommit": "f1ed8e66cbf112555c60531061685891db38ed41",
-    "distributionRepositoryCommit": "461f35638cd4a2f4adeca40941e28c94b28a6201",
-    "rebornTag": "7.5.8.10",
-    "rebornCommit": "1aa85181088a2f4f12c694f6ade96e14b6ce7d64",
-    "rebornReleaseCommit": "05bdf3abd1963c84105784273a8c171bb7cf0b7c",
-    "awgilTag": "v7.5.8.5",
-    "awgilCommit": "02a16b4425ceed2b63994468da406adddefcd57b",
+    "sourceCodeCommit": "c406945a8a435a715c6a89c2f60a1a33863078dc",
+    "sourceRepositoryCommit": "53fffea7241d980fe2181284b0e78b7270a47105",
+    "distributionRepositoryCommit": "5334661e05138d67b794993c70297dbbff169a2d",
+    "packageCommit": "08fde408ae4d8f8283300d6111ce4d115d56f8b6",
+    "rebornTag": "7.5.8.14",
+    "rebornCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+    "rebornReleaseCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+    "awgilTag": "v7.5.8.14",
+    "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
     "releaseBuild": "零警告、零错误",
-    "releaseDLLSHA256": "d4f01058f4babf8c9a375e931067b5a4707051838571a6cd236733e666c1f7f7",
-    "zipSHA256": "e91fa6ab37567b934b88805f7a89b64a33b35d62f22f9346d985938e3b8cc47f",
+    "releaseDLLSHA256": "12259c8610c083715310d4c7ac6d15ab15151108b98fdb8d78ea7e572fcbf027",
+    "zipSHA256": "c83a0e91ee2ad4a9f7429b8ac004379a516bd8aeaf18c35bda09f87dabad4adf",
     "runtimeDependencies": {
-      "RebornMaterial.dll": "17397dcb38af120fb7fbfc7fd2a6a199a204d2bc8a66c858ae229f04ff2eaa67",
+      "BossMod.dll": "12259c8610c083715310d4c7ac6d15ab15151108b98fdb8d78ea7e572fcbf027",
+      "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
       "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
     },
-    "movementAndIPCAssertions": 2280,
-    "uiMigrationAssertions": 455,
+    "sourceManifestSHA256": "3e9c7709410d7300c81a4ab0612895c6657eed8623834571eb638cc7c74b78d0",
+    "movementAndIPCAssertions": 2395,
     "registeredIPCInterfaces": 73,
     "supportJobsRun": true,
     "supportJobsAssertions": 331,
     "polygonDefaultAssertions": 33959,
     "polygonDistanceFirstAssertions": 33963,
     "polygonAssertions": 67922,
-    "totalOfflineAssertions": 70533,
+    "totalOfflineAssertions": 70648,
     "gameTestRun": false,
-    "replayTestRun": false,
     "visualTestRun": false,
-    "gameTest": "界面中文字形、缩放、DX11绘图及卸载重载待实机；DMU上游P5仍有未完成内容。",
-    "protectedSourceFilesUnchanged": 40,
-    "protectedBaseline": "D:/mod-source/ffxiv_bossmod/temp/ui-migration-20261125/local-radars-before.json",
+    "replayTestRun": false,
+    "actualPluginIntegrationTestRun": false,
+    "gameTest": "界面、QTE、真实战斗回放和跨插件联动待实机验证。",
+    "priorSourceFilesPreserved": 33,
+    "towerAndMapFilesPreserved": 433,
+    "reviewedProtectedSourceChanges": 8,
     "userRecordsUnchanged": true,
     "published": true,
     "pushed": true,
-    "rawIndexVersion": "7.5.8.1001",
-    "rawIndexLastUpdate": 1795622947,
-    "rawCheckedUTC": "2026-11-25T16:11:00.680657+00:00",
-    "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1001",
-    "versionRule": "Reborn 7.5.8.10 → 7.5.8.1001（尾段10×100+1）",
-    "scope": "Reborn与awgil功能整合、普通魔之塔/CE更新、穆斯塔迪奥修复及Reborn界面迁移。",
-    "sourceCommitMeaning": "sourceCodeCommit是正式DLL的构建源码提交；sourceRepositoryCommit是包含该源码及相同ZIP的发布提交；之后的发布证明提交仅更新元数据。"
+    "rawIndexVersion": "7.5.8.1401",
+    "rawIndexLastUpdate": 1796304624,
+    "rawCheckedUTC": "2026-12-03T13:32:38.960877+00:00",
+    "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401",
+    "versionRule": "Reborn 7.5.8.14 → 7.5.8.1401（尾段14×100+1）",
+    "sourceCommitMeaning": "sourceCodeCommit为正式DLL的构建源码提交，sourceRepositoryCommit包含相同源码和ZIP，发布证明提交另行记录元数据。"
   },
   "lastIntegration": {
     "date": "2026-12-03",
@@ -1272,9 +1326,11 @@
     "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
     "validationLevel": "Release构建与完整离线回归，实机待验证",
     "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401",
-    "published": false,
-    "pushed": false,
-    "audit": "upstream-20261203.json"
+    "published": true,
+    "pushed": true,
+    "audit": "upstream-20261203.json",
+    "releaseVersion": "7.5.8.1401",
+    "publicationCommit": "53fffea7241d980fe2181284b0e78b7270a47105"
   },
   "worktreeRepair": {
     "date": "2026-10-24",
@@ -1381,6 +1437,99 @@
       "versionRule": "Reborn 7.5.7.4 → 7.5.7.401（尾段4×100+1）",
       "scope": "发布已验收的Reborn 7.5.7.4与awgil v7.5.7.20功能整合。保留超魔之塔、现有界面与用户原记录；同一ZIP进入源码默认/测试发布分支及独立插件仓。",
       "sourceCommitMeaning": "sourceRepositoryCommit是包含版本和ZIP的发布提交；后续发布证明提交只更新元数据，不改变制品。"
+    },
+    {
+      "date": "2026-11-26",
+      "version": "7.5.8.1001",
+      "author": "veyn&Sumomo",
+      "sourceCodeCommit": "349f4553a3619600488cb8fa325d52466f334cad",
+      "sourceRepositoryCommit": "f1ed8e66cbf112555c60531061685891db38ed41",
+      "distributionRepositoryCommit": "461f35638cd4a2f4adeca40941e28c94b28a6201",
+      "rebornTag": "7.5.8.10",
+      "rebornCommit": "1aa85181088a2f4f12c694f6ade96e14b6ce7d64",
+      "rebornReleaseCommit": "05bdf3abd1963c84105784273a8c171bb7cf0b7c",
+      "awgilTag": "v7.5.8.5",
+      "awgilCommit": "02a16b4425ceed2b63994468da406adddefcd57b",
+      "releaseBuild": "零警告、零错误",
+      "releaseDLLSHA256": "d4f01058f4babf8c9a375e931067b5a4707051838571a6cd236733e666c1f7f7",
+      "zipSHA256": "e91fa6ab37567b934b88805f7a89b64a33b35d62f22f9346d985938e3b8cc47f",
+      "runtimeDependencies": {
+        "RebornMaterial.dll": "17397dcb38af120fb7fbfc7fd2a6a199a204d2bc8a66c858ae229f04ff2eaa67",
+        "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+      },
+      "movementAndIPCAssertions": 2280,
+      "uiMigrationAssertions": 455,
+      "registeredIPCInterfaces": 73,
+      "supportJobsRun": true,
+      "supportJobsAssertions": 331,
+      "polygonDefaultAssertions": 33959,
+      "polygonDistanceFirstAssertions": 33963,
+      "polygonAssertions": 67922,
+      "totalOfflineAssertions": 70533,
+      "gameTestRun": false,
+      "replayTestRun": false,
+      "visualTestRun": false,
+      "gameTest": "界面中文字形、缩放、DX11绘图及卸载重载待实机；DMU上游P5仍有未完成内容。",
+      "protectedSourceFilesUnchanged": 40,
+      "protectedBaseline": "D:/mod-source/ffxiv_bossmod/temp/ui-migration-20261125/local-radars-before.json",
+      "userRecordsUnchanged": true,
+      "published": true,
+      "pushed": true,
+      "rawIndexVersion": "7.5.8.1001",
+      "rawIndexLastUpdate": 1795622947,
+      "rawCheckedUTC": "2026-11-25T16:11:00.680657+00:00",
+      "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1001",
+      "versionRule": "Reborn 7.5.8.10 → 7.5.8.1001（尾段10×100+1）",
+      "scope": "Reborn与awgil功能整合、普通魔之塔/CE更新、穆斯塔迪奥修复及Reborn界面迁移。",
+      "sourceCommitMeaning": "sourceCodeCommit是正式DLL的构建源码提交；sourceRepositoryCommit是包含该源码及相同ZIP的发布提交；之后的发布证明提交仅更新元数据。"
+    },
+    {
+      "date": "2026-12-03",
+      "version": "7.5.8.1401",
+      "author": "veyn&Sumomo",
+      "sourceCodeCommit": "c406945a8a435a715c6a89c2f60a1a33863078dc",
+      "sourceRepositoryCommit": "53fffea7241d980fe2181284b0e78b7270a47105",
+      "distributionRepositoryCommit": "5334661e05138d67b794993c70297dbbff169a2d",
+      "packageCommit": "08fde408ae4d8f8283300d6111ce4d115d56f8b6",
+      "rebornTag": "7.5.8.14",
+      "rebornCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+      "rebornReleaseCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+      "awgilTag": "v7.5.8.14",
+      "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
+      "releaseBuild": "零警告、零错误",
+      "releaseDLLSHA256": "12259c8610c083715310d4c7ac6d15ab15151108b98fdb8d78ea7e572fcbf027",
+      "zipSHA256": "c83a0e91ee2ad4a9f7429b8ac004379a516bd8aeaf18c35bda09f87dabad4adf",
+      "runtimeDependencies": {
+        "BossMod.dll": "12259c8610c083715310d4c7ac6d15ab15151108b98fdb8d78ea7e572fcbf027",
+        "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+        "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+      },
+      "sourceManifestSHA256": "3e9c7709410d7300c81a4ab0612895c6657eed8623834571eb638cc7c74b78d0",
+      "movementAndIPCAssertions": 2395,
+      "registeredIPCInterfaces": 73,
+      "supportJobsRun": true,
+      "supportJobsAssertions": 331,
+      "polygonDefaultAssertions": 33959,
+      "polygonDistanceFirstAssertions": 33963,
+      "polygonAssertions": 67922,
+      "totalOfflineAssertions": 70648,
+      "gameTestRun": false,
+      "visualTestRun": false,
+      "replayTestRun": false,
+      "actualPluginIntegrationTestRun": false,
+      "gameTest": "界面、QTE、真实战斗回放和跨插件联动待实机验证。",
+      "priorSourceFilesPreserved": 33,
+      "towerAndMapFilesPreserved": 433,
+      "reviewedProtectedSourceChanges": 8,
+      "userRecordsUnchanged": true,
+      "published": true,
+      "pushed": true,
+      "rawIndexVersion": "7.5.8.1401",
+      "rawIndexLastUpdate": 1796304624,
+      "rawCheckedUTC": "2026-12-03T13:32:38.960877+00:00",
+      "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401",
+      "versionRule": "Reborn 7.5.8.14 → 7.5.8.1401（尾段14×100+1）",
+      "sourceCommitMeaning": "sourceCodeCommit为正式DLL的构建源码提交，sourceRepositoryCommit包含相同源码和ZIP，发布证明提交另行记录元数据。"
     }
   ],
   "stateMeaning": "source固定已检查上游目标；integrated与lastIntegration记录已提交整合；lastValidation绑定正式构建源码和DLL；lastRelease记录双仓制品发布。workingTreeIntegrationHistory与workingTreeValidationHistory保留提交前各阶段证据。",

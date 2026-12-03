@@ -17,8 +17,8 @@
     "releaseCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098"
   },
   "commonAncestor": "6a8f5f3042591012c99754ff1c5fe7dc31ef3fa8",
-  "sourceManifestSHA256": "35e1966761e2e976555313beb5820571e6a3bc623c87a8f19b415246ab0bb807",
-  "validationEvidence": "D:\\mod-source\\outputs\\sync-20261203",
+  "sourceManifestSHA256": "3e9c7709410d7300c81a4ab0612895c6657eed8623834571eb638cc7c74b78d0",
+  "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401",
   "upstreamPathCounts": {
     "reborn": 575,
     "awgil": 267
@@ -11249,8 +11249,8 @@
     }
   ],
   "committed": true,
-  "pushed": false,
-  "published": false,
+  "pushed": true,
+  "published": true,
   "staticChecks": {
     "gitDiffCheck": {
       "exitCode": 0,
@@ -11271,8 +11271,42 @@
     "originalWorktreeFilesMatch": 33,
     "towerAndMapFilesMatch": 433
   },
-  "validationResultSHA256": "f186d499c3b94d4c01d7f025d4612b60056f6bf2042697097348d15f24eef1f3",
+  "validationResultSHA256": "2059663c70dca5aac52202f411319ba2bcf39f7415cc470107805682a345e768",
   "sourceCodeCommit": "c406945a8a435a715c6a89c2f60a1a33863078dc",
   "releaseVersion": "7.5.8.1401",
-  "releaseValidationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401"
+  "releaseValidationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401",
+  "preReleaseWorkingTreeManifestSHA256": "35e1966761e2e976555313beb5820571e6a3bc623c87a8f19b415246ab0bb807",
+  "preReleaseValidationResultSHA256": "f186d499c3b94d4c01d7f025d4612b60056f6bf2042697097348d15f24eef1f3",
+  "integrationEvidence": "D:\\mod-source\\outputs\\sync-20261203",
+  "sourcePublicationCommit": "53fffea7241d980fe2181284b0e78b7270a47105",
+  "distributionPublicationCommit": "5334661e05138d67b794993c70297dbbff169a2d",
+  "zipSHA256": "c83a0e91ee2ad4a9f7429b8ac004379a516bd8aeaf18c35bda09f87dabad4adf",
+  "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1401\\源码清单.json",
+  "releaseStaticChecks": {
+    "projectRules": 0,
+    "changedCSharpFiles": 568,
+    "gitDiffCheck": 0,
+    "protectedComparator": 1,
+    "reviewedProtectedChanges": [
+      "BossMod/Modules/Stormblood/Alliance/A33ThunderGod/A33ThunderGod.cs",
+      "BossMod/Modules/Stormblood/Alliance/A33ThunderGod/A33ThunderGodEnums.cs",
+      "BossMod/Modules/Stormblood/Alliance/A33ThunderGod/A33ThunderGodStates.cs",
+      "BossMod/Modules/Stormblood/Alliance/A34UltimaP1/A34UltimaP1.cs",
+      "BossMod/Modules/Stormblood/Alliance/A34UltimaP1/A34UltimaP1Enums.cs",
+      "BossMod/Modules/Stormblood/Alliance/A34UltimaP1/A34UltimaP1States.cs",
+      "BossMod/Modules/Stormblood/Alliance/A35UltimaP2/A35UltimaP2.cs",
+      "BossMod/Modules/Stormblood/Alliance/A35UltimaP2/A35UltimaP2States.cs"
+    ],
+    "originalFilesPreserved": true,
+    "sourceCommitMatchesManifest": true,
+    "checkoutTextNormalization": [
+      "BossMod/Framework/Fonts/BuildArenaFont.bat",
+      "BossMod/Framework/Fonts/arena-icons.charset",
+      "BossMod/Framework/Fonts/arena-text.charset",
+      "BossMod/Framework/Shaders/CompileShaders.bat",
+      "BossMod/Framework/Shaders/zone_wave.hlsli",
+      "BossMod/ThirdParty/.editorconfig"
+    ],
+    "testCommitMatchesManifest": true
+  }
 }
