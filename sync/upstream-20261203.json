@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "date": "2026-12-03",
   "baseCommit": "4ed0722e71132582da8e4d8f17392c196eaefebb",
-  "sourceState": "未提交工作区",
+  "sourceState": "已提交源码",
   "integrationPolicy": "Reborn 主线及 awgil 选择性整合，具体差异以逐路径审计和工作区源码清单为准。",
   "reborn": {
     "baseline": "1aa85181088a2f4f12c694f6ade96e14b6ce7d64",
@@ -11248,7 +11248,7 @@
       "hashMode": "原始字节"
     }
   ],
-  "committed": false,
+  "committed": true,
   "pushed": false,
   "published": false,
   "staticChecks": {
@@ -11271,5 +11271,8 @@
     "originalWorktreeFilesMatch": 33,
     "towerAndMapFilesMatch": 433
   },
-  "validationResultSHA256": "f186d499c3b94d4c01d7f025d4612b60056f6bf2042697097348d15f24eef1f3"
+  "validationResultSHA256": "f186d499c3b94d4c01d7f025d4612b60056f6bf2042697097348d15f24eef1f3",
+  "sourceCodeCommit": "c406945a8a435a715c6a89c2f60a1a33863078dc",
+  "releaseVersion": "7.5.8.1401",
+  "releaseValidationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1401"
 }
