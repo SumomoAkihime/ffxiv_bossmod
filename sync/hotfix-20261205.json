@@ -16,7 +16,7 @@
   "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1402",
   "sourceManifestSHA256": "b6985eb8491482ef540ba121e4e0ad8489f54ef0df0fa69c1ad1c0b6e5256eea",
   "zipSHA256": "baf16e01c8c80d147ddb926feb0c6aff6c8e60b691d0da4fa6f14f796aa891d9",
-  "validationResultSHA256": "f208ba8861a3688c37c7df280e16569ec769b28cb0167d292157bd82c0bd15e6",
+  "validationResultSHA256": "4f1b65f0885abff2f1b3ba7f846906af8f23221c0b95c04ff83a70d3e5b485d8",
   "staticChecks": {
     "projectRules": 0,
     "changedCSharpFilesChecked": 49,
@@ -26,5 +26,9 @@
     "testCopiesMatch": true,
     "priorWorktreeFilesPreserved": 33,
     "towerAndMapFilesPreserved": 433
-  }
+  },
+  "published": true,
+  "sourcePublicationCommit": "ccfe73b65565b27d63d05a16b35b3facb5fae47e",
+  "distributionPublicationCommit": "31dc7022986335d45e0f206238277b512ec05786",
+  "rawIndexVersion": "7.5.8.1402"
 }
