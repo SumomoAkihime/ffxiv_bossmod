@@ -201,7 +201,7 @@ public sealed class SAM(RotationModuleManager manager, Actor player) : Attackxan
 
         var dotTarget = ResolveTargetOverride(strategy.Higanbana) ?? primaryTarget;
 
-        (BestDotTarget, TargetDotLeft) = SelectDotTarget(strategy, dotTarget, HiganbanaLeft, 2);
+        (BestDotTarget, TargetDotLeft) = SelectDotTarget(strategy, dotTarget, HiganbanaLeft, 2, range: 6);
 
         switch (strategy.Higanbana.Value)
         {

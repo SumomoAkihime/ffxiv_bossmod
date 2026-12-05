@@ -153,7 +153,7 @@ public sealed class KageSGE(RotationModuleManager manager, Actor player) : KageS
         var gauge = World.Client.GetGauge<SageGauge>();
         Gall = gauge.Addersgall;
         Sting = gauge.Addersting;
-        Eukrasia = gauge.EukrasiaActive;
+        Eukrasia = gauge.EukrasiaActive || SelfStatusLeft(SID.Eukrasia) > 0;
 
         var numAround = ForceST ? 0 : Hints.NumPriorityTargetsInAOECircle(Player.Position, 5);
         AOEMode = Unlocked(AID.Dyskrasia) && UseAOE(strategy.AOE.Value, numAround, 3);
@@ -203,7 +203,8 @@ public sealed class KageSGE(RotationModuleManager manager, Actor player) : KageS
         {
             if (allowDotAoE)
                 PushGCD(AID.Dyskrasia, Player, 60);
-            PushGCD(AID.Dosis, DotTarget(strategy, target) ?? target.Actor, 59);
+            if (DotTarget(strategy, target) is { } dotTarget)
+                PushGCD(AID.EukrasianDosis, dotTarget, 59);
             return;
         }
 
@@ -251,8 +252,10 @@ public sealed class KageSGE(RotationModuleManager manager, Actor player) : KageS
 
     private Actor? DotTarget(in Strategy strategy, Enemy target)
     {
+        if (strategy.Dot.Value == DotStrategy.Delay)
+            return null;
         if (strategy.Dot.Value == DotStrategy.Force)
-            return JustUsed(AID.EukrasianDosisIII, 5) || JustUsed(AID.EukrasianDosisII, 5) || JustUsed(AID.EukrasianDosis, 5) ? null : target.Actor;
+            return !CanApplyDot(target, 25) || JustUsed(AID.EukrasianDosisIII, 5) || JustUsed(AID.EukrasianDosisII, 5) || JustUsed(AID.EukrasianDosis, 5) ? null : target.Actor;
         return DotTargetFor(target, DotLeft, DotRefresh, CombatTime < 40 ? 12 : 8, strategy.Dot.Value == DotStrategy.Automatic);
     }
 

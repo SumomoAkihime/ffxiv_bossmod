@@ -51,7 +51,8 @@ public sealed class SCH(RotationModuleManager manager, Actor player) : Castxan<A
     public enum GCDPriority
     {
         None = 0,
-        Filler = 2
+        Filler = 2,
+        Dot = DotGCDPriority
     }
 
     public int Aetherflow;
@@ -124,10 +125,10 @@ public sealed class SCH(RotationModuleManager manager, Actor player) : Castxan<A
         }
 
         if (!CanFitGCD(TargetDotLeft, 1))
-            PushGCD(AID.Bio1, BestDotTarget, GCDPriority.Filler, useOnDyingTarget: false);
+            PushGCD(AID.Bio1, BestDotTarget, GCDPriority.Dot, useOnDyingTarget: false);
 
         if (RaidBuffsLeft > 0 && !CanFitGCD(RaidBuffsLeft, 1))
-            PushGCD(AID.Bio1, BestDotTarget, GCDPriority.Filler, useOnDyingTarget: false);
+            PushGCD(AID.Bio1, BestDotTarget, GCDPriority.Dot, useOnDyingTarget: false);
 
         // for about 8 levels starting at 46, art of war (aoe) is our best single target action
         var rangeToTarget = Unlocked(AID.ArtOfWar1) && !Unlocked(AID.Broil1) ? 5 : 25;

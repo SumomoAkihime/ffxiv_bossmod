@@ -353,11 +353,11 @@ public abstract class KageShared<TStrategy>(RotationModuleManager manager, Actor
 
     protected Actor? DotTargetFor(AIHints.Enemy target, Func<Actor, float> dotLeft, float refresh, float buffRefresh, bool spread, float range = 25)
     {
-        if (DotWorthIt(target) && (dotLeft(target.Actor) < refresh || RaidBuffsLeft > GCD && RaidBuffsLeft < GCD + GCDLength && dotLeft(target.Actor) < buffRefresh))
+        if (CanApplyDot(target, range) && DotWorthIt(target) && (dotLeft(target.Actor) < refresh || RaidBuffsLeft > GCD && RaidBuffsLeft < GCD + GCDLength && dotLeft(target.Actor) < buffRefresh))
             return target.Actor;
         if (!spread)
             return null;
-        return Hints.PriorityTargets.Where(e => e != target && Player.DistanceToHitbox(e.Actor) <= range && DotWorthIt(e) && dotLeft(e.Actor) < refresh).MaxBy(e => e.Actor.HPMP.CurHP)?.Actor;
+        return Hints.PriorityTargets.Where(e => e != target && CanApplyDot(e, range) && DotWorthIt(e) && dotLeft(e.Actor) < refresh).MaxBy(e => e.Actor.HPMP.CurHP)?.Actor;
     }
 
     protected float MaxDotLeft<SID>(Actor target, params SID[] sids) where SID : Enum

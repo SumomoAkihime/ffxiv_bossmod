@@ -50,7 +50,8 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
     public enum GCDPriority
     {
         None = 0,
-        Filler = 2
+        Filler = 2,
+        Dot = DotGCDPriority
     }
 
     public uint Lily;
@@ -97,7 +98,7 @@ public sealed class WHM(RotationModuleManager manager, Actor player) : Castxan<A
         GoalZoneCombined(strategy, 25, Hints.GoalAOECircle(8), AID.Holy, minHolyTargets);
 
         if (!CanFitGCD(TargetDotLeft, 1))
-            PushGCD(AID.Aero, BestDotTarget, GCDPriority.Filler, useOnDyingTarget: false);
+            PushGCD(AID.Aero, BestDotTarget, GCDPriority.Dot, useOnDyingTarget: false);
 
         if (BloodLily == 3 && NumRangedAOETargets > 0)
         {

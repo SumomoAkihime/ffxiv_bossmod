@@ -177,6 +177,11 @@ public abstract class RotationModule(RotationModuleManager manager, Actor player
 
     protected float StatusDuration(DateTime expireAt) => Math.Max((float)(expireAt - World.CurrentTime).TotalSeconds, 0.0f);
 
+    protected bool CanApplyDot(AIHints.Enemy? enemy, float range)
+        => enemy is { ForbidDOTs: false, Actor: { IsAlly: false, IsDeadOrDestroyed: false, IsTargetable: true } }
+            && Player.DistanceToHitbox(enemy.Actor) <= range
+            && (ActionManagerEx.Instance == null || ActionManagerEx.CheckTargetLoS(enemy.Actor.InstanceID));
+
     // this also checks pending statuses
     // note that we check pending statuses first - otherwise we get the same problem with double refresh if we try to refresh early (we find old status even though we have pending one)
     protected (float Left, int Stacks) StatusDetails(Actor? actor, uint sid, ulong sourceID, float pendingDuration = 1000)

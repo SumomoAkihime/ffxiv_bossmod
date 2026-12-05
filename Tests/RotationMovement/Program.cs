@@ -222,6 +222,7 @@ class Program
             Console.WriteLine("验证：UIMigration20261125Tests");
             UIMigration20261125Tests.Run(manager, Check);
             Upstream20261203Tests.Run(manager, Check);
+            DotTargetingTests.Run(manager, player, hints, Check);
             Console.WriteLine($"完整循环与移动回归通过：{checks} 项断言。");
         }
         finally { ImGui.DestroyContext(imgui); }

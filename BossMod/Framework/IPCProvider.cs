@@ -342,6 +342,20 @@ sealed class IPCProvider : IDisposable
             return false;
         });
 
+        IEnumerable<Type> activeAutorotModules(bool includeMultibox) => autorotation.Presets
+            .Where(p => includeMultibox || p.Name != "VBM Multibox")
+            .SelectMany(p => p.Modules)
+            .Select(m => m.Type);
+        Register("Rotation.IsAutorotationActive", () => activeAutorotModules(true).Any(t => t.Namespace != "BossMod.Autorotation.MiscAI"));
+        Register("Rotation.IsAutoTargetActive", () => activeAutorotModules(false).Any(t => t == typeof(Autorotation.MiscAI.AutoTarget)));
+
+        var tweaksConfig = Service.Config.Get<ActionTweaksConfig>();
+        Register("Rotation.ActionTweaks.IsManualQueueEnabled", () => tweaksConfig.UseManualQueue);
+        Register("Rotation.ActionTweaks.IsSmartTargetingEnabled", () => tweaksConfig.UseManualQueue && tweaksConfig.SmartTargets);
+
+        // Legacy AI only controls movement here. Preset-based targeting is reported above.
+        Register("AI.IsAutoTargetEnabled", () => false);
+
         Register("Presets.ListAll", () => autorotation.Database.Presets.AllPresets.Select(p => p.Name).ToList());
         Register("Presets.Get", (string name) =>
         {

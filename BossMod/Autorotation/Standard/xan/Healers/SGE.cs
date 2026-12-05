@@ -71,7 +71,7 @@ public sealed class SGE(RotationModuleManager manager, Actor player) : Castxan<A
         Gall = gauge.Addersgall;
         Sting = gauge.Addersting;
         NextGall = MathF.Max(0, 20f - gauge.AddersgallTimer / 1000f);
-        Eukrasia = gauge.EukrasiaActive;
+        Eukrasia = gauge.EukrasiaActive || SelfStatusLeft(SID.Eukrasia) > 0;
 
         (BestPhlegmaTarget, NumPhlegmaTargets) = SelectTarget(strategy, primaryTarget, 6, IsSplashTarget);
         (BestRangedAOETarget, NumRangedAOETargets) = SelectTarget(strategy, primaryTarget, 25, IsSplashTarget);
@@ -99,15 +99,12 @@ public sealed class SGE(RotationModuleManager manager, Actor player) : Castxan<A
 
         GoalZoneCombined(strategy, 25, Hints.GoalAOECircle(5), AID.Dyskrasia, 2);
 
-        if (!Player.InCombat && Unlocked(AID.Eukrasia) && !Eukrasia)
-            PushGCD(AID.Eukrasia, Player);
-
-        if (Unlocked(AID.Eukrasia) && !CanFitGCD(TargetDotLeft, 1))
+        if (Unlocked(AID.Eukrasia) && BestDotTarget != null && !CanFitGCD(TargetDotLeft, 1))
         {
-            if (!Eukrasia)
-                PushGCD(AID.Eukrasia, Player);
-
-            PushGCD(AID.Dosis, BestDotTarget);
+            if (Eukrasia)
+                PushGCD(AID.EukrasianDosis, BestDotTarget, DotGCDPriority);
+            else
+                PushGCD(AID.Eukrasia, Player, DotGCDPriority);
         }
 
         if (ReadyIn(AID.Pneuma) <= GCD && NumPneumaTargets > 1)
@@ -124,14 +121,15 @@ public sealed class SGE(RotationModuleManager manager, Actor player) : Castxan<A
         if (NumRangedAOETargets > 1 && Sting > 0)
             PushGCD(AID.Toxikon, BestPhlegmaTarget);
 
-        if (NumAOETargets > 1)
+        if (!Eukrasia && NumAOETargets > 1)
             PushGCD(AID.Dyskrasia, Player);
 
-        PushGCD(AID.Dosis, primaryTarget);
+        if (!Eukrasia)
+            PushGCD(AID.Dosis, primaryTarget);
 
         if (NumRangedAOETargets > 0 && Sting > 0)
             PushGCD(AID.Toxikon, BestRangedAOETarget);
-        if (NumAOETargets > 0)
+        if (!Eukrasia && NumAOETargets > 0)
             PushGCD(AID.Dyskrasia, Player);
     }
 
@@ -177,14 +175,10 @@ public sealed class SGE(RotationModuleManager manager, Actor player) : Castxan<A
         if (x == null)
             return float.MaxValue;
 
+        var longest = 0f;
         foreach (var stat in DotStatus)
-        {
-            var dur = StatusDetails(x, (uint)stat, Player.InstanceID).Left;
-            if (dur > 0)
-                return dur;
-        }
-
-        return 0;
+            longest = Math.Max(longest, StatusDetails(x, (uint)stat, Player.InstanceID).Left);
+        return longest;
     }
 
     private void AutoKardia(in Strategy strategy)

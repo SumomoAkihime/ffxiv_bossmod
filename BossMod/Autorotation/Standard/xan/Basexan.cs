@@ -92,6 +92,7 @@ public abstract class Basexan<AID, TraitID, TValues>(RotationModuleManager manag
 
     public const float DefaultOGCDPriority = ActionQueue.Priority.Low + 1;
     public const float DefaultGCDPriority = ActionQueue.Priority.High + 2;
+    protected const int DotGCDPriority = 3;
 
     protected AID ComboLastMove => (AID)(object)World.Client.ComboState.Action;
 
@@ -315,9 +316,11 @@ public abstract class Basexan<AID, TraitID, TValues>(RotationModuleManager manag
     /// <param name="getTimer"></param>
     /// <param name="maxAllowedTargets"></param>
     /// <returns></returns>
-    protected (Enemy? Target, P Timer) SelectDotTarget<P>(in IStrategyCommon strategy, Enemy? initial, Func<Actor?, P> getTimer, int maxAllowedTargets) where P : struct, IComparable
+    protected (Enemy? Target, P Timer) SelectDotTarget<P>(in IStrategyCommon strategy, Enemy? initial, Func<Actor?, P> getTimer, int maxAllowedTargets, float range = 25) where P : struct, IComparable
     {
-        var forbidden = initial?.ForbidDOTs ?? false;
+        var forbidden = !CanApplyDot(initial, range);
+        if (strategy.AOE == AOEStrategy.ForceST)
+            return forbidden ? (null, getTimer(null)) : (initial, getTimer(initial?.Actor));
         switch (strategy.Targeting)
         {
             case Targeting.Manual:
@@ -329,7 +332,7 @@ public abstract class Basexan<AID, TraitID, TValues>(RotationModuleManager manag
                 break;
         }
 
-        var newTarget = initial;
+        var newTarget = forbidden ? null : initial;
         var initialTimer = forbidden ? getTimer(null) : getTimer(initial?.Actor);
         var newTimer = initialTimer;
 
@@ -342,6 +345,9 @@ public abstract class Basexan<AID, TraitID, TValues>(RotationModuleManager manag
 
             if (++numTargets > maxAllowedTargets)
                 return (null, getTimer(null));
+
+            if (!CanApplyDot(dotTarget, range))
+                continue;
 
             var thisTimer = getTimer(dotTarget.Actor);
             if (thisTimer.CompareTo(newTimer) < 0)

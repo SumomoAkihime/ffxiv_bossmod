@@ -114,13 +114,13 @@ public sealed class BRD(RotationModuleManager manager, Actor player) : Attackxan
         var ijDelay = ApplicationDelay.Get((uint)AID.IronJaws);
 
         if (CanFitGCD(TargetDotLeft.Min - ijDelay) && !CanFitGCD(TargetDotLeft.Min - ijDelay, 1))
-            PushGCD(AID.IronJaws, BestDotTarget);
+            PushGCD(AID.IronJaws, BestDotTarget, DotGCDPriority + 2);
 
         if (!CanFitGCD(TargetDotLeft.Wind, 1))
-            PushGCD(AID.Windbite, BestDotTarget);
+            PushGCD(AID.Windbite, BestDotTarget, DotGCDPriority + 1);
 
         if (!CanFitGCD(TargetDotLeft.Poison, 1))
-            PushGCD(AID.VenomousBite, BestDotTarget);
+            PushGCD(AID.VenomousBite, BestDotTarget, DotGCDPriority);
 
         if (BlastArrow > GCD)
             PushGCD(AID.BlastArrow, BestLineTarget, setRotation: NumLineTargets > 1);

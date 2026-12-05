@@ -557,7 +557,7 @@ public sealed class KageSAM(RotationModuleManager manager, Actor player) : KageS
 
     private bool BanaWanted(Enemy e, float minLife)
     {
-        if (e.ForbidDOTs || DowntimeIn < 15)
+        if (!CanApplyDot(e, 6) || DowntimeIn < 15)
             return false;
         if (!TimeToKill.WorthDot(Bossmods.ActiveModule, e.Actor, minLife))
             return false;
