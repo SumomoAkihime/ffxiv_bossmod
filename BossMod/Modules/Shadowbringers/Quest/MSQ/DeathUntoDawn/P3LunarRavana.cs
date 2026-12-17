@@ -30,32 +30,37 @@ class GrahaAI(BossModule module, WorldState ws) : QuestBattle.UnmanagedRotation(
 
     protected override void Exec(Actor? primaryTarget)
     {
-        var alladds = module.Enemies(_adds);
-        var count = alladds.Count;
-        var adds = new List<Actor>(count);
-
-        for (var i = 0; i < count; ++i)
+        var adds = module.Enemies(_adds);
+        var positions = new List<WPos>(adds.Count);
+        var needsBreak = false;
+        var inRange = false;
+        foreach (var add in adds)
         {
-            var a = adds[i];
-            if (a.IsTargetable && !a.IsDead)
-            {
-                adds.Add(a);
+            if (!add.IsTargetable || add.IsDead)
                 continue;
+
+            var position = add.Position;
+            positions.Add(position);
+            if (ShouldBreak(add))
+            {
+                needsBreak = true;
+                inRange |= position.InCircle(Player.Position, 20f);
             }
-            if (ShouldBreak(a) && a.Position.InCircle(Player.Position, 20f))
-                UseAction(RID.Break, Player);
         }
 
-        Hints.GoalZones.Add(pos =>
-           {
-               var count = 0;
-               for (var i = 0; i < count; ++i)
-               {
-                   if (adds[i].Position.InCircle(pos, 20f))
-                       ++count;
-               }
-               return count;
-           });
+        if (needsBreak)
+        {
+            Hints.GoalZones.Add(pos =>
+            {
+                var hits = 0;
+                foreach (var position in positions)
+                    if (position.InCircle(pos, 20f))
+                        ++hits;
+                return hits;
+            });
+            if (inRange)
+                UseAction(RID.Break, Player);
+        }
 
         if (MP >= 1000 && Player.HPMP.CurHP * 3 < Player.HPMP.MaxHP)
             UseAction(RID.CureII, Player);
@@ -119,6 +124,13 @@ class LunarRavanaStates : StateMachineBuilder
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, GroupType = BossModuleInfo.GroupType.Quest, GroupID = 69602, NameID = 10037)]
 public class LunarRavana(WorldState ws, Actor primary) : BossModule(ws, primary, new(-144f, 83f), new ArenaBoundsCircle(20f))
 {
-    protected override void DrawEnemies(int pcSlot, Actor pc) => Arena.Actors(WorldState.Actors.Where(x => !x.IsAlly));
+    protected override void DrawEnemies(int pcSlot, Actor pc)
+    {
+        foreach (var a in WorldState.Actors)
+        {
+            if (!a.IsAlly)
+                Arena.Actor(a);
+        }
+    }
     protected override bool CheckPull() => Raid.Player()?.InCombat == true;
 }

@@ -302,7 +302,7 @@ public sealed class BLM(RotationModuleManager manager, Actor player) : Castxan<A
         GoalZoneSingle(25);
 
         if (Player.InCombat && World.Actors.FirstOrDefault(x => x.OID == 0x179 && x.OwnerID == Player.InstanceID) is Actor ll)
-            Hints.GoalZones.Add(p => p.InCircle(ll.Position, 3) ? 0.5f : 0f);
+            Hints.GoalZones.Add(AIHints.GoalSingleTarget(ll.Position, 3, 0.5f));
 
         if (strategy.Zeninage.IsEnabled() && RaidBuffsLeft > GCD && DutyActionReadyIn(PhantomID.Zeninage) <= GCD)
             PushGCD((AID)PhantomID.Zeninage, primaryTarget, GCDPriority.Max);

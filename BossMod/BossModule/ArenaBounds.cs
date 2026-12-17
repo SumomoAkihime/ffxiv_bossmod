@@ -323,6 +323,18 @@ public sealed class ArenaBoundsCustom : ArenaBounds
     private readonly float offset;
     public readonly WPos Center;
 
+    public ArenaBoundsCustom(float radius, RelSimplifiedComplexPolygon polygon, float mapResolution = 0.5f)
+        : base(radius, mapResolution)
+    {
+        Shape = polygon;
+        Center = default;
+        polygon.VerifyPolygonIndexExistance().GetBounds(out WDir minimum, out WDir maximum);
+        HalfWidth = (maximum.X - minimum.X) * 0.5f;
+        HalfHeight = (maximum.Z - minimum.Z) * 0.5f;
+        ArenaStencilExclusions = [];
+        _worldProjectionClip = polygon;
+    }
+
     public ArenaBoundsCustom(Shape[] UnionShapes, Shape[]? DifferenceShapes = null, Shape[]? AdditionalShapes = null, float MapResolution = 0.5f, float ScaleFactor = 1f, bool AllowObstacleMap = false, float Offset = default, bool AdjustForHitboxInwards = false, bool AdjustForHitboxOutwards = false, ArenaProjectionLayer[]? WorldProjectionLayers = null, Shape[]? ArenaStencilExclusions = null, bool AllowDrawing3DArenaBounds = true)
     : base(BuildBounds(UnionShapes, DifferenceShapes ?? [], AdditionalShapes ?? [], ScaleFactor, AdjustForHitboxInwards, AdjustForHitboxOutwards, out var poly, out var center, out var halfWidth, out var halfHeight), MapResolution, ScaleFactor, AllowObstacleMap, AllowDrawing3DArenaBounds)
     {

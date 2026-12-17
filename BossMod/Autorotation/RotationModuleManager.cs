@@ -24,8 +24,10 @@ public sealed class RotationModuleManager : IDisposable
     public readonly AIHints Hints;
     public PlanExecution? Planner { get; private set; }
     public event Action? PlannedActionsChanged;
+    internal event Action<Preset>? PresetDeactivated;
     private readonly PartyRolesConfig _prc = Service.Config.Get<PartyRolesConfig>();
     private readonly EventSubscriptions _subscriptions;
+    private readonly bool _allowMovementModules;
     private List<(int index, ActiveModule module)>? _activeModules;
     private IEnumerable<ActiveModule> ActiveModulesFlat => _activeModules?.Select(m => m.module) ?? [];
     private bool WantsLoSFix => ActiveModulesFlat.Any(m => m.Module.WantsLoSFix);
@@ -46,7 +48,10 @@ public sealed class RotationModuleManager : IDisposable
     public LineOfSightFix? LoSFix { get; private set; }
 
     // A movement module owns even an empty/stop result; legacy AI must not fill it in.
-    public bool MovementModuleActive { get; private set; }
+    private RotationModule? _movementOwner;
+    private bool _disposed;
+    public bool MovementModuleActive => _movementOwner != null;
+    internal bool DutyRecorderPlayback { get; private set; }
 
     public volatile float LastRasterizeMs;
     public volatile float LastPathfindMs;
@@ -77,14 +82,32 @@ public sealed class RotationModuleManager : IDisposable
 
     public static bool IsTransformStatus(ActorStatus st) => TransformationStatuses.Contains(st.ID);
 
-    public RotationModuleManager(RotationDatabase db, BossModuleManager bmm, AIHints hints, int playerSlot = PartyState.PlayerSlot)
+    public static bool HasTransformationStatus(Actor actor)
     {
+        var statuses = actor.Statuses;
+        for (var i = 0; i < statuses.Length; ++i)
+        {
+            if (statuses[i].ID != 0u && TransformationStatuses.Contains(statuses[i].ID))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public RotationModuleManager(RotationDatabase db, BossModuleManager bmm, AIHints hints, int playerSlot = PartyState.PlayerSlot)
+        : this(db, bmm, hints, true, playerSlot) { }
+
+    public RotationModuleManager(RotationDatabase db, BossModuleManager bmm, AIHints hints, bool allowMovementModules, int playerSlot = PartyState.PlayerSlot)
+    {
+        _allowMovementModules = allowMovementModules;
         Database = db;
         Bossmods = bmm;
         PlayerSlot = playerSlot;
         Hints = hints;
         _subscriptions = new
         (
+            WorldState.CurrentZoneChanged.Subscribe(_ => DirtyActiveModules(true)),
             WorldState.Actors.Added.Subscribe(a => DirtyActiveModules(PlayerInstanceId == a.InstanceID)),
             WorldState.Actors.Removed.Subscribe(a => DirtyActiveModules(PlayerInstanceId == a.InstanceID)),
             WorldState.Actors.ClassChanged.Subscribe(a => DirtyActiveModules(PlayerInstanceId == a.InstanceID)),
@@ -103,12 +126,36 @@ public sealed class RotationModuleManager : IDisposable
 
     public void Dispose()
     {
+        if (_disposed)
+            return;
+        _disposed = true;
+        foreach (var preset in Presets)
+            PresetDeactivated?.Invoke(preset);
+        DirtyActiveModules(true);
         _subscriptions.Dispose();
+    }
+
+    private void SetMovementOwner(RotationModule? owner)
+    {
+        if (_movementOwner == owner)
+            return;
+        if (_movementOwner is MiscAI.NormalMovement previous)
+        {
+            previous.Suspend();
+            if (MiscAI.NormalMovement.Instance == previous)
+                MiscAI.NormalMovement.Instance = null;
+        }
+        _movementOwner = owner;
+        // Replay and suggestion managers must never publish an instance to the live game.
+        if (owner is MiscAI.NormalMovement current && AI.AIManager.Instance?.Autorot == this)
+            MiscAI.NormalMovement.Instance = current;
     }
 
     public void Update(float estimatedAnimLockDelay, bool isMoving, bool dutyRecorder)
     {
-        MovementModuleActive = false;
+        if (_disposed)
+            return;
+        DutyRecorderPlayback = dutyRecorder;
 
         // see whether current plan matches what should be active, and update if not; only rebuild actions if there is no active override
         var expectedPlan = CalculateExpectedPlan();
@@ -134,7 +181,10 @@ public sealed class RotationModuleManager : IDisposable
 
         // trying to change target or use actions is a waste of cpu cycles during duty recorder playback
         if (dutyRecorder)
+        {
+            SetMovementOwner(null);
             return;
+        }
 
         // forced target update
         if (Hints.ForcedTarget == null && Presets.Count == 0 && Planner?.ActiveForcedTarget(WorldState, PlayerSlot) is var forced && forced != null)
@@ -146,16 +196,19 @@ public sealed class RotationModuleManager : IDisposable
 
         // auto actions
         var target = Hints.ForcedTarget ?? WorldState.Actors.Find(Player?.TargetID ?? 0);
+        var modifiers = Preset.CurrentModifiers();
+        var movementSelected = false;
         foreach (var (slot, m) in _activeModules ?? [])
         {
             if (m.Definition.Order == RotationModuleOrder.Movement)
             {
                 // The first selected movement module wins, including an explicit stop strategy.
-                if (MovementModuleActive)
+                if (movementSelected)
                     continue;
-                MovementModuleActive = true;
+                movementSelected = true;
+                SetMovementOwner(m.Module);
             }
-            var values = Presets.BoundSafeAt(slot)?.ActiveStrategyOverrides(m.DataIndex) ?? Planner?.ActiveStrategyOverrides(m.DataIndex, WorldState, PlayerSlot) ?? throw new InvalidOperationException("Both preset and plan are null, but there are active modules");
+            var values = Presets.BoundSafeAt(slot)?.ActiveStrategyOverrides(m.DataIndex, modifiers) ?? Planner?.ActiveStrategyOverrides(m.DataIndex, WorldState, PlayerSlot) ?? throw new InvalidOperationException("Both preset and plan are null, but there are active modules");
             m.Module.Execute(values, ref target, estimatedAnimLockDelay, isMoving);
         }
     }
@@ -192,9 +245,15 @@ public sealed class RotationModuleManager : IDisposable
 
     public void Activate(Preset p, bool exclusive = false)
     {
-        var dirty = Presets.Remove(ForceDisable);
+        if (exclusive && Presets.Count == 1 && ReferenceEquals(Presets[0], p))
+            return;
+
         if (exclusive)
-            Presets.Clear();
+        {
+            ReplacePresets([p]);
+            return;
+        }
+        var dirty = Presets.Remove(ForceDisable);
         if (!Presets.Contains(p))
         {
             Presets.Add(p);
@@ -206,33 +265,38 @@ public sealed class RotationModuleManager : IDisposable
     public void Deactivate(Preset p)
     {
         if (Presets.Remove(p))
+        {
+            PresetDeactivated?.Invoke(p);
             DirtyActiveModules(true);
+        }
     }
 
     public void Toggle(Preset p, bool exclusive = false)
     {
-        if (!Presets.Remove(p))
-        {
-            if (exclusive)
-                Presets.Clear();
-            Presets.Add(p);
-        }
-        if (p != ForceDisable)
-            Presets.Remove(ForceDisable);
+        if (Presets.Contains(p))
+            Deactivate(p);
+        else
+            Activate(p, exclusive);
+    }
+
+    public void Clear() => ReplacePresets([]);
+    public void SetForceDisabled() => ReplacePresets([ForceDisable]);
+
+    internal void ReplacePresets(List<Preset> next)
+    {
+        // Reordering or reselecting a preset must not end its IPC session.
+        foreach (var preset in Presets)
+            if (!next.Contains(preset))
+                PresetDeactivated?.Invoke(preset);
+        Presets.Clear();
+        Presets.AddRange(next);
         DirtyActiveModules(true);
     }
 
-    public void Clear()
+    internal void InvalidateMovementGoals(Preset preset)
     {
-        Presets.Clear();
-        DirtyActiveModules(true);
-    }
-
-    public void SetForceDisabled()
-    {
-        Presets.Clear();
-        Presets.Add(ForceDisable);
-        DirtyActiveModules(true);
+        if (_movementOwner is MiscAI.NormalMovement movement && Presets.Contains(preset))
+            movement.InvalidateGoals();
     }
 
     private IEnumerable<Actor> FilteredPartyMembers(StrategyPartyFiltering filter)
@@ -243,25 +307,41 @@ public sealed class RotationModuleManager : IDisposable
             allowedMask.Clear(PlayerSlot);
         if (filter.HasFlag(StrategyPartyFiltering.ExcludeNoPredictedDamage))
         {
-            var predictedDamage = Hints.PredictedDamage.Aggregate(default(BitMask), (s, p) => s | p.Players);
+            var predictedDamage = default(BitMask);
+            var predicted = Hints.PredictedDamage;
+            var count = predicted.Count;
+            for (var i = 0; i < count; ++i)
+            {
+                predictedDamage |= predicted[i].Players;
+            }
             allowedMask &= predictedDamage;
         }
 
         if (allowedMask.None())
             return [];
-        var players = allowedMask != fullMask ? WorldState.Party.WithSlot().IncludedInMask(allowedMask).Actors() : WorldState.Party.WithoutSlot();
-        if ((filter & (StrategyPartyFiltering.ExcludeTanks | StrategyPartyFiltering.ExcludeHealers | StrategyPartyFiltering.ExcludeMelee | StrategyPartyFiltering.ExcludeRanged)) != StrategyPartyFiltering.None)
+        var party = WorldState.Party.WithSlot();
+        var result = new List<Actor>(party.Length);
+        for (var i = 0; i < party.Length; ++i)
         {
-            players = players.Where(p => p.Role switch
+            var (slot, p) = party[i];
+            if (!allowedMask[slot])
             {
-                Role.Tank => !filter.HasFlag(StrategyPartyFiltering.ExcludeTanks),
-                Role.Healer => !filter.HasFlag(StrategyPartyFiltering.ExcludeHealers),
-                Role.Melee => !filter.HasFlag(StrategyPartyFiltering.ExcludeMelee),
-                Role.Ranged => !filter.HasFlag(StrategyPartyFiltering.ExcludeRanged),
+                continue;
+            }
+            var allowed = p.Role switch
+            {
+                Role.Tank => (filter & StrategyPartyFiltering.ExcludeTanks) == 0,
+                Role.Healer => (filter & StrategyPartyFiltering.ExcludeHealers) == 0,
+                Role.Melee => (filter & StrategyPartyFiltering.ExcludeMelee) == 0,
+                Role.Ranged => (filter & StrategyPartyFiltering.ExcludeRanged) == 0,
                 _ => true,
-            });
+            };
+            if (allowed)
+            {
+                result.Add(p);
+            }
         }
-        return players;
+        return result;
     }
 
     private Func<AIHints.Enemy, float> RateEnemy(StrategyEnemySelection criterion) => criterion switch
@@ -292,10 +372,13 @@ public sealed class RotationModuleManager : IDisposable
         var player = Player;
         if (player != null)
         {
-            var isRPMode = player.Statuses.Any(IsTransformStatus);
-            for (int i = 0; i < modules.Count; ++i)
+            var isRPMode = HasTransformationStatus(player);
+            var count = modules.Count;
+            for (var i = 0; i < count; ++i)
             {
                 var def = modules[i].Definition;
+                if (!_allowMovementModules && def.Order == RotationModuleOrder.Movement)
+                    continue;
                 if (!def.Classes[(int)player.Class] || player.Level < def.MinLevel || player.Level > def.MaxLevel)
                     continue;
                 if (!def.CanUseWhileRoleplaying && isRPMode)
@@ -310,6 +393,7 @@ public sealed class RotationModuleManager : IDisposable
     {
         if (condition)
         {
+            SetMovementOwner(null);
             LastRasterizeMs = 0;
             LastPathfindMs = 0;
             _activeModules = null;

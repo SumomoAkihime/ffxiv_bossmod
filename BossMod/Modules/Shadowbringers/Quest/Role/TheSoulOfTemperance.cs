@@ -37,13 +37,13 @@ class Repose(BossModule module) : BossComponent(module)
     {
         static bool SleepProof(Actor a)
         {
-            if (a.Statuses.Any(x => x.ID is 1967u or 1968u))
+            if (a.FindStatus(1967u) != null || a.FindStatus(1968u) != null)
                 return true;
 
-            return a.PendingStatuses.Any(s => s.StatusId == 3);
+            return a.PendingStatuses.Exists(s => s.StatusId == 3);
         }
 
-        if (WorldState.Actors.FirstOrDefault(x => x.IsTargetable && !x.IsAlly && x.OID != (uint)OID.Boss && !SleepProof(x)) is Actor e)
+        if (WorldState.Actors.FirstMatching(x => x.IsTargetable && !x.IsAlly && x.OID != (uint)OID.Boss && !SleepProof(x)) is Actor e)
             hints.ActionsToExecute.Push(ActionID.MakeSpell(WHM.AID.Repose), e, ActionQueue.Priority.VeryHigh, castTime: 2.5f);
     }
 }
@@ -56,7 +56,7 @@ class SophrosyneStates : StateMachineBuilder
             .ActivateOnEnter<HolyBlur>()
             .ActivateOnEnter<Focus>()
             .ActivateOnEnter<Repose>()
-            .Raw.Update = () => module.Enemies((uint)OID.BossP2).Any(x => x.IsTargetable);
+            .Raw.Update = () => module.Enemies((uint)OID.BossP2).Exists(x => x.IsTargetable) || module.WorldState.CurrentCFCID != 673;
         TrivialPhase(1)
             .ActivateOnEnter<SanctifiedAero>()
             .ActivateOnEnter<SanctifiedStone>()
@@ -65,7 +65,7 @@ class SophrosyneStates : StateMachineBuilder
             .ActivateOnEnter<ForceOfRestraint>()
             .ActivateOnEnter<SanctifiedHoly1>()
             .ActivateOnEnter<SanctifiedHoly2>()
-            .Raw.Update = () => module.Enemies((uint)OID.BossP2).All(x => x.IsDeadOrDestroyed);
+            .Raw.Update = () => module.Enemies((uint)OID.BossP2).TrueForAll(x => x.IsDeadOrDestroyed) || module.WorldState.CurrentCFCID != 673;
     }
 }
 
@@ -74,5 +74,12 @@ public class Sophrosyne(WorldState ws, Actor primary) : BossModule(ws, primary, 
 {
     protected override bool CheckPull() => PrimaryActor.InCombat;
 
-    protected override void DrawEnemies(int pcSlot, Actor pc) => Arena.Actors(WorldState.Actors.Where(x => !x.IsAlly));
+    protected override void DrawEnemies(int pcSlot, Actor pc)
+    {
+        foreach (var a in WorldState.Actors)
+        {
+            if (!a.IsAlly)
+                Arena.Actor(a);
+        }
+    }
 }

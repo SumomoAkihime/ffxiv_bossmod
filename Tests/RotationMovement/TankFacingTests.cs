@@ -1,6 +1,7 @@
 ﻿using BossMod;
 using BossMod.Autorotation;
 using BossMod.Autorotation.MiscAI;
+using BossMod.Pathfinding;
 
 static class TankFacingTests
 {
@@ -8,6 +9,9 @@ static class TankFacingTests
     {
         var hints = manager.Hints;
         var savedPosition = player.PosRot;
+        var savedClass = player.Class;
+        var savedCast = player.CastInfo;
+        var savedMovement = NormalMovement.Instance;
         var savedBossPosition = boss.PosRot;
         var savedTarget = boss.TargetID;
         var savedModule = manager.Bossmods.ActiveModule;
@@ -43,6 +47,45 @@ static class TankFacingTests
                 "可移动首领同时保留拉怪和朝向目标");
             check(hints.ForcedMovement == null, "关闭移动时位置偏好不产生强制移动");
 
+            // Score the same 25y goal as a ranged rotation, without starting a background pathfind.
+            player.Class = Class.BLM;
+            player.CastInfo = null;
+            player.PosRot = new(15, 0, 0, 0);
+            boss.TargetID = player.InstanceID;
+            hints.Clear();
+            var ordinary = hints.RentEnemy(boss.CharacterSpawnIndex, boss, 1, true);
+            hints.PotentialTargets.Add(ordinary);
+            hints.GoalZones.Add(hints.GoalSingleTarget(boss, player, manager.WorldState.Actors, 25));
+            Actor? rangedTarget = boss;
+            movement.Execute(strategy, ref rangedTarget, 0, false);
+            check(hints.GoalZones.Count == 1 && hints.GoalZones.Sum(g => g(player.Position)) == hints.GoalZones.Sum(g => g(new(1, 0))),
+                "普通敌人以远程玩家为目标时，射程内不额外奖励贴近或转向");
+
+            var context = new NavigationDecision.Context();
+            var idle = NavigationDecision.Build(context, manager.WorldState.CurrentTime, hints, player);
+            check(idle.Destination == null, "空旷安全场地中，远程单体已在射程内时保持原地");
+
+            ordinary.DesiredPosition = boss.Position;
+            hints.GoalZones.Clear();
+            movement.Execute(strategy, ref rangedTarget, 0, false);
+            check(hints.GoalZones.Count == 1 && hints.GoalZones[0](boss.Position) > 0 && hints.GoalZones[0](player.Position) == 0,
+                "明确要求保持当前位置时仍有拉怪目标，不附加朝向");
+            var pull = NavigationDecision.Build(context, manager.WorldState.CurrentTime, hints, player);
+            check(pull.Destination is { } dest && dest.X < player.Position.X, "明确要求原地拉怪时仍向敌人移动");
+            ordinary.DesiredRotation = boss.Rotation;
+            var copy = ordinary.Clone();
+            hints.Clear();
+            var reused = hints.RentEnemy(boss.CharacterSpawnIndex, boss, 1, true);
+            hints.PotentialTargets.Add(reused);
+            movement.Execute(strategy, ref rangedTarget, 0, false);
+            check(ReferenceEquals(ordinary, reused) && hints.GoalZones.Count == 0, "下一帧复用敌人时清除位置与朝向指令");
+            hints.Clear();
+            hints.Enemies[boss.CharacterSpawnIndex] = copy;
+            hints.PotentialTargets.Add(copy);
+            movement.Execute(strategy, ref rangedTarget, 0, false);
+            check(hints.GoalZones.Count == 2, "克隆提示保留独立的原地拉怪与当前朝向指令");
+
+            player.Class = savedClass;
             player.PosRot = new(0, 0, 10, 0);
             boss.PosRot = default;
             boss.TargetID = player.InstanceID;
@@ -52,8 +95,12 @@ static class TankFacingTests
             var second = new AIHints.Enemy(secondActor, 1, true) { CanMove = false };
             hints.PotentialTargets.Add(first);
             hints.PotentialTargets.Add(second);
-            hints.GoalZones.Add(AIHints.GoalSingleTarget(boss, 3));
             Actor? noPrimaryTarget = null;
+            movement.Execute(strategy, ref noPrimaryTarget, 0, false);
+            check(hints.GoalZones.Count == 0, "多个普通敌人同时锁定玩家时不叠加默认朝向奖励");
+            first.DesiredRotation = boss.Rotation;
+            second.DesiredRotation = secondActor.Rotation;
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(boss, 3));
             movement.Execute(strategy, ref noPrimaryTarget, 0, false);
             check(hints.GoalZones.Count == 3, "无主目标时仍处理所有以玩家为目标的敌人");
             var nearScore = hints.GoalZones.Sum(g => g(new(0, 1)));
@@ -64,6 +111,9 @@ static class TankFacingTests
         finally
         {
             player.PosRot = savedPosition;
+            player.Class = savedClass;
+            player.CastInfo = savedCast;
+            NormalMovement.Instance = savedMovement;
             boss.PosRot = savedBossPosition;
             boss.TargetID = savedTarget;
             manager.Bossmods.ActiveModule = savedModule;

@@ -11,7 +11,8 @@ public sealed class StayCloseToTarget(RotationModuleManager manager, Actor playe
 
     public enum RangeDefinition
     {
-        OnHitbox
+        None,
+        OnHitbox = ProximityRange.OnHitbox
     }
 
     public static RotationModuleDefinition Definition()
@@ -20,12 +21,7 @@ public sealed class StayCloseToTarget(RotationModuleManager manager, Actor playe
 
         var configRef = def.Define(Tracks.Range).As<RangeDefinition>("range", "Range to target", renderer: typeof(FakeFloatRenderer));
 
-        configRef.AddOption(RangeDefinition.OnHitbox, "Stay on edge of hitbox (+/- 1 unit)");
-
-        for (float f = 1.1f; f <= 30f; f = MathF.Round(f + 0.1f, 1))
-        {
-            configRef.AddOption((RangeDefinition)(f * 10f - 10f), internalNameOverride: f.ToString(CultureInfo.InvariantCulture));
-        }
+        ProximityRange.Define(configRef);
 
         return def;
     }
@@ -33,14 +29,49 @@ public sealed class StayCloseToTarget(RotationModuleManager manager, Actor playe
     public override void Execute(StrategyValues strategy, ref Actor? primaryTarget, float estimatedAnimLockDelay, bool isMoving)
     {
         if (primaryTarget != null)
-        {
-            var position = primaryTarget.Position;
-            var radius = primaryTarget.HitboxRadius;
-            var range = strategy.Option(Tracks.Range);
-            if (range.As<RangeDefinition>() == RangeDefinition.OnHitbox)
-                Hints.GoalZones.Add(p => p.InDonut(position, radius - 1, radius + 1) ? 0.5f : 0);
-            else
-                Hints.GoalZones.Add(AIHints.GoalSingleTarget(position, (range.Value.Option + 10f) / 10f + primaryTarget.HitboxRadius, 0.5f));
-        }
+            ProximityRange.AddGoal(Hints, primaryTarget, strategy.Option(Tracks.Range).Value.Option, 0.5f);
+    }
+}
+
+// Both AutoDuty tracks use option names on the wire. Keep existing numeric indices
+// 1..290 for 1.1..30.0, and reserve zero for a missing override in presets.
+internal static class ProximityRange
+{
+    public const int OneYalm = 291;
+    public const int OnHitbox = 292;
+
+    public static void Define<T>(RotationModuleDefinition.ConfigRef<T> track) where T : Enum
+    {
+        track.AddOption(EnumCast.FromInt32<T>(0), "No distance preference");
+        for (var i = 1; i < OneYalm; ++i)
+            track.AddOption(EnumCast.FromInt32<T>(i), internalNameOverride: Distance(i).ToString(CultureInfo.InvariantCulture));
+        track.AddOption(EnumCast.FromInt32<T>(OneYalm), internalNameOverride: "1");
+        track.AddOption(EnumCast.FromInt32<T>(OnHitbox), "Stay on edge of hitbox (+/- 1 unit)");
+    }
+
+    public static float Distance(int option) => option == OneYalm ? 1f : (option + 10) / 10f;
+    public static int Option(int tenths) => tenths == 10 ? OneYalm : tenths - 10;
+
+    public static bool IsModule(Type type) => type == typeof(StayCloseToTarget) || type == typeof(StayCloseToPartyRole);
+
+    public static int Parse(string value)
+    {
+        if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var distance)
+            || distance is < 1 or > 30 || decimal.Round(distance, 1) != distance)
+            return -1;
+        return Option((int)(distance * 10));
+    }
+
+    public static void AddGoal(AIHints hints, Actor target, int option, float weight)
+    {
+        if (option == 0)
+            return;
+
+        var position = target.Position;
+        var radius = target.HitboxRadius;
+        if (option == OnHitbox)
+            hints.GoalZones.Add(p => p.InDonut(position, radius - 1, radius + 1) ? 0.5f : 0);
+        else
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(position, Distance(option) + radius, weight));
     }
 }

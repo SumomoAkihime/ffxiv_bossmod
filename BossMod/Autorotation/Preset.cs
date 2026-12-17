@@ -31,6 +31,14 @@ public sealed record class Preset(string Name)
         public readonly List<ModuleSetting> TransientSettings = [];
     }
 
+    private sealed class StrategyCache(StrategyValue[] emptyDefaults)
+    {
+        public readonly StrategyValue[] EmptyDefaults = emptyDefaults;
+        public readonly StrategyValue[] Resolved = new StrategyValue[emptyDefaults.Length];
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ModuleSettings, StrategyCache> _strategyCaches = [];
+
     public string Name = Name;
     public List<ModuleSettings> Modules = [];
 
@@ -61,14 +69,27 @@ public sealed record class Preset(string Name)
     public StrategyValues ActiveStrategyOverrides(int moduleIndex, Modifier mods)
     {
         var m = Modules[moduleIndex];
-        var res = new StrategyValues(m.Definition.Configs);
+        var configs = m.Definition.Configs;
+        var count = configs.Count;
+        if (!_strategyCaches.TryGetValue(m, out var cache) || cache.EmptyDefaults.Length != count)
+        {
+            var defaults = new StrategyValue[count];
+            for (var i = 0; i < count; ++i)
+            {
+                defaults[i] = configs[i].CreateEmpty();
+            }
+            cache = new(defaults);
+            _strategyCaches.AddOrUpdate(m, cache);
+        }
+        var resolved = cache.Resolved;
+        Array.Copy(cache.EmptyDefaults, resolved, count);
         foreach (ref var s in m.SerializedSettings.AsSpan())
             if ((s.Mod & mods) == s.Mod)
-                res.Values[s.Track] = s.Value;
+                resolved[s.Track] = s.Value;
         foreach (ref var s in m.TransientSettings.AsSpan())
             if ((s.Mod & mods) == s.Mod)
-                res.Values[s.Track] = s.Value;
-        return res;
+                resolved[s.Track] = s.Value;
+        return new(configs, resolved);
     }
 
     public StrategyValues ActiveStrategyOverrides(int moduleIndex) => ActiveStrategyOverrides(moduleIndex, CurrentModifiers());
@@ -125,6 +146,8 @@ public class JsonPresetConverter : JsonConverter<Preset>
                         {
                             Option = cfgTrack.Options.FindIndex(o => o.InternalName == optionName)
                         };
+                        if (t.Option < 0 && trackName == "range" && MiscAI.ProximityRange.IsModule(mt))
+                            t.Option = MiscAI.ProximityRange.Parse(optionName);
                         s.Value = t;
 
                         if (t.Option < 0)

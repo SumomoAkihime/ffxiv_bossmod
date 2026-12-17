@@ -151,6 +151,7 @@ sealed class WaveCannonTowers(BossModule module) : Components.CastTowers(module,
             return;
         }
 
+        var bossPosition = Module.PrimaryActor.Position;
         var forbiddenInverted = _forbiddenInverted;
         var forbidden = _forbidden;
         forbiddenInverted.Clear();
@@ -170,7 +171,7 @@ sealed class WaveCannonTowers(BossModule module) : Components.CastTowers(module,
                 var center = (Arena.Center - tower.Position).Normalized();
 
                 // If the tower is inside the boss' hitbox then we should aim for the outer radius of the tower (back of tower)
-                if (tower.Position.InCircle(Module.PrimaryActor.Position, Radius + Module.PrimaryActor.HitboxRadius))
+                if (tower.Position.InCircle(bossPosition, Radius + Module.PrimaryActor.HitboxRadius))
                 {
                     center = -center;
                 }
@@ -192,10 +193,10 @@ sealed class WaveCannonTowers(BossModule module) : Components.CastTowers(module,
             hints.AddForbiddenZone(zone, activation);
 
             // Donut cones east and west to help with players standing near the boss and pre-position for the next mechanic
-            hints.GoalZones.Add(p => p.InDonutCone(Module.PrimaryActor.Position, 5.0f, 8.0f, Angle.AnglesCardinals[0], 60.0f.Degrees()) ?
+            hints.GoalZones.Add(p => p.InDonutCone(bossPosition, 5.0f, 8.0f, Angle.AnglesCardinals[0], 60.0f.Degrees()) ?
                 PositionWeights.PRE_POSITION : 0.0f);
 
-            hints.GoalZones.Add(p => p.InDonutCone(Module.PrimaryActor.Position, 5.0f, 8.0f, Angle.AnglesCardinals[3], 60.0f.Degrees()) ?
+            hints.GoalZones.Add(p => p.InDonutCone(bossPosition, 5.0f, 8.0f, Angle.AnglesCardinals[3], 60.0f.Degrees()) ?
                 PositionWeights.PRE_POSITION : 0.0f);
         }
     }

@@ -44,6 +44,8 @@ public sealed class ConfigUI : IDisposable
         _tabs.Add(Loc.Tr("Settings"), DrawSettings);
         _tabs.Add(Loc.Tr("Supported fights"), () => _mv.Draw(_tree, _ws));
         _tabs.Add(Loc.Tr("Autorotation presets"), () => _presets?.Draw());
+        if (Service.CustomCombos != null)
+            _tabs.Add(Loc.Tr("Custom combos"), Service.CustomCombos.Draw);
         _tabs.Add(Loc.Tr("Slash commands"), DrawAvailableCommands);
         _tabs.Add(Loc.Tr("About"), _about.Draw);
 

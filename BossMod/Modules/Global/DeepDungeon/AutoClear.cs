@@ -329,8 +329,12 @@ public abstract partial class AutoClear : ZoneModule
 
     private bool CanAutoUse(PomanderID p, Actor player)
     {
-        if (Palace.Party.Count(p => p.EntityId > 0ul) > 1)
-            return false;
+        var partyCount = 0;
+        foreach (var member in Palace.Party)
+        {
+            if (member.EntityId > 0ul && ++partyCount > 1)
+                return false;
+        }
 
         if (player.FindStatus(SID.ItemPenalty) != null)
             return false;
@@ -408,7 +412,7 @@ public abstract partial class AutoClear : ZoneModule
         CalculateExtraHints(playerSlot, player, hints);
 
         var isTransformed = IsPlayerTransformed(player);
-        var isStunned = isTransformed || player.Statuses.Any(s => (SID)s.ID is SID.Silence or SID.Pacification);
+        var isStunned = isTransformed || player.FindStatus((uint)SID.Silence) != null || player.FindStatus((uint)SID.Pacification) != null;
         var isOccupied = player.InCombat || isStunned;
 
         InterestingObjects.Clear();
@@ -422,7 +426,7 @@ public abstract partial class AutoClear : ZoneModule
                 continue;
             }
 
-            if (_chestContentsSilver.ContainsKey(a.InstanceID) && Palace.Magicite.All(m => m > 0))
+            if (_chestContentsSilver.ContainsKey(a.InstanceID) && Array.TrueForAll(Palace.Magicite, m => m > 0))
                 // TODO use magicite/demiclone to prevent overcap
                 continue;
 
@@ -577,13 +581,14 @@ public abstract partial class AutoClear : ZoneModule
             // in these cases, if the player is inside the aoe, add a goal zone telling it to GTFO as far as possible
             if (d.Radius >= 30)
             {
-                var distToSource = (player.Position - d.Source.Position).Length();
+                var sourcePosition = d.Source.Position;
+                var distToSource = (player.Position - sourcePosition).Length();
                 if (distToSource <= d.Radius)
                 {
                     var desiredDistance = distToSource + 10f;
                     hints.GoalZones.Add(p =>
                     {
-                        var dist = (p - d.Source.Position).Length();
+                        var dist = (p - sourcePosition).Length();
                         return dist >= desiredDistance ? 100f : default;
                     });
                 }
@@ -634,7 +639,7 @@ public abstract partial class AutoClear : ZoneModule
         });
     }
 
-    private static bool IsPlayerTransformed(Actor player) => player.Statuses.Any(Autorotation.RotationModuleManager.IsTransformStatus);
+    private static bool IsPlayerTransformed(Actor player) => Autorotation.RotationModuleManager.HasTransformationStatus(player);
     private static bool IsDangerousOutOfCombatStatus(uint statusRaw) => statusRaw is (uint)SID.DamageUp or (uint)SID.DreadBeastAura or (uint)SID.PhysicalDamageUp;
 
     private void HandleLegacyFloorPathfind(Actor player, AIHints hints)

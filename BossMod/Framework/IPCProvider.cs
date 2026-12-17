@@ -1,5 +1,6 @@
 ﻿using BossMod.AI;
 using BossMod.Autorotation;
+using BossMod.Autorotation.MiscAI;
 using BossMod.Pathfinding;
 using System.IO;
 using System.Text.Json;
@@ -9,6 +10,7 @@ namespace BossMod;
 
 sealed class IPCProvider : IDisposable
 {
+    private static readonly JsonSerializerOptions _jsonOptions = Serialization.BuildSerializationOptions();
     private Action? _disposeActions;
     private readonly object _configurationGate = new();
     private bool _disposed;
@@ -356,11 +358,30 @@ sealed class IPCProvider : IDisposable
         // Legacy AI only controls movement here. Preset-based targeting is reported above.
         Register("AI.IsAutoTargetEnabled", () => false);
 
+        static void endProximitySession(Preset preset)
+        {
+            foreach (var module in preset.Modules)
+                if (ProximityRange.IsModule(module.Type))
+                    module.TransientSettings.Clear();
+        }
+
+        // AutoDuty may call SetRange for both presets immediately before creating one of them.
+        // Only accept numeric target ranges for those two resources, within the same frame.
+        var pendingRanges = new Dictionary<string, (uint Frame, Preset.ModuleSetting Setting)>();
+        autorotation.PresetDeactivated += endProximitySession;
+        _disposeActions += () =>
+        {
+            autorotation.PresetDeactivated -= endProximitySession;
+            pendingRanges.Clear();
+            foreach (var preset in autorotation.Database.Presets.AllPresets)
+                endProximitySession(preset);
+        };
+
         Register("Presets.ListAll", () => autorotation.Database.Presets.AllPresets.Select(p => p.Name).ToList());
         Register("Presets.Get", (string name) =>
         {
             var preset = autorotation.Database.Presets.FindPresetByName(name);
-            return preset != null ? JsonSerializer.Serialize(preset, Serialization.BuildSerializationOptions()) : null;
+            return preset != null ? JsonSerializer.Serialize(preset, _jsonOptions) : null;
         });
         Register("Presets.Create", (string presetSerialized, bool overwrite) =>
         {
@@ -381,7 +402,7 @@ sealed class IPCProvider : IDisposable
                 node = conv(node, version, finfo);
             }
 
-            var p = node.AsArray()[0].Deserialize<Preset>(Serialization.BuildSerializationOptions());
+            var p = node.AsArray()[0].Deserialize<Preset>(_jsonOptions);
             if (p == null)
             {
                 return false;
@@ -393,11 +414,14 @@ sealed class IPCProvider : IDisposable
                 return false;
             }
 
+            if (pendingRanges.Remove(p.Name, out var pending) && index < 0 && pending.Frame == autorotation.WorldState.Frame.Index)
+                p.Modules.Find(m => m.Type == typeof(StayCloseToTarget))?.TransientSettings.Add(pending.Setting);
             autorotation.Database.Presets.Modify(index, p);
             return true;
         });
         Register("Presets.Delete", (string name) =>
         {
+            pendingRanges.Remove(name);
             var index = autorotation.Database.Presets.UserPresets.FindIndex(x => x.Name == name);
             if (index < 0)
             {
@@ -417,12 +441,12 @@ sealed class IPCProvider : IDisposable
                 return false;
             }
 
-            autorotation.Clear();
-            autorotation.Activate(preset);
+            autorotation.Activate(preset, exclusive: true);
             return true;
         });
         Register("Presets.ClearActive", () =>
         {
+            pendingRanges.Clear();
             if (autorotation.Presets.Count == 0)
             {
                 return false;
@@ -434,6 +458,7 @@ sealed class IPCProvider : IDisposable
         Register("Presets.GetForceDisabled", () => autorotation.IsForceDisabled);
         Register("Presets.SetForceDisabled", () =>
         {
+            pendingRanges.Clear();
             if (autorotation.IsForceDisabled)
             {
                 return false;
@@ -471,12 +496,13 @@ sealed class IPCProvider : IDisposable
                     Service.Log($"Presets.SetActiveList: input contained unrecognized preset name {name} - giving up");
                     return false;
                 }
-                presets.Add(p);
+                if (!presets.Contains(p))
+                    presets.Add(p);
             }
 
-            autorotation.Clear();
-            foreach (var p in presets)
-                autorotation.Activate(p);
+            if (presets.Count == 0)
+                pendingRanges.Clear();
+            autorotation.ReplacePresets(presets);
             return true;
         });
 
@@ -500,6 +526,8 @@ sealed class IPCProvider : IDisposable
             {
                 case StrategyConfigTrack tr:
                     var iOpt = tr.Options.FindIndex(od => od.InternalName == value);
+                    if (iOpt < 0 && ProximityRange.IsModule(mt) && trackName == "range")
+                        iOpt = ProximityRange.Parse(value);
                     if (iOpt < 0)
                     {
                         return false;
@@ -517,23 +545,30 @@ sealed class IPCProvider : IDisposable
                     throw new ArgumentException($"unhandled config type {x.GetType()}");
             }
 
-            var ms = autorotation.Database.Presets.FindPresetByName(presetName)?.Modules.Find(m => m.Type == mt);
-            if (ms == null)
-            {
-                return false;
-            }
-
             var setting = new Preset.ModuleSetting(default, iTrack, tempValue);
+            var preset = autorotation.Database.Presets.FindPresetByName(presetName);
+            if (preset == null)
+            {
+                if (presetName is not ("AutoDuty" or "AutoDuty Passive") || mt != typeof(StayCloseToTarget)
+                    || target != StrategyTarget.Automatic || tempValue is not StrategyValueTrack { Option: > 0 and < ProximityRange.OnHitbox })
+                    return false;
+                pendingRanges[presetName] = (autorotation.WorldState.Frame.Index, setting);
+                return true;
+            }
+            var ms = preset.Modules.Find(m => m.Type == mt);
+            if (ms == null)
+                return false;
+
             var index = ms.TransientSettings.FindIndex(s => s.Track == iTrack);
             if (index < 0)
-            {
                 ms.TransientSettings.Add(setting);
-            }
+            else if (ms.TransientSettings[index] == setting)
+                return true;
             else
-            {
                 ms.TransientSettings[index] = setting;
-            }
 
+            if (ProximityRange.IsModule(mt))
+                autorotation.InvalidateMovementGoals(preset);
             return true;
         }
         Register("Presets.AddTransientStrategy", (string presetName, string moduleTypeName, string trackName, string value) => addTransientStrategy(presetName, moduleTypeName, trackName, value));
@@ -553,11 +588,12 @@ sealed class IPCProvider : IDisposable
                 return false;
             }
 
-            var ms = autorotation.Database.Presets.FindPresetByName(presetName)?.Modules.Find(m => m.Type == mt);
+            var preset = autorotation.Database.Presets.FindPresetByName(presetName);
+            if (preset == null)
+                return mt == typeof(StayCloseToTarget) && pendingRanges.Remove(presetName);
+            var ms = preset.Modules.Find(m => m.Type == mt);
             if (ms == null)
-            {
                 return false;
-            }
 
             var index = ms.TransientSettings.FindIndex(s => s.Track == iTrack);
             if (index < 0)
@@ -566,6 +602,8 @@ sealed class IPCProvider : IDisposable
             }
 
             ms.TransientSettings.RemoveAt(index);
+            if (ProximityRange.IsModule(mt))
+                autorotation.InvalidateMovementGoals(preset);
             return true;
         });
         Register("Presets.ClearTransientModuleStrategies", (string presetName, string moduleTypeName) =>
@@ -576,12 +614,15 @@ sealed class IPCProvider : IDisposable
                 return false;
             }
 
-            var ms = autorotation.Database.Presets.FindPresetByName(presetName)?.Modules.Find(m => m.Type == mt);
+            var preset = autorotation.Database.Presets.FindPresetByName(presetName);
+            if (preset == null)
+                return mt == typeof(StayCloseToTarget) && pendingRanges.Remove(presetName);
+            var ms = preset.Modules.Find(m => m.Type == mt);
             if (ms == null)
-            {
                 return false;
-            }
 
+            if (ProximityRange.IsModule(mt) && ms.TransientSettings.Count > 0)
+                autorotation.InvalidateMovementGoals(preset);
             ms.TransientSettings.Clear();
             return true;
         });
@@ -589,14 +630,12 @@ sealed class IPCProvider : IDisposable
         {
             var preset = autorotation.Database.Presets.FindPresetByName(presetName);
             if (preset == null)
-            {
-                return false;
-            }
+                return pendingRanges.Remove(presetName);
 
+            if (preset.Modules.Any(m => ProximityRange.IsModule(m.Type) && m.TransientSettings.Count > 0))
+                autorotation.InvalidateMovementGoals(preset);
             foreach (var ms in preset.Modules)
-            {
                 ms.TransientSettings.Clear();
-            }
 
             return true;
         });

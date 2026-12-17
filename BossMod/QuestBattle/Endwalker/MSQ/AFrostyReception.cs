@@ -42,9 +42,9 @@ internal class AFrostyReception(WorldState ws) : QuestBattle(ws)
             return;
         }
 
-        foreach (var h in hints.PotentialTargets.Where(p => p.Actor.Position.InCircle(player.Position, 30f)))
+        foreach (var h in hints.PotentialTargets)
         {
-            if (!h.Actor.InCombat)
+            if (!h.Actor.InCombat && h.Actor.Position.InCircle(player.Position, 30f))
             {
                 if (player.FindStatus(Roleplay.SID.SwiftDeception) == null || h.Actor.OID == 0x362Au)
                 {
@@ -68,7 +68,7 @@ internal class AFrostyReception(WorldState ws) : QuestBattle(ws)
     private QuestObjective Takedown(Vector3 destination, uint enemyOID) => new QuestObjective(World)
         .Hints((player, hints) =>
         {
-            var tar = hints.PotentialTargets.FirstOrDefault(x => x.Actor.Position.AlmostEqual(new WPos(destination.XZ()), 3f) && x.Actor.OID == enemyOID);
+            var tar = hints.FirstPotentialTarget(x => x.Actor.Position.AlmostEqual(new WPos(destination.XZ()), 3f) && x.Actor.OID == enemyOID);
             if (tar is AIHints.Enemy t)
             {
                 if (!player.InCombat)

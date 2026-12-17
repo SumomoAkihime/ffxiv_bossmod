@@ -58,6 +58,9 @@ static class IPCTests
                     check(imported != null && imported.SerializedSettings.Count == mod.Value.GetArrayLength(), "官方预设策略完整 " + mod.Name);
                 }
                 check(Result("Presets.SetActive", name) && manager.Presets.Count == 1, "AutoDuty 显式选择独占预设");
+                check(Result("Presets.AddTransientStrategy", name, typeof(StayCloseToTarget).FullName, "range", "1")
+                    && Result("Presets.AddTransientStrategy", name, typeof(StayCloseToPartyRole).FullName, "Role", "Tank"),
+                    "官方预设接收最小距离和跟坦克策略 " + name);
                 foreach (var value in new[] { "None", "Pathfind" })
                     check(Result("Presets.AddTransientStrategy", name, typeof(NormalMovement).FullName, "Destination", value), "AutoDuty 路径/战斗移动切换 " + value);
                 check(Result("Presets.ClearTransientPresetStrategies", name), "清理 AutoDuty 临时策略");
@@ -65,6 +68,7 @@ static class IPCTests
                 check(Result("Presets.Delete", name), "清理官方测试预设");
             }
         }
+        AutoDutyRangeTests.Run(manager, hints, boss, endpoints, check);
         var preset = new Preset("AutoDuty 离线夹具");
         var index = preset.AddModule(typeof(NormalMovement), NormalMovement.Definition(), (m, a) => new NormalMovement(m, a));
         preset.Modules[index].SerializedSettings.Add(new(0, (int)NormalMovement.Track.Destination, new StrategyValueTrack { Option = (int)NormalMovement.DestinationStrategy.Explicit, Target = StrategyTarget.PointAbsolute, Offset1 = 10 }));

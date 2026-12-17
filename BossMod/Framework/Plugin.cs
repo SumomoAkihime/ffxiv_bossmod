@@ -1,4 +1,5 @@
-﻿using FFXIVClientStructs.FFXIV.Client.UI;
+﻿using BossMod.ActionTweaks.CustomCombos;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using BossMod.Autorotation;
 using Dalamud.Common;
 using Dalamud.Game.ClientState.Conditions;
@@ -20,6 +21,11 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private readonly IDalamudPluginInterface _dalamud;
     private readonly ICommandManager CommandManager;
     private readonly string _gameVersion = "unknown";
+
+    private AutorotationSuggestions _suggestions = null!;
+    private SlotComboService _slotCombos = null!;
+    private ComboHotbarService _comboHotbars = null!;
+    private ActionTweaks.TurboHotbars _turboHotbars = null!;
 
     private RotationDatabase _rotationDB = null!;
     private WorldState _ws = null!;
@@ -47,6 +53,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
     // windows
     private ConfigUI _configUI = null!; // TODO: should be a proper window!
+    private uint _cachedTerritoryId;
+    private bool _cachedIsDeepDungeon;
     private BossModuleMainWindow _wndBossmod = null!;
     private BossModuleHintsWindow _wndBossmodHints = null!;
     private BossModulePrePullHintsWindow _wndBossmodPrePullHints = null!;
@@ -125,6 +133,15 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _amex = new(_ws, _hints, _movementOverride, _rsr);
         _wsSync = new(_ws, _amex);
         _rotation = new(_rotationDB, _bossmod, _hints);
+        _suggestions = new(_ws, _hints, _rotationDB, _bossmod);
+        _slotCombos = new(_ws, _suggestions, Service.Config);
+        _comboHotbars = new(Service.ClientState, Service.GameConfig, Service.Config);
+        _turboHotbars = new(Service.Config);
+        _amex.ConnectCombos(_slotCombos, _suggestions);
+        _slotCombos.Initialize();
+        _comboHotbars.Initialize();
+        _turboHotbars.Initialize();
+        Service.CustomCombos = new(_ws, _rotationDB, _slotCombos, _comboHotbars);
         _ai = new(_rotation, _amex, _movementOverride);
         _broadcast = new();
         _ipc = new(_bossmod, _hints, _rotation, _amex, _movementOverride, _ai, _hintsBuilder.Obstacles);
@@ -159,6 +176,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
             _dalamud.UiBuilder.Draw -= DrawUI;
             _dalamud.UiBuilder.OpenMainUi -= OpenDefaultConfigUI;
             _dalamud.UiBuilder.OpenConfigUi -= OpenDefaultConfigUI;
+            Service.CustomCombos = null;
+            _turboHotbars.Dispose();
+            _slotCombos.Dispose();
+            _comboHotbars.Dispose();
+            _suggestions.Dispose();
+            _wndBossmod.Dispose();
             RebornUI.MaterialUI.Stop();
             Service.Condition.ConditionChange -= OnConditionChanged;
             Dx11ArenaRenderer.SetWorldOverlayNode(null);
@@ -173,7 +196,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _wndZone.Dispose();
         _wndBossmodPrePullHints.Dispose();
         _wndBossmodHints.Dispose();
-        _wndBossmod.Dispose();
         _configUI.Dispose();
         _partyRoles.Dispose();
         _mbox.Dispose();
@@ -350,31 +372,24 @@ public sealed class Plugin : IAsyncDalamudPlugin
         var module = _bossmod.ActiveModule;
         var pc = _ws.Party[PartyState.PlayerSlot];
         var enabled = config.ShowScreenRiskBorder && !uiHidden && module != null && pc != null && !pc.IsDead;
-        var haveRisks = false;
-        if (enabled && config.ScreenRiskBorderIntensity > 0f)
-        {
-            var hints = module!.CalculateHintsForRaidMember(PartyState.PlayerSlot, pc!);
-            var count = hints.Count;
-            for (var i = 0; i < count; ++i)
-            {
-                if (hints[i].Item2)
-                {
-                    haveRisks = true;
-                    break;
-                }
-            }
-        }
+        var haveRisks = enabled && config.ScreenRiskBorderIntensity > 0f && module!.HasRiskHintsForPlayer(PartyState.PlayerSlot, pc!);
 
         Camera.Instance?.UpdateScreenRiskBorder(enabled, haveRisks, Colors.Enemy, config.ScreenRiskBorderIntensity);
     }
 
     private unsafe bool QuestUnlocked(uint link)
     {
-        // see ActionManager.IsActionUnlocked
-        var gameMain = FFXIVClientStructs.FFXIV.Client.Game.GameMain.Instance();
-        return link == 0
-            || Service.LuminaRow<Lumina.Excel.Sheets.TerritoryType>(gameMain->CurrentTerritoryTypeId)?.TerritoryIntendedUse.RowId == 31u // deep dungeons check is hardcoded in game
-            || FFXIVClientStructs.FFXIV.Client.Game.UI.UIState.Instance()->IsUnlockLinkUnlockedOrQuestCompleted(link);
+        if (link == 0)
+        {
+            return true;
+        }
+        var territoryId = FFXIVClientStructs.FFXIV.Client.Game.GameMain.Instance()->CurrentTerritoryTypeId;
+        if (territoryId != _cachedTerritoryId)
+        {
+            _cachedTerritoryId = territoryId;
+            _cachedIsDeepDungeon = Service.LuminaRow<Lumina.Excel.Sheets.TerritoryType>(territoryId)?.TerritoryIntendedUse.RowId == 31u;
+        }
+        return _cachedIsDeepDungeon || FFXIVClientStructs.FFXIV.Client.Game.UI.UIState.Instance()->IsUnlockLinkUnlockedOrQuestCompleted(link);
     }
 
     private unsafe void ExecuteHints()
@@ -386,6 +401,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
         var targetSystem = FFXIVClientStructs.FFXIV.Client.Game.Control.TargetSystem.Instance();
         SetTarget(_hints.ForcedTarget, &targetSystem->Target);
         SetTarget(_hints.ForcedFocusTarget, &targetSystem->FocusTarget);
+        if (_hints.WantClearTarget)
+            targetSystem->Target = null;
+        if (_hints.WantClearFocusTarget)
+            targetSystem->FocusTarget = null;
 
         foreach (var s in _hints.StatusesToCancel)
         {

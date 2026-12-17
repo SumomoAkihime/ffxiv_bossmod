@@ -114,7 +114,8 @@ sealed class CE210ImbalancedDietStates : StateMachineBuilder
             .ActivateOnEnter<DevourLong>()
             .ActivateOnEnter<DigestedJuice>()
             .ActivateOnEnter<Malady>()
-            .ActivateOnEnter<SpinningInhale>();
+            .ActivateOnEnter<SpinningInhale>()
+            .ActivateOnEnter<StunCleanse>();
     }
 }
 
@@ -140,3 +141,5 @@ public sealed class CE210ImbalancedDiet(WorldState ws, Actor primary) : BossModu
 {
     protected override bool CheckPull() => base.CheckPull() && Raid.Player() is Actor player && player.Position.InCircle(Arena.Center, 24f);
 }
+
+sealed class StunCleanse(BossModule module) : Components.CleanseHint(module, 5411u);

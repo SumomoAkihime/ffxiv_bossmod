@@ -119,6 +119,10 @@
           {
             "Track": "Targeting",
             "Option": "Auto"
+          },
+          {
+            "Track": "Intervene",
+            "Option": "Delay"
           }
         ],
         "BossMod.Autorotation.xan.SAM": [

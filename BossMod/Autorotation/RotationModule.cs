@@ -149,7 +149,9 @@ public abstract class RotationModule(RotationModuleManager manager, Actor player
 
     public bool ActionUnlocked<AID>(AID aid) where AID : Enum => ActionUnlocked(ActionID.MakeSpell(aid));
 
-    public AID BestActionUnlocked<AID>(params AID[] aids) where AID : struct, Enum
+    private static readonly Dictionary<uint, (byte Level, uint QuestRowId)> _traitCache = [];
+
+    public AID BestActionUnlocked<AID>(params ReadOnlySpan<AID> aids) where AID : struct, Enum
     {
         foreach (var aid in aids)
             if (ActionUnlocked(aid))
@@ -160,10 +162,13 @@ public abstract class RotationModule(RotationModuleManager manager, Actor player
 
     public bool TraitUnlocked(uint id)
     {
-        var trait = Service.LuminaRow<Lumina.Excel.Sheets.Trait>(id);
-        var unlock = trait?.Quest.RowId ?? 0;
-        var level = trait?.Level ?? 0;
-        return Player.Level >= level && (ActionDefinitions.Instance.UnlockCheck?.Invoke(unlock) ?? true);
+        if (!_traitCache.TryGetValue(id, out var info))
+        {
+            var trait = Service.LuminaRow<Lumina.Excel.Sheets.Trait>(id);
+            info = (trait?.Level ?? 0, trait?.Quest.RowId ?? 0);
+            _traitCache[id] = info;
+        }
+        return Player.Level >= info.Level && (ActionDefinitions.Instance.UnlockCheck?.Invoke(info.QuestRowId) ?? true);
     }
 
     // utility to resolve the target overrides; returns null on failure - in this case module is expected to run smart-targeting logic
@@ -189,8 +194,8 @@ public abstract class RotationModule(RotationModuleManager manager, Actor player
         var status = actor?.FindStatus(sid, sourceID, World.FutureTime(pendingDuration));
         return status != null ? (StatusDuration(status.Value.ExpireAt), status.Value.Extra & 0xFF) : (0, 0);
     }
-    protected (float Left, int Stacks) StatusDetails<SID>(Actor? actor, SID sid, ulong sourceID, float pendingDuration = 1000) where SID : Enum => StatusDetails(actor, (uint)(object)sid, sourceID, pendingDuration);
-    protected (float Left, int Stacks) StatusDetails<SID>(AIHints.Enemy? enemy, SID sid, ulong sourceID, float pendingDuration = 1000) where SID : Enum => StatusDetails(enemy?.Actor, (uint)(object)sid, sourceID, pendingDuration);
+    protected (float Left, int Stacks) StatusDetails<SID>(Actor? actor, SID sid, ulong sourceID, float pendingDuration = 1000) where SID : Enum => StatusDetails(actor, EnumCast.ToUInt32(sid), sourceID, pendingDuration);
+    protected (float Left, int Stacks) StatusDetails<SID>(AIHints.Enemy? enemy, SID sid, ulong sourceID, float pendingDuration = 1000) where SID : Enum => StatusDetails(enemy?.Actor, EnumCast.ToUInt32(sid), sourceID, pendingDuration);
     protected (float Left, int Stacks) SelfStatusDetails(uint sid, float pendingDuration = 1000) => StatusDetails(Player, sid, Player.InstanceID, pendingDuration);
     protected (float Left, int Stacks) SelfStatusDetails<SID>(SID sid, float pendingDuration = 1000) where SID : Enum => StatusDetails(Player, sid, Player.InstanceID, pendingDuration);
 
@@ -202,7 +207,18 @@ public abstract class RotationModule(RotationModuleManager manager, Actor player
     protected float PotionCD => World.Client.Cooldowns[ActionDefinitions.PotionCDGroup].Remaining; // variable max
 
     // find a slot containing specified duty action; returns -1 if not found
-    public int FindDutyActionSlot(ActionID action) => Array.FindIndex(World.Client.DutyActions, d => d.Action == action);
+    public int FindDutyActionSlot(ActionID action)
+    {
+        var dutyActions = World.Client.DutyActions;
+        for (var i = 0; i < dutyActions.Length; ++i)
+        {
+            if (dutyActions[i].Action == action)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
     // find a slot containing specified duty action, if other duty action is the specified one; returns -1 if not found, or other action is different
     public int FindDutyActionSlot(ActionID action, ActionID other)
     {
@@ -243,7 +259,7 @@ public abstract class RotationModule(RotationModuleManager manager, Actor player
         foreach (var enemy in Hints.PriorityTargets.Where(x => x.Actor != initial && inRange(x.Actor) && (filterFunc?.Invoke(x) ?? true)))
         {
             var newPrio = prioFunc(enemy.Actor);
-            if (newPrio.CompareTo(bestPrio) > 0)
+            if (Comparer<P>.Default.Compare(newPrio, bestPrio) > 0)
             {
                 bestPrio = newPrio;
                 bestTarget = enemy.Actor;

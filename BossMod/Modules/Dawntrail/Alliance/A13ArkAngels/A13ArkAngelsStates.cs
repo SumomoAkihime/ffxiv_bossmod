@@ -34,25 +34,25 @@ sealed class A13ArkAngelsStates : StateMachineBuilder
     private void SinglePhase(uint id)
     {
         DecisiveBattle(id, 0.2f);
-        Cloudsplitter(id + 0x10000, 4.2f);
-        MeikyoShisui(id + 0x20000, 4.6f);
-        Meteor(id + 0x30000, 2.1f);
-        HavocSpiral(id + 0x40000, 3.2f);
-        Dragonfall(id + 0x50000, 5.6f);
-        Guillotine(id + 0x60000, 2.4f);
+        Cloudsplitter(id + 0x10000u, 4.2f);
+        MeikyoShisui(id + 0x20000u, 4.6f);
+        Meteor(id + 0x30000u, 2.1f);
+        HavocSpiral(id + 0x40000u, 3.2f);
+        Dragonfall(id + 0x50000u, 5.6f);
+        Guillotine(id + 0x60000u, 2.4f);
 
-        Intermission(id + 0x100000, 10.2f);
-        UtsusemiDominionSlash(id + 0x110000, 3.2f);
-        Holy(id + 0x120000, 4.2f);
-        MijinGakure(id + 0x130000, 7.9f);
-        Rampage(id + 0x140000, 5.8f);
-        Guillotine(id + 0x150000, 6.0f);
-        MeikyoShisuiCrossReaverMeteor(id + 0x160000, 4.4f);
-        ArroganceIncarnate(id + 0x170000, 4.2f);
-        Cloudsplitter(id + 0x180000, 1.0f);
-        Rampage(id + 0x190000, 12.7f);
-        Guillotine(id + 0x1A0000, 0.6f);
-        CriticalReaver(id + 0x1B0000, 7.0f);
+        Intermission(id + 0x100000u, 2.1f);
+        UtsusemiDominionSlash(id + 0x110000u, 3.2f);
+        Holy(id + 0x120000u, 4.2f);
+        MijinGakure(id + 0x130000u, 7.9f);
+        Rampage(id + 0x140000u, 5.8f);
+        Guillotine(id + 0x150000u, 6.0f);
+        MeikyoShisuiCrossReaverMeteor(id + 0x160000u, 4.4f);
+        ArroganceIncarnate(id + 0x170000u, 4.2f);
+        Cloudsplitter(id + 0x180000u, 1.0f);
+        Rampage(id + 0x190000u, 12.7f);
+        Guillotine(id + 0x1A0000u, 0.6f);
+        CriticalReaver(id + 0x1B0000u, 7.0f);
 
         DominionSlashHavokSpiral(id + 0x200000, 9.2f);
         Meteor(id + 0x210000, 7.2f);

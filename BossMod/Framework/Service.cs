@@ -53,4 +53,5 @@ public sealed class Service
     public static readonly ConfigRoot Config = new();
 
     public static BossModuleMainWindow? BossModWindow;
+    public static ActionTweaks.CustomCombos.CustomComboTab? CustomCombos;
 }

@@ -1,4 +1,5 @@
-﻿using FFXIVClientStructs.FFXIV.Client.Game;
+﻿using BossMod.ActionTweaks.CustomCombos;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
@@ -60,6 +61,29 @@ public sealed unsafe class ActionManagerEx : IDisposable
     private readonly AutoDismountTweak _dismountTweak;
     private readonly RestoreRotationTweak _restoreRotTweak = new();
     private readonly SmartRotationTweak _smartRotationTweak;
+    private SlotComboService? _slotCombos;
+    private AutorotationSuggestions? _suggestions;
+    private readonly ActionQueue _recommendationQueue = new();
+
+    public void ConnectCombos(SlotComboService slots, AutorotationSuggestions suggestions)
+    {
+        _slotCombos = slots;
+        _suggestions = suggestions;
+        slots.Connect(GetRecommendation);
+    }
+
+    private ActionQueue.Entry GetRecommendation(AIHints source, Func<ActionID, bool> filter)
+    {
+        var player = _ws.Party.Player();
+        if (player == null)
+            return default;
+        _recommendationQueue.Clear();
+        foreach (var entry in source.ActionsToExecute.Entries)
+            if (entry.Action.Type == ActionType.Spell && !entry.Manual && filter(entry.Action))
+                _recommendationQueue.Entries.Add(entry);
+        return _recommendationQueue.FindBest(_ws, player, _ws.Client.Cooldowns, EffectiveAnimationLock, source, _animLockTweak.DelayEstimate, _dismountTweak.AutoDismountEnabled);
+    }
+
     private readonly OutOfCombatActionsTweak _oocActionsTweak;
     private readonly AutoAutosTweak _autoAutosTweak;
 
@@ -147,6 +171,8 @@ public sealed unsafe class ActionManagerEx : IDisposable
         }
 
         _oocActionsTweak.FillActions(player, _hints);
+        if (_slotCombos != null)
+            _suggestions?.Update(_slotCombos.WantedPresets(), _animLockTweak.DelayEstimate, _movement.IsMoving());
         AutoQueue = _hints.ActionsToExecute.FindBest(_ws, player, _ws.Client.Cooldowns, EffectiveAnimationLock, _hints, _animLockTweak.DelayEstimate, _dismountTweak.AutoDismountEnabled);
         if (AutoQueue.Delay > 0)
         {
@@ -176,14 +202,13 @@ public sealed unsafe class ActionManagerEx : IDisposable
     public void FaceDirection(Angle direction)
     {
         var player = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
-        if (player != null)
+        if (player != null && !_movement.PlayerHasForcedMarch())
         {
             var position = (Vector3)player->Position + direction.ToDirection().ToVec3();
             _inst->AutoFaceTargetPosition(&position);
 
-            var pm = (PlayerMove*)player;
             // if rotation interpolation is in progress, we have to reset desired rotation to avoid game rotating us away next frame
-            pm->Move.Interpolation.DesiredRotation = direction.Rad;
+            ClientStructsEx.MovementController(player).Interpolation.DesiredRotation = direction.Rad;
         }
     }
 
@@ -266,6 +291,31 @@ public sealed unsafe class ActionManagerEx : IDisposable
         var (cur, max) = charges(slot);
         return new(new(ActionType.Spell, dm->ActionId[slot]), cur, max);
     }
+    public void GetDutyActions(Span<ClientState.DutyAction> dest)
+    {
+        var dm = DutyActionManager.GetInstanceIfReady();
+        if (dm == null || !dm->ActionActive[0])
+        {
+            dest.Clear();
+            return;
+        }
+
+        var numValid = dm->NumValidSlots;
+        var len = dest.Length;
+        for (var i = 0; i < len; ++i)
+        {
+            if (i >= numValid)
+            {
+                dest[i] = default;
+            }
+            else
+            {
+                var (cur, max) = i < 2 ? (dm->CurCharges[i], dm->MaxCharges[i]) : default;
+                dest[i] = new(new(ActionType.Spell, dm->ActionId[i]), cur, max);
+            }
+        }
+    }
+
     public ClientState.DutyAction[] GetDutyActions() => [GetDutyAction(0), GetDutyAction(1), GetDutyAction(2), GetDutyAction(3), GetDutyAction(4)];
 
     public uint GetAdjustedActionID(uint actionID) => _inst->GetAdjustedActionId(actionID);
@@ -433,6 +483,9 @@ public sealed unsafe class ActionManagerEx : IDisposable
         // restore rotation logic; note that movement abilities (like charge) can take multiple frames until they allow changing facing
         var restored = MoveMightInterruptCast || actionImminent ? null : _restoreRotTweak.TryRestore(current);
 
+        if (!_smartRotationTweak.Enabled && AI.AIManager.Instance?.Beh == null && Autorotation.MiscAI.NormalMovement.Instance == null)
+            return restored;
+
         // gaze avoidance & targeting
         // note: to execute an oriented action (cast a spell or use instant), target has to be within 45 degrees of character orientation (reversed)
         // to finish a spell without interruption, by the beginning of the slide-cast window target has to be within 75 degrees of character orientation (empirical)
@@ -479,6 +532,7 @@ public sealed unsafe class ActionManagerEx : IDisposable
 
         _cooldownTweak.StartAdjustment(_inst->AnimationLock, imminentRecast != null && imminentRecast->IsActive ? imminentRecast->Total - imminentRecast->Elapsed : 0, dt);
         _updateHook.Original(self);
+        _slotCombos?.Update();
 
         var playerObj = GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
         if (playerObj != null)
@@ -585,8 +639,13 @@ public sealed unsafe class ActionManagerEx : IDisposable
             }
         }
 
-        (ulong, Vector3?) getAreaTarget() => targetOverridden ? (targetId, null) :
-            (Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget ? targetId : InvalidEntityId, Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor ? GetWorldPosUnderCursor() : null);
+        (ulong, Vector3?) getAreaTarget()
+        {
+            if (_inst->BallistaActive)
+                return (0xE0000000, null);
+            return targetOverridden ? (targetId, null) :
+                (Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget ? targetId : 0xE0000000, Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor ? GetWorldPosUnderCursor() : null);
+        }
 
         ulong findNearestTarget()
         {
@@ -616,12 +675,12 @@ public sealed unsafe class ActionManagerEx : IDisposable
             *outOptAreaTargeted = areaTargeted;
         }
 
-        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor)
+        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtCursor && !_inst->BallistaActive)
         {
             self->AreaTargetingExecuteAtCursor = true;
         }
 
-        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget)
+        if (areaTargeted && Config.GTMode == ActionTweaksConfig.GroundTargetingMode.AtTarget && !_inst->BallistaActive)
         {
             self->AreaTargetingExecuteAtObject = targetId;
         }

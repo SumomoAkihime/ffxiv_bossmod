@@ -1,6 +1,4 @@
-﻿using System.Globalization;
-
-namespace BossMod.Autorotation.MiscAI;
+﻿namespace BossMod.Autorotation.MiscAI;
 
 public sealed class StayCloseToPartyRole(RotationModuleManager manager, Actor player) : RotationModule(manager, player)
 {
@@ -12,7 +10,8 @@ public sealed class StayCloseToPartyRole(RotationModuleManager manager, Actor pl
 
     public enum RangeDefinition
     {
-        OnHitbox
+        None,
+        OnHitbox = ProximityRange.OnHitbox
     }
 
     public static RotationModuleDefinition Definition()
@@ -28,11 +27,7 @@ public sealed class StayCloseToPartyRole(RotationModuleManager manager, Actor pl
 
         var rangeRef = def.Define(Tracks.Range).As<RangeDefinition>("range", "Range to ally", renderer: typeof(FakeFloatRenderer));
 
-        rangeRef.AddOption(RangeDefinition.OnHitbox, "Stay on edge of hitbox (+/- 1 unit)");
-        for (var f = 1.1f; f <= 30f; f = MathF.Round(f + 0.1f, 1))
-        {
-            rangeRef.AddOption((RangeDefinition)(f * 10f - 10f), internalNameOverride: f.ToString(CultureInfo.InvariantCulture));
-        }
+        ProximityRange.Define(rangeRef);
 
         return def;
     }
@@ -42,17 +37,18 @@ public sealed class StayCloseToPartyRole(RotationModuleManager manager, Actor pl
         var role = strategy.Option(Tracks.Role).As<Role>();
         if (role != Role.None && role != Manager.Player?.Role)
         {
-            var roleActor = World.Party.WithoutSlot(false, true).FirstOrDefault(a => a.Role == role);
-            if (roleActor != null)
+            Actor? roleActor = null;
+            var party = World.Party.WithoutSlot(false, true);
+            for (var i = 0; i < party.Length; ++i)
             {
-                var position = roleActor.Position;
-                var radius = roleActor.HitboxRadius;
-                var range = strategy.Option(Tracks.Range);
-                if (range.As<RangeDefinition>() == RangeDefinition.OnHitbox)
-                    Hints.GoalZones.Add(p => p.InDonut(position, radius - 1, radius + 1) ? 0.5f : 0);
-                else
-                    Hints.GoalZones.Add(AIHints.GoalSingleTarget(position, (range.Value.Option + 10f) / 10f + roleActor.HitboxRadius, 1f));
+                if (party[i].Role == role)
+                {
+                    roleActor = party[i];
+                    break;
+                }
             }
+            if (roleActor != null)
+                ProximityRange.AddGoal(Hints, roleActor, strategy.Option(Tracks.Range).Value.Option, 1f);
         }
     }
 }

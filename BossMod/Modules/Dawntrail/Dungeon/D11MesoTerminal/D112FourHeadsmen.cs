@@ -53,6 +53,7 @@ public enum SID : uint
     CellBlockGamma = 4544, // none->player, extra=0x0
     CellBlockDelta = 4545, // none->player, extra=0x0
     Doom = 4594, // BloodyHeadsman->player, extra=0x0
+    Doom2 = 5185, // BloodyHeadsman->player, extra=0x0
     FugitiveFromJustice = 4550, // none->player, extra=0x0
     Mechanic = 2552 // none->PaleHeadsman/RavenousHeadsman/PestilentHeadsman/BloodyHeadsman/SwordOfJustice, extra=0x394/0x3A3
 }
@@ -292,7 +293,9 @@ sealed class DismembermentExecutionWheelFlayingFlailChoppingBlock(BossModule mod
 
 sealed class HeadSplittingRoar(BossModule module) : Components.RaidwideCast(module, (uint)AID.HeadSplittingRoar);
 sealed class DeathPenalty(BossModule module) : Components.SingleTargetCast(module, (uint)AID.DeathPenalty, "Healerbuster");
-sealed class Doom(BossModule module) : Components.CleansableDebuff(module, (uint)SID.Doom);
+sealed class Doom2(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom2);
+
+sealed class Doom(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom, (uint)AID.DeathPenalty);
 sealed class WillBreaker(BossModule module) : Components.CastInterruptHint(module, (uint)AID.WillBreaker, showNameInHint: true);
 sealed class RelentlessTorment(BossModule module) : Components.SingleTargetCastDelay(module, (uint)AID.RelentlessTormentVisual, (uint)AID.RelentlessTorment, 0.4d, "Tankbuster x3")
 {
@@ -425,6 +428,7 @@ sealed class D112FourHeadsmenStates : StateMachineBuilder
             .ActivateOnEnter<DismembermentExecutionWheelFlayingFlailChoppingBlock>()
             .ActivateOnEnter<DeathPenalty>()
             .ActivateOnEnter<Doom>()
+            .ActivateOnEnter<Doom2>()
             .ActivateOnEnter<WillBreaker>()
             .ActivateOnEnter<RelentlessTorment>()
             .ActivateOnEnter<PealOfJudgment>()

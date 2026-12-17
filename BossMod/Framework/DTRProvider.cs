@@ -16,6 +16,14 @@ internal sealed class DTRProvider : IDisposable
     private readonly IDtrBarEntry _aiEntry = Service.DtrBar.Get("vbm-ai");
     private static readonly AIConfig _aiConfig = Service.Config.Get<AIConfig>();
     private bool _wantOpenPopup;
+    private bool _autoInitialized;
+    private bool _lastAutoShown;
+    private AutorotationConfig.DtrStatus _lastDtrMode;
+    private BitmapFontIcon _lastAutoIcon;
+    private string? _lastAutoName;
+    private bool _aiInitialized;
+    private bool _lastAiShown;
+    private string? _lastAiStatus;
 
     public DTRProvider(RotationModuleManager manager, AIManager ai)
     {
@@ -41,20 +49,42 @@ internal sealed class DTRProvider : IDisposable
     public void Update()
     {
         var show = _mgr.Config.ShowDTR != AutorotationConfig.DtrStatus.None;
-        _autorotationEntry.Shown = show;
+        if (!_autoInitialized || show != _lastAutoShown)
+        {
+            _autorotationEntry.Shown = show;
+            _lastAutoShown = show;
+        }
         if (show)
         {
             var (icon, name) = _mgr.Presets.Count == 0 ? (BitmapFontIcon.SwordSheathed, Loc.Tr("Idle")) : _mgr.IsForceDisabled ? (BitmapFontIcon.SwordSheathed, Loc.Tr("Disabled")) : (BitmapFontIcon.SwordUnsheathed, _mgr.PresetNames);
-            Payload prefix = _mgr.Config.ShowDTR == AutorotationConfig.DtrStatus.TextOnly ? new TextPayload("vbm: ") : new IconPayload(icon);
-            _autorotationEntry.Text = new SeString(prefix, new TextPayload(name));
+            var mode = _mgr.Config.ShowDTR;
+            if (!_autoInitialized || mode != _lastDtrMode || icon != _lastAutoIcon || name != _lastAutoName)
+            {
+                Payload prefix = mode == AutorotationConfig.DtrStatus.TextOnly ? new TextPayload("vbm: ") : new IconPayload(icon);
+                _autorotationEntry.Text = new SeString(prefix, new TextPayload(name));
+                _lastDtrMode = mode;
+                _lastAutoIcon = icon;
+                _lastAutoName = name;
+            }
         }
+        _autoInitialized = true;
 
         var show2 = _aiConfig.ShowDTR;
-        _aiEntry.Shown = show2;
+        if (!_aiInitialized || show2 != _lastAiShown)
+        {
+            _aiEntry.Shown = show2;
+            _lastAiShown = show2;
+        }
         if (show2)
         {
-            _aiEntry.Text = Loc.Tr("AI: {0}", AIControls.ShortStatus(_ai));
+            var status = Loc.Tr("AI: {0}", AIControls.ShortStatus(_ai));
+            if (!_aiInitialized || status != _lastAiStatus)
+            {
+                _aiEntry.Text = status;
+                _lastAiStatus = status;
+            }
         }
+        _aiInitialized = true;
 
         if (_wantOpenPopup && _mgr.Player != null)
         {

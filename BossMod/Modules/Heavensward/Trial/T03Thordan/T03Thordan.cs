@@ -87,20 +87,19 @@ public enum TetherID : uint
     HolyChain = 9, // player->player
 }
 
-class Attack(BossModule module) : Components.Cleave(module, (uint)AID.Attack, new AOEShapeCone(11.8f, 45.Degrees()));
-class AscalonsMercyBoss(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AscalonsMercyBoss, new AOEShapeCone(34.8f, 10.Degrees()));
-class AscalonsMercy(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AscalonsMercy, new AOEShapeCone(34.5f, 10.Degrees()));
-class Meteorain(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Meteorain, 6);
-class AncientQuaga(BossModule module) : Components.RaidwideCast(module, (uint)AID.AncientQuaga);
-class TheDragonsGaze(BossModule module) : Components.CastGaze(module, (uint)AID.TheDragonsGaze);
-class SacredCross(BossModule module) : Components.RaidwideCast(module, (uint)AID.SacredCross);
-class DimensionalCollapse(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DimensionalCollapse, 10);
-class Conviction(BossModule module) : Components.CastTowers(module, (uint)AID.Conviction, 2);
-class HeavyImpact(BossModule module) : Components.ConcentricAOEs(module, [
-    new AOEShapeCone(6, 135.Degrees()),
-    new AOEShapeDonutSector(6, 12, 135.Degrees()),
-    new AOEShapeDonutSector(12, 18, 135.Degrees()),
-    new AOEShapeDonutSector(18, 27, 135.Degrees())])
+sealed class Attack(BossModule module) : Components.Cleave(module, (uint)AID.Attack, new AOEShapeCone(11.8f, 45f.Degrees()));
+sealed class AscalonsMercyBoss(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AscalonsMercyBoss, new AOEShapeCone(34.8f, 10f.Degrees()));
+sealed class AscalonsMercy(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AscalonsMercy, new AOEShapeCone(34.5f, 10f.Degrees()));
+sealed class Meteorain(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Meteorain, 6f);
+sealed class AncientQuaga(BossModule module) : Components.RaidwideCast(module, (uint)AID.AncientQuaga);
+sealed class TheDragonsGaze(BossModule module) : Components.CastGaze(module, (uint)AID.TheDragonsGaze);
+sealed class SacredCross(BossModule module) : Components.RaidwideCast(module, (uint)AID.SacredCross);
+sealed class DimensionalCollapse(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DimensionalCollapse, 10f);
+sealed class Conviction(BossModule module) : Components.CastTowers(module, (uint)AID.Conviction, 2f);
+
+// four expanding 270-degree rings with a safe gap behind the knight
+sealed class HeavyImpact(BossModule module) : Components.ConcentricAOEs(module, [new AOEShapeCone(6.5f, 135f.Degrees()), new AOEShapeDonutSector(6.5f, 12f, 135f.Degrees()),
+new AOEShapeDonutSector(12f, 18f, 135f.Degrees()), new AOEShapeDonutSector(18f, 27f, 135f.Degrees())])
 {
     public override void Update()
     {

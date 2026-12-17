@@ -391,22 +391,21 @@ public class FakeFloatRenderer : TrackRenderer
 {
     public override bool DrawValue(StrategyContext context, StrategyConfigTrack config, ref StrategyValueTrack value)
     {
-        var cur = (value.Option + 10) / 10f;
-        var isOnHitbox = value.Option == 0;
-        var modified = false;
-        using (ImRaii.Disabled(isOnHitbox))
+        var original = value.Option;
+        if (ImGui.RadioButton("No distance preference", value.Option == 0))
+            value.Option = 0;
+        if (ImGui.RadioButton("Stay on edge of hitbox", value.Option == MiscAI.ProximityRange.OnHitbox))
+            value.Option = MiscAI.ProximityRange.OnHitbox;
+
+        var numeric = value.Option is > 0 and < MiscAI.ProximityRange.OnHitbox;
+        if (ImGui.RadioButton("Within range", numeric) && !numeric)
+            value.Option = MiscAI.ProximityRange.OneYalm;
+        if (value.Option is > 0 and < MiscAI.ProximityRange.OnHitbox)
         {
-            if (ImGui.SliderFloat("", ref cur, 1.1f, 30, "%.1f"))
-            {
-                value.Option = (int)(cur * 10f - 10f);
-                modified = true;
-            }
+            var cur = MiscAI.ProximityRange.Distance(value.Option);
+            if (ImGui.SliderFloat("##range", ref cur, 1f, 30f, "%.1f") && float.IsFinite(cur))
+                value.Option = MiscAI.ProximityRange.Option((int)MathF.Round(Math.Clamp(cur, 1f, 30f) * 10));
         }
-        if (ImGui.Checkbox("Stay on edge of hitbox", ref isOnHitbox))
-        {
-            value.Option = isOnHitbox ? 0 : 1;
-            modified = true;
-        }
-        return modified;
+        return original != value.Option;
     }
 }

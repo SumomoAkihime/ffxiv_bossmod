@@ -107,13 +107,15 @@ class Poison(BossModule module) : BossComponent(module)
 
     public override void OnLegacyMapEffect(byte seq, byte param, byte[] data)
     {
-        if (data[0] == 3 && data[2] == 0x10)
+        if (data.Length < 3)
+            return;
+        if (data[0] == 3 && (data[2] & 0x10) != 0)
             _poisonStage = 1;
 
-        if (data[0] == 3 && data[2] == 0x20)
+        if (data[0] == 3 && (data[2] & 0x20) != 0)
             _poisonStage = 2;
 
-        if (data[0] == 3 && data[2] == 0x80)
+        if (data[0] == 3 && (data[2] & 0x80) != 0)
             _poisonStage = 0;
     }
 }
@@ -144,4 +146,4 @@ class A11BoneDragonStates : StateMachineBuilder
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Contributed, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 92, NameID = 706)]
-public class A11BoneDragon(WorldState ws, Actor primary) : BossModule(ws, primary, new(-451.2f, 23.93f), new ArenaBoundsCircle(49.4f, MapResolution: 1));
+public class A11BoneDragon(WorldState ws, Actor primary) : BossModule(ws, primary, new(-451.2f, 23.93f), new ArenaBoundsCircle(49.4f));

@@ -9,21 +9,82 @@ namespace BossMod.Components;
 public class Voidzone(BossModule module, float radius, Func<BossModule, IEnumerable<Actor>> sources, float moveHintLength = default,
     int? arenaProjectionLayer = null, bool? restrictToArenaProjectionLayer = false) : GenericAOEs(module, default, "GTFO from voidzone!")
 {
+    public float ActivationDelay;
+    private readonly Dictionary<Actor, DateTime> _activations = [];
+
+    private DateTime Activation(Actor source)
+    {
+        if (ActivationDelay <= 0)
+            return default;
+        if (!_activations.TryGetValue(source, out var activation))
+            _activations[source] = activation = WorldState.FutureTime(ActivationDelay);
+        return activation;
+    }
+
+    public override void OnActorDestroyed(Actor actor) => _activations.Remove(actor);
+
+    public override void Update()
+    {
+        if (ActivationDelay <= 0)
+            return;
+        var active = Sources(Module).ToHashSet();
+        foreach (var actor in _activations.Keys.Where(a => !active.Contains(a)).ToList())
+            _activations.Remove(actor);
+        foreach (var actor in active)
+            Activation(actor);
+    }
+
     public readonly float MovementHintLength = moveHintLength;
     public readonly AOEShape Shape = moveHintLength == default ? new AOEShapeCircle(radius) : new AOEShapeCapsule(radius, moveHintLength);
     public readonly Func<BossModule, IEnumerable<Actor>> Sources = sources;
     public int? ArenaProjectionLayer = arenaProjectionLayer;
     public bool? RestrictToArenaProjectionLayer = restrictToArenaProjectionLayer;
+    private readonly List<AOEInstance> _aoes = [];
+
+    public bool HasSources()
+    {
+        foreach (var _ in Sources(Module))
+            return true;
+        return false;
+    }
+
+    public static List<Actor> AliveActors(BossModule module, uint oid)
+    {
+        var enemies = module.Enemies(oid);
+        var count = enemies.Count;
+        var result = new List<Actor>(count);
+        for (var i = 0; i < count; ++i)
+        {
+            var z = enemies[i];
+            if (!z.IsDead)
+                result.Add(z);
+        }
+        return result;
+    }
+
+    public static List<Actor> ActiveEventObjects(BossModule module, uint oid)
+    {
+        var enemies = module.Enemies(oid);
+        var count = enemies.Count;
+        var result = new List<Actor>(count);
+        for (var i = 0; i < count; ++i)
+        {
+            var z = enemies[i];
+            if (z.EventState != 7)
+                result.Add(z);
+        }
+        return result;
+    }
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        var aoes = new List<AOEInstance>();
+        _aoes.Clear();
         foreach (var source in Sources(Module))
         {
             if (ArenaProjectionLayerParticipantApplies(source, ArenaProjectionLayer, RestrictToArenaProjectionLayer))
-                aoes.Add(new(Shape, source.Position, source.Rotation, arenaProjectionLayer: ArenaProjectionLayer, restrictToArenaProjectionLayer: RestrictToArenaProjectionLayer));
+                _aoes.Add(new(Shape, source.Position, source.Rotation, Activation(source), arenaProjectionLayer: ArenaProjectionLayer, restrictToArenaProjectionLayer: RestrictToArenaProjectionLayer));
         }
-        return CollectionsMarshal.AsSpan(aoes);
+        return CollectionsMarshal.AsSpan(_aoes);
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
@@ -37,7 +98,11 @@ public class Voidzone(BossModule module, float radius, Func<BossModule, IEnumera
             {
                 if (ArenaProjectionLayerParticipantApplies(s, ArenaProjectionLayer, RestrictToArenaProjectionLayer))
                 {
-                    hints.TemporaryObstacles.Add(hints.ClipToArenaProjectionLayer(new SDCircle(s.Position, radius), ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer)));
+                    var activation = Activation(s);
+                    if (activation <= WorldState.CurrentTime)
+                        hints.TemporaryObstacles.Add(hints.ClipToArenaProjectionLayer(new SDCircle(s.Position, radius), ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer)));
+                    else
+                        hints.AddForbiddenZone(new SDCircle(s.Position, radius), activation, arenaProjectionLayer: ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer));
                 }
             }
         }
@@ -57,7 +122,11 @@ public class Voidzone(BossModule module, float radius, Func<BossModule, IEnumera
                     hints.AddForbiddenZone(new SDCapsule(pos, rot, MovementHintLength, radius), forbiddenSoon, arenaProjectionLayer: ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer));
                     hints.AddForbiddenZone(new SDCapsule(pos, rot, 2f * MovementHintLength, radius), forbiddenFarFuture, arenaProjectionLayer: ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer));
                     hints.AddForbiddenZone(new SDCapsule(pos, rot, 3f * MovementHintLength, radius), forbiddenFarFarFuture, arenaProjectionLayer: ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer));
-                    hints.TemporaryObstacles.Add(hints.ClipToArenaProjectionLayer(new SDCircle(pos, radius), ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer)));
+                    var activation = Activation(s);
+                    if (activation <= WorldState.CurrentTime)
+                        hints.TemporaryObstacles.Add(hints.ClipToArenaProjectionLayer(new SDCircle(pos, radius), ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer)));
+                    else
+                        hints.AddForbiddenZone(new SDCircle(pos, radius), activation, arenaProjectionLayer: ArenaProjectionLayerForAI(ArenaProjectionLayer, RestrictToArenaProjectionLayer));
                 }
             }
         }
@@ -76,6 +145,13 @@ public class VoidzoneAtCastTarget(BossModule module, float radius, uint aid, Fun
     public readonly Func<BossModule, IEnumerable<Actor>> Sources = sources;
     public readonly double CastEventToSpawn = castEventToSpawn;
     protected readonly List<(WPos pos, DateTime time)> _predictedByEvent = [];
+
+    public bool HasSources()
+    {
+        foreach (var _ in Sources(Module))
+            return true;
+        return false;
+    }
     protected readonly List<(Actor caster, DateTime time)> _predictedByCast = [];
     private readonly List<AOEInstance> _aoes = [];
     private readonly Dictionary<ulong, DateTime> _sourceActivations = [];
@@ -233,6 +309,13 @@ public class PersistentInvertibleVoidzone(BossModule module, float radius, Func<
     public DateTime InvertResolveAt;
     public int? ArenaProjectionLayer = arenaProjectionLayer;
     public bool? RestrictToArenaProjectionLayer = restrictToArenaProjectionLayer;
+
+    public bool HasSources()
+    {
+        foreach (var _ in Sources(Module))
+            return true;
+        return false;
+    }
 
     public bool Inverted => InvertResolveAt != default;
 

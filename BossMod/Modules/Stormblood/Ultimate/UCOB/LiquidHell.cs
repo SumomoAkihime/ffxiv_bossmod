@@ -128,7 +128,8 @@ sealed class P1LiquidHell(BossModule module) : LiquidHellBase(module)
                 hints.AddForbiddenZone(new SDInvertedCone(Module.PrimaryActor.Position, 50f, Module.PrimaryActor.DirectionTo(Arena.Center).ToAngle(), 45f.Degrees()), DateTime.MaxValue);
 
                 // encourage baiter to stay on arena edge if possible
-                hints.GoalZones.Add(p => p.InDonut(Arena.Center, 18, 22) ? 0.1f : 0);
+                var center = Arena.Center;
+                hints.GoalZones.Add(p => p.InDonut(center, 18, 22) ? 0.1f : 0);
 
                 // don't drop on neurolinks
                 var countN = _neurolinks.Count;
@@ -213,7 +214,7 @@ class P3LiquidHell : LiquidHellBase
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (assignment == PartyRolesConfig.Assignment.R1 && Module.Enemies(OID.Twintania).FirstOrDefault() is { } twin && NumCasts < 5)
+        if (assignment == PartyRolesConfig.Assignment.R1 && Module.Enemies(OID.Twintania).Any() && NumCasts < 5)
         {
             hints.AddForbiddenZone(new SDPrecisePosition(FixedBaits[NumCasts], new(0, 1), 0.5f, actor.Position, 0.1f), NextCast);
             return;

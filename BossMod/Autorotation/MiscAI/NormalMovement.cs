@@ -23,10 +23,7 @@ public sealed class NormalMovement : RotationModule
     public const float GreedTolerance = 0.15f;
     public static NormalMovement? Instance;
 
-    public NormalMovement(RotationModuleManager manager, Actor player) : base(manager, player)
-    {
-        Instance = this;
-    }
+    public NormalMovement(RotationModuleManager manager, Actor player) : base(manager, player) { }
 
     public static RotationModuleDefinition Definition()
     {
@@ -69,7 +66,9 @@ public sealed class NormalMovement : RotationModule
         return res;
     }
 
-    private readonly NavigationDecision.Context _navCtx = new();
+    // Only read _navCtx alongside the decision it produced. The worker exclusively owns _pendingCtx.
+    private NavigationDecision.Context _navCtx = new();
+    private NavigationDecision.Context _pendingCtx = new();
 
     public const float MeleeRange = 3;
     public const float CasterRange = 25;
@@ -78,7 +77,8 @@ public sealed class NormalMovement : RotationModule
     private readonly AI.CastSettleHold _castHold = new();
     private Task<NavigationDecision> _decisionTask = Task.FromResult(default(NavigationDecision));
     private NavigationDecision _lastDecision;
-    private bool _discardDecision;
+    private bool _discardDecision = true;
+    private (ulong Target, ulong Interaction, int? Layer) _pathSource;
     private readonly AI.AIConfig _aiConfig = Service.Config.Get<AI.AIConfig>();
 
     private void ResetDecision()
@@ -89,25 +89,75 @@ public sealed class NormalMovement : RotationModule
         Manager.LastRasterizeMs = 0;
     }
 
-    private DateTime? TimeToMove;
-    private NavigationDecision GetDecision(float speed, float cushionSize)
+    private uint _outputFrame;
+    private Vector3? _outputDirection;
+    private Angle? _outputSpin;
+
+    internal void Suspend()
     {
+        WithdrawOutput();
+        _castHold.Reset();
+    }
+
+    internal void InvalidateGoals()
+    {
+        // An explicit waypoint or arena entrance does not depend on goal scores.
+        if (!_discardDecision)
+            WithdrawOutput();
+    }
+
+    private void WithdrawOutput()
+    {
+        // A preset can be disabled by UI/IPC between Update and ExecuteHints.
+        // Withdraw only this module's output, never an existing quest or other forced direction.
+        if (_outputFrame == World.Frame.Index)
+        {
+            if (_outputDirection != null && Hints.ForcedMovement == _outputDirection)
+                Hints.ForcedMovement = null;
+            if (_outputSpin != null && Hints.SpinDirection == _outputSpin)
+                Hints.SpinDirection = null;
+        }
+        if (Instance == this && AI.AIManager.Instance?.Movement is { } movement)
+        {
+            if (_outputDirection != null && movement.DesiredDirection == _outputDirection)
+                movement.DesiredDirection = null;
+            if (_outputSpin != null && movement.DesiredSpinDirection == _outputSpin)
+                movement.DesiredSpinDirection = null;
+        }
+        _outputDirection = null;
+        _outputSpin = null;
+        ResetDecision();
+        TimeToMove = null;
+    }
+
+    private DateTime? TimeToMove;
+    private NavigationDecision GetDecision(Actor? target, float speed, float cushionSize)
+    {
+        var source = (target?.InstanceID ?? 0, Hints.InteractWithTarget?.InstanceID ?? 0, Hints.PathfindMapArenaProjectionLayer);
+        if (_pathSource != source)
+        {
+            ResetDecision();
+            _pathSource = source;
+        }
+
+        if (!_decisionTask.IsCompleted)
+            return _lastDecision;
+
         if (_decisionTask.IsCompletedSuccessfully && !_discardDecision)
         {
+            (_navCtx, _pendingCtx) = (_pendingCtx, _navCtx);
             _lastDecision = _decisionTask.Result;
             Manager.LastRasterizeMs = (float)_lastDecision.RasterizeTime.TotalMilliseconds;
             Manager.LastPathfindMs = (float)_lastDecision.PathfindTime.TotalMilliseconds;
         }
-
-        if (_decisionTask.IsCompleted)
+        else if (_decisionTask.Exception is { } exception)
         {
-            if (_decisionTask.Exception is { } exception)
-                Service.Log($"exception during pathfind: {exception}");
-
-            _discardDecision = false;
-            _decisionTask = Task.Run(() => NavigationDecision.Build(_navCtx, World.CurrentTime, Hints, Player, speed, forbiddenZoneCushion: cushionSize));
+            ResetDecision();
+            Service.Log($"exception during pathfind: {exception}");
         }
 
+        _discardDecision = false;
+        _decisionTask = NavigationDecision.BuildAsync(_pendingCtx, World.CurrentTime, Hints, Player, speed, cushionSize);
         return _lastDecision;
     }
 
@@ -119,8 +169,12 @@ public sealed class NormalMovement : RotationModule
         var castInProgress = liveCast || worldCast != null;
         var castRemaining = Math.Max(liveCast ? amex!.CastTimeRemaining : 0f, worldCast != null ? (float)worldCast.RemainingTime : 0f);
         var ownsMovement = Hints.ForcedMovement == null;
+        var ownsSpin = Hints.SpinDirection == null;
 
         UpdateMovement(strategy, primaryTarget, castInProgress, castRemaining);
+        _outputFrame = World.Frame.Index;
+        _outputDirection = ownsMovement ? Hints.ForcedMovement : null;
+        _outputSpin = ownsSpin ? Hints.SpinDirection : null;
 
         var moving = ownsMovement && Hints.ForcedMovement is { } forced && forced.XZ().LengthSquared() > 0f;
         if (_castHold.Update(World.CurrentTime, moving, moving && castInProgress, out _))
@@ -173,7 +227,8 @@ public sealed class NormalMovement : RotationModule
                 Hints.WantJump = true;
         }
 
-        AI.AIManager.Instance?.AddFollowHints(Player);
+        if (AI.AIManager.Instance is { } ai && ai.Autorot == Manager)
+            ai.AddFollowHints(Player);
 
         if (Hints.InteractWithTarget != null)
         {
@@ -199,8 +254,11 @@ public sealed class NormalMovement : RotationModule
         {
             foreach (var enemy in Hints.PotentialTargets.Where(e => e.Actor.TargetID == Player.InstanceID))
             {
-                if (enemy.CanMove)
+                if (enemy.CanMove && enemy.HasDesiredPosition)
                     Hints.GoalZones.Add(Hints.PullTargetToLocation(enemy.Actor, enemy.DesiredPosition, Player, GCD, 0.5f, enemy.Priority >= 0));
+
+                if (!enemy.HasDesiredRotation)
+                    continue;
 
                 var position = enemy.Actor.Position;
                 var distance = (position - Player.Position).Length();
@@ -257,7 +315,7 @@ public sealed class NormalMovement : RotationModule
                 }
                 else
                 {
-                    navi = GetDecision(speed, cushionSize);
+                    navi = GetDecision(primaryTarget, speed, cushionSize);
                     resetStats = false;
                 }
                 if (delay > 0)
@@ -320,12 +378,12 @@ public sealed class NormalMovement : RotationModule
                                 navi.Destination = uptimePosition;
                             break;
 
-                        // TODO: don't use a _navCtx that's being modified in a background thread; we should hold onto two of them and swap them when the task completes
-                        case RangeStrategy.GreedAutomatic:
-                            var uptimeCell = _navCtx.Map.GridToIndex(_navCtx.Map.WorldToGrid(uptimePosition));
+                        case RangeStrategy.GreedAutomatic when !resetStats:
+                            var grid = _navCtx.Map.WorldToGrid(uptimePosition);
                             var curCell = _navCtx.ThetaStar.StartNodeIndex;
-                            if (navi.LeewaySeconds > 0)
+                            if (navi.LeewaySeconds > 0 && _navCtx.Map.InBounds(grid.x, grid.y))
                             {
+                                var uptimeCell = _navCtx.Map.GridToIndex(grid);
                                 if (_navCtx.Map.PixelMaxG.BoundSafeAt(uptimeCell) >= _navCtx.Map.PixelMaxG.BoundSafeAt(curCell))
                                     navi.Destination = uptimePosition;
                                 else if (Player.DistanceToHitbox(primaryTarget) <= maxRange)

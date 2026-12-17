@@ -11,6 +11,7 @@ class A33ThunderGodStates : StateMachineBuilder
             .ActivateOnEnter<Adds>()
             .ActivateOnEnter<CrushAccessory>()
             .ActivateOnEnter<CrushHelm>()
+            .ActivateOnEnter<CrushHelmVuln>()
             .ActivateOnEnter<Colosseum>()
             .ActivateOnEnter<HallowedBolt>()
             .ActivateOnEnter<TGHolySword>()

@@ -51,7 +51,7 @@ sealed class Magnetism(BossModule module) : Components.GenericKnockback(module, 
 
     public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
     {
-        if (_kbs[slot] != null)
+        if ((uint)slot < _kbs.Length && _kbs[slot] != null)
         {
             var count = _aoe.AOEs.Count;
             var aoes = CollectionsMarshal.AsSpan(_aoe.AOEs);
@@ -65,6 +65,11 @@ sealed class Magnetism(BossModule module) : Components.GenericKnockback(module, 
         }
         return [];
     }
+
+    public bool IsActive => _kbs.Any(kbs => kbs is { Length: > 0 });
+
+    public override bool TrajectoryUnsafe(int slot, Actor actor, WPos from, WPos to)
+        => DestinationUnsafe(slot, actor, to) || Intersect.RayCircle(from - Arena.Center, (to - from).Normalized(), 5, (to - from).Length());
 
     public override bool DestinationUnsafe(int slot, Actor actor, WPos pos)
     {
@@ -92,7 +97,9 @@ sealed class Magnetism(BossModule module) : Components.GenericKnockback(module, 
 
         if (tether.ID == (uint)TetherID.Magnetism)
         {
-            var target = WorldState.Actors.Find(tether.Target)!;
+            var target = WorldState.Actors.Find(tether.Target);
+            if (target == null || !Raid.TryFindSlot(target.InstanceID, out var targetSlot) || (uint)targetSlot >= _kbs.Length)
+                return;
             if (IsPull(target))
             {
                 AddSource(false);
@@ -102,21 +109,21 @@ sealed class Magnetism(BossModule module) : Components.GenericKnockback(module, 
                 AddSource(true);
             }
 
-            void AddSource(bool isKnockback) => _kbs[Raid.FindSlot(target.InstanceID)] = [new(source.Position, 10f, WorldState.FutureTime(10d), kind: isKnockback ? Kind.AwayFromOrigin : Kind.TowardsOrigin, ignoreImmunes: true)];
+            void AddSource(bool isKnockback) => _kbs[targetSlot] = [new(source.Position, 10f, WorldState.FutureTime(10d), kind: isKnockback ? Kind.AwayFromOrigin : Kind.TowardsOrigin, ignoreImmunes: true)];
         }
     }
 
     public override void OnUntethered(Actor source, in ActorTetherInfo tether)
     {
-        if (tether.ID == (uint)TetherID.Magnetism)
+        if (tether.ID == (uint)TetherID.Magnetism && Raid.TryFindSlot(tether.Target, out var slot) && (uint)slot < _kbs.Length)
         {
-            _kbs[Raid.FindSlot(tether.Target)] = [];
+            _kbs[slot] = [];
         }
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_kbs[slot] is var kbs && kbs != null && kbs.Length != 0)
+        if ((uint)slot < _kbs.Length && _kbs[slot] is var kbs && kbs != null && kbs.Length != 0)
         {
             ref var kb = ref _kbs[slot][0];
             var attract = kb.Kind == Kind.TowardsOrigin;
@@ -180,7 +187,14 @@ sealed class NerveGasRingAndAutoCannons(BossModule module) : Components.GenericA
     private static readonly AOEShapeCross rect = new(43f, 2.5f);
     public static readonly AOEShapeDonut donut = new(8f, 30f);
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(AOEs);
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        var risky = Module.FindComponent<Magnetism>()?.IsActive != true;
+        var view = CollectionsMarshal.AsSpan(AOEs);
+        for (var i = 0; i < view.Length; ++i)
+            view[i].Risky = risky;
+        return view;
+    }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {

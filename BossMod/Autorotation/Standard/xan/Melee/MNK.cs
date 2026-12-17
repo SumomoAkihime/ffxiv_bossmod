@@ -333,6 +333,9 @@ public sealed class MNK(RotationModuleManager manager, Actor player) : Attackxan
         BrotherhoodLeft = StatusLeft(SID.Brotherhood);
         (var currentBlitz, var currentBlitzIsTargeted) = GetCurrentBlitz();
 
+        if (EarthsReplyLeft > 0 && !CanFitGCD(EarthsReplyLeft, 2))
+            PushOGCD(AID.EarthsReply, Player);
+
         NumAOETargets = NumMeleeAOETargets(strategy);
 
         if (BlitzLeft > GCD)

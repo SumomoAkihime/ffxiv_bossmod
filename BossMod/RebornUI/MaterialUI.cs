@@ -86,6 +86,7 @@ internal static class MaterialUI
             _m3Attempted = false;
             Try(static () => M3.Dispose());
         }
+        RebornFoldWindow.ResetLogoCache();
         _dalamud = null;
     }
 

@@ -54,28 +54,7 @@ sealed class Shock(BossModule module) : Components.CastTowers(module, (uint)AID.
 sealed class RuefulOutburst(BossModule module) : Components.RaidwideCast(module, (uint)AID.RuefulOutburst);
 sealed class RuefulOutburstRepeat(BossModule module) : Components.RaidwideCast(module, (uint)AID.RuefulOutburstRepeat);
 
-sealed class Electrocution(BossModule module) : BossComponent(module)
-{
-    public override void AddGlobalHints(Actor actor, GlobalHints hints)
-    {
-        var party = Raid.WithoutSlot();
-        for (var i = 0; i < party.Length; ++i)
-        {
-            if (party[i].FindStatus((uint)SID.Electrocution) != null)
-            {
-                hints.Add("Esuna Fordola!");
-                return;
-            }
-        }
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        foreach (var (i, p) in Raid.WithSlot())
-            if (p.FindStatus((uint)SID.Electrocution) != null)
-                hints.ShouldCleanse.Set(i);
-    }
-}
+sealed class Electrocution(BossModule module) : Components.CleanseHint(module, (uint)SID.Electrocution);
 
 sealed class TizonasBastion(BossModule module) : Components.GenericAOEs(module, default, "Get inside Raubahn's bastion!")
 {

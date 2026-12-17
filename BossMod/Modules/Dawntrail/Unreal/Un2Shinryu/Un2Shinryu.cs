@@ -405,32 +405,7 @@ sealed class WaterPuddles(BossModule module) : BossComponent(module)
     }
 }
 
-sealed class Paralysis(BossModule module) : BossComponent(module)
-{
-    public override void AddHints(int slot, Actor actor, TextHints hints)
-    {
-        if (!actor.Class.CanEsuna())
-            return;
-        var party = Raid.WithoutSlot();
-        for (var i = 0; i < party.Length; ++i)
-        {
-            var member = party[i];
-            if (member.FindStatus((uint)SID.Paralysis) != null && member.PendingDispels.Count == 0)
-                hints.Add($"Cleanse {member.Name}!");
-        }
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        var party = Raid.WithSlot();
-        for (var i = 0; i < party.Length; ++i)
-        {
-            var (partySlot, member) = party[i];
-            if (member.FindStatus((uint)SID.Paralysis) != null)
-                hints.ShouldCleanse.Set(partySlot);
-        }
-    }
-}
+sealed class Paralysis(BossModule module) : Components.CleanseHint(module, (uint)SID.Paralysis);
 
 sealed class DarkMatterPush(BossModule module) : BossComponent(module)
 {

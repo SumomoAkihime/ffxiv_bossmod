@@ -30,57 +30,84 @@ public struct NavigationDecision
 
     public const float ActivationTimeCushion = 1f; // reduce time between now and activation by this value in seconds; increase for more conservativeness
 
-    public static NavigationDecision Build(Context ctx, DateTime currentTime, AIHints hints, Actor player, float playerSpeed = 6f, float forbiddenZoneCushion = default)
-    {
-        var startTime = DateTime.Now;
+    // The caller owns ctx until the task completes. Resolve the arena layer and bitmap here, while
+    // the frame is stable. Workers receive only this map, value inputs and independent arrays.
+    private readonly record struct Input(WPos Position, bool Casting, ShapeDistance[] Obstacles,
+        (ShapeDistance shapeDistance, DateTime activation, ulong source)[] Forbidden,
+        Func<WPos, float>[] Goals, Teleporter[] Teleporters, TimeSpan MapTime);
 
+    private static Input Capture(Context ctx, AIHints hints, Actor player)
+    {
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
         hints.InitPathfindMap(ctx.Map);
-        var pos = player.Position;
-        // make local copies of forbidden zones and goals to ensure no race conditions during async pathfinding
-        if (hints.TemporaryObstacles.Count != 0)
-        {
-            RasterizeVoidzones(ctx.Map, [.. hints.TemporaryObstacles]);
-        }
-        if (hints.ForbiddenZones.Count != 0)
-        {
-            RasterizeForbiddenZones(ctx.Map, [.. hints.ForbiddenZones], currentTime);
-        }
-        if (player.CastInfo == null) // don't rasterize goal zones if casting or if inside a very dangerous pixel
+        var casting = player.CastInfo != null;
+        return new(player.Position, casting, [.. hints.TemporaryObstacles], [.. hints.ForbiddenZones],
+            !casting && hints.GoalZonesEnabled ? [.. hints.GoalZones] : [], [.. hints.Teleporters],
+            System.Diagnostics.Stopwatch.GetElapsedTime(start));
+    }
+
+    public static NavigationDecision Build(Context ctx, DateTime currentTime, AIHints hints, Actor player, float playerSpeed = 6f, float forbiddenZoneCushion = default)
+        => BuildCore(ctx, currentTime, Capture(ctx, hints, player), playerSpeed, forbiddenZoneCushion);
+
+    public static async Task<NavigationDecision> BuildAsync(Context ctx, DateTime currentTime, AIHints hints, Actor player, float playerSpeed = 6f, float forbiddenZoneCushion = default)
+    {
+        var input = Capture(ctx, hints, player);
+        return await Task.Run(() => BuildCore(ctx, currentTime, input, playerSpeed, forbiddenZoneCushion)).ConfigureAwait(false);
+    }
+
+    private static NavigationDecision BuildCore(Context ctx, DateTime currentTime, Input input, float playerSpeed, float forbiddenZoneCushion)
+    {
+        var startTime = System.Diagnostics.Stopwatch.GetTimestamp();
+        var pos = input.Position;
+        if (input.Obstacles.Length != 0)
+            RasterizeVoidzones(ctx.Map, input.Obstacles);
+        if (input.Forbidden.Length != 0)
+            RasterizeForbiddenZones(ctx.Map, input.Forbidden, currentTime);
+        if (!input.Casting)
         {
             var gridPos = ctx.Map.WorldToGrid(pos);
             var inBounds = ctx.Map.InBounds(gridPos.x, gridPos.y);
             if (!inBounds || ctx.Map.PixelMaxG[ctx.Map.GridToIndex(gridPos)] >= 1f) // prioritize safety over uptime
             {
-                if (hints.GoalZonesEnabled && hints.GoalZones.Count != 0)
-                {
-                    RasterizeGoalZones(ctx.Map, [.. hints.GoalZones]);
-                }
+                if (input.Goals.Length != 0)
+                    RasterizeGoalZones(ctx.Map, input.Goals);
                 if (forbiddenZoneCushion > 0f)
-                {
                     AvoidForbiddenZone(ctx.Map, forbiddenZoneCushion);
-                }
             }
         }
 
-        if (hints.Teleporters.Count != 0)
-        {
-            ctx.Map.BuildTeleporterEdges([.. hints.Teleporters]);
-        }
+        if (input.Teleporters.Length != 0)
+            ctx.Map.BuildTeleporterEdges(input.Teleporters);
 
-        var rasterFinish = DateTime.Now;
+        var rasterFinish = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        var startGrid = ctx.Map.WorldToGrid(pos);
+        if (ctx.Map.InBounds(startGrid.x, startGrid.y))
+        {
+            var startIndex = ctx.Map.GridToIndex(startGrid.x, startGrid.y);
+            if (ctx.Map.PixelMaxG[startIndex] == float.MaxValue && ctx.Map.PixelPriority[startIndex] == ctx.Map.MaxPriority)
+            {
+                ctx.ThetaStar.StartNodeIndex = startIndex;
+                return new() { LeewaySeconds = float.MaxValue, TimeToGoal = 0f,
+                    RasterizeTime = input.MapTime + System.Diagnostics.Stopwatch.GetElapsedTime(startTime, rasterFinish),
+                    PathfindTime = System.Diagnostics.Stopwatch.GetElapsedTime(rasterFinish) };
+            }
+        }
 
         // execute pathfinding
         ctx.ThetaStar.Start(ctx.Map, pos, 1f / playerSpeed);
         var bestNodeIndex = ctx.ThetaStar.Execute();
         ref var bestNode = ref ctx.ThetaStar.NodeByIndex(bestNodeIndex);
         var waypoints = GetFirstWaypoints(ctx.ThetaStar, ctx.Map, bestNodeIndex, pos);
-        var finishTime = DateTime.Now;
-        return new NavigationDecision() { Destination = waypoints.first, NextWaypoint = waypoints.second, LeewaySeconds = bestNode.PathLeeway, TimeToGoal = bestNode.GScore, PathfindTime = finishTime - rasterFinish, RasterizeTime = rasterFinish - startTime };
+        var finishTime = System.Diagnostics.Stopwatch.GetTimestamp();
+        return new NavigationDecision() { Destination = waypoints.first, NextWaypoint = waypoints.second, LeewaySeconds = bestNode.PathLeeway, TimeToGoal = bestNode.GScore, PathfindTime = System.Diagnostics.Stopwatch.GetElapsedTime(rasterFinish, finishTime), RasterizeTime = input.MapTime + System.Diagnostics.Stopwatch.GetElapsedTime(startTime, rasterFinish) };
     }
 
     private static void AvoidForbiddenZone(Map map, float forbiddenZoneCushion)
     {
         var d = (int)(Math.Clamp(forbiddenZoneCushion, 0f, 3f) / map.Resolution);
+        if (d <= 0)
+            return;
 
         var width = map.Width;
         var height = map.Height;
@@ -322,15 +349,18 @@ public struct NavigationDecision
                     if (r > 0)
                     {
                         var y = ys + r - 1;
-                        if (y < height)
+                        if (y < height && (prevCount != 0 || curCount != 0 || y + 1 >= height))
                         {
                             var rowBase = (r - 1) * width; // top edge for row y
                             var nextRowBase = r * width; // bottom edge for row y
                             var slicePrev = prevIdx[..prevCount];
+                            var minZoneG = prevCount > 0 ? gFixed[slicePrev[0]] : float.MaxValue;
+                            var centerPos = topLeft + (y + 0.5f) * dy + 0.5f * dx;
+                            var rowCellBase = y * width;
 
-                            for (var x = 0; x < width; ++x)
+                            for (var x = 0; x < width; ++x, centerPos += dx)
                             {
-                                var idx = y * width + x;
+                                var idx = rowCellBase + x;
                                 if (pixelMaxG[idx] < 0f)
                                 {
                                     continue;
@@ -345,18 +375,20 @@ public struct NavigationDecision
                                 }
                                 else
                                 {
-                                    // bottom-most real row: compute corner directly
                                     var cornerPos = topLeft + (y + 1) * dy + x * dx;
                                     bottomG = CalculateMaxG(slicePrev, zonesFixed, gFixed, cornerPos);
                                 }
 
                                 var cellEdgeG = Math.Min(Math.Min(topG, bottomG), pixelMaxG[idx]);
-
-                                // center check (needed for shapes like cones that might not intersect a corner
-                                var centerPos = topLeft + (y + 0.5f) * dy + (x + 0.5f) * dx;
-                                var centerG = CalculateMaxGCenter(slicePrev, zonesFixed, gFixed, centerPos, cushion);
-
-                                var finalG = Math.Min(cellEdgeG, centerG);
+                                var finalG = cellEdgeG;
+                                if (prevCount > 0 && cellEdgeG > minZoneG)
+                                {
+                                    var centerG = CalculateMaxGCenter(slicePrev, zonesFixed, gFixed, centerPos, cushion, cellEdgeG);
+                                    if (centerG < finalG)
+                                    {
+                                        finalG = centerG;
+                                    }
+                                }
 
                                 var oldVal = pixelMaxG[idx];
                                 if (finalG < oldVal)
@@ -407,16 +439,17 @@ public struct NavigationDecision
             }
         }
 
-        static float CalculateMaxGCenter(ReadOnlySpan<int> idx, ShapeDistance[] shapeDistance, float[] g, in WPos p, float cushion = default)
+        static float CalculateMaxGCenter(ReadOnlySpan<int> idx, ShapeDistance[] shapeDistance, float[] g, in WPos p, float cushion, float cutoff)
         {
-            // assumes signed distance: inside < 0; on boundary == 0; outside > 0.
-            // threshold > 0 inflates by that margin (used for center cushion).
-            // zones are already sorted by activation time in AIHints.Normalize(), so we can exit early on first match
             var count = idx.Length;
             var threshold = cushion;
             for (var i = 0; i < count; ++i)
             {
                 var id = idx[i];
+                if (g[id] >= cutoff)
+                {
+                    break;
+                }
                 if (shapeDistance[id].Distance(p) <= threshold)
                 {
                     return g[id];
@@ -474,30 +507,66 @@ public struct NavigationDecision
                     {
                         var row = ys + r;
                         var baseIdx = r * width;
-
                         var rowCorner = topLeft + row * dy;
+                        var hasAbove = r > 0;
+                        var hasBelow = row < ye;
+                        var aboveBase = (row - 1) * width;
+                        var belowBase = row * width;
+
+                        var leftP = 0f;
+                        var haveLeft = false;
                         var leftPos = rowCorner;
 
-                        // compute left corner sum
-                        var leftP = 0f;
-                        for (var i = 0; i < len; ++i)
+                        if (len == 1)
                         {
-                            leftP += goals[i](leftPos);
-                        }
-
-                        for (var x = 0; x < width; ++x)
-                        {
-                            var rightPos = leftPos + dx;
-                            var rightP = 0f;
-                            for (var i = 0; i < len; ++i)
+                            var g0 = goals[0];
+                            for (var x = 0; x < width; ++x, leftPos += dx)
                             {
-                                rightP += goals[i](rightPos);
+                                var needed = (hasAbove && pixelMaxG[aboveBase + x] == float.MaxValue) || (hasBelow && pixelMaxG[belowBase + x] == float.MaxValue);
+                                if (!needed)
+                                {
+                                    haveLeft = false;
+                                    continue;
+                                }
+                                if (!haveLeft)
+                                {
+                                    leftP = g0(leftPos);
+                                    haveLeft = true;
+                                }
+                                var rightP = g0(leftPos + dx);
+                                localScratch[baseIdx + x] = Math.Min(leftP, rightP);
+                                leftP = rightP;
                             }
-
-                            localScratch[baseIdx + x] = Math.Min(leftP, rightP);
-
-                            leftPos = rightPos;
-                            leftP = rightP;
+                        }
+                        else
+                        {
+                            for (var x = 0; x < width; ++x, leftPos += dx)
+                            {
+                                var needed = (hasAbove && pixelMaxG[aboveBase + x] == float.MaxValue) || (hasBelow && pixelMaxG[belowBase + x] == float.MaxValue);
+                                if (!needed)
+                                {
+                                    haveLeft = false;
+                                    continue;
+                                }
+                                if (!haveLeft)
+                                {
+                                    var lp = 0f;
+                                    for (var i = 0; i < len; ++i)
+                                    {
+                                        lp += goals[i](leftPos);
+                                    }
+                                    leftP = lp;
+                                    haveLeft = true;
+                                }
+                                var rightPos = leftPos + dx;
+                                var rightP = 0f;
+                                for (var i = 0; i < len; ++i)
+                                {
+                                    rightP += goals[i](rightPos);
+                                }
+                                localScratch[baseIdx + x] = Math.Min(leftP, rightP);
+                                leftP = rightP;
+                            }
                         }
                     }
 

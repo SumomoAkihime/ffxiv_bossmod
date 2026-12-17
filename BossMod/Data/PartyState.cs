@@ -66,7 +66,7 @@ public sealed class PartyState
         void assign(ulong instanceID, Actor? actor)
         {
             var slot = FindSlot(instanceID);
-            if (slot >= 0)
+            if ((uint)slot < MaxAllies)
             {
                 _actors[slot] = actor;
             }

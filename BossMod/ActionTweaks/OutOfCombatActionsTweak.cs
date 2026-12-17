@@ -36,17 +36,24 @@ public sealed class OutOfCombatActionsTweak : IDisposable
 
     public void FillActions(Actor player, AIHints hints)
     {
-        if (!_config.Enabled || player.InCombat || _ws.Client.CountdownRemaining != null || player.MountId != 0 || player.Statuses.Any(s => s.ID is 418 or 2648)) // note: in overworld content, you leave combat on death...
-            return;
-
-        if (_config.AutoPeloton2 && player.ClassCategory == ClassCategory.PhysRanged && _ws.CurrentTime >= _nextAutoPeloton)
+        if (!_config.Enabled || !_config.AutoPeloton2 || player.InCombat || _ws.Client.CountdownRemaining != null || player.MountId != 0 || player.ClassCategory != ClassCategory.PhysRanged || _ws.CurrentTime < _nextAutoPeloton)
         {
-            var movementThreshold = 5 * _ws.Frame.Duration;
-            if (player.LastFrameMovement.LengthSq() >= movementThreshold * movementThreshold)
-                hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Peloton), player, ActionQueue.Priority.VeryLow);
+            return;
         }
 
-        // TODO: other things
+        foreach (var s in player.Statuses)
+        {
+            if (s.ID is 418u or 2648u)
+            {
+                return;
+            }
+        }
+
+        var movementThreshold = 5f * _ws.Frame.Duration;
+        if (player.LastFrameMovement.LengthSq() >= movementThreshold * movementThreshold)
+        {
+            hints.ActionsToExecute.Push(ActionID.MakeSpell(ClassShared.AID.Peloton), player, ActionQueue.Priority.VeryLow);
+        }
     }
 
     private void OnStatusGain(Actor actor, int index)

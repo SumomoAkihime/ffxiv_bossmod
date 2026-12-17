@@ -23,7 +23,7 @@ public sealed class AutoAutosTweak(WorldState ws, AIHints hints)
             return currentState;
 
         var player = ws.Party.Player();
-        if (player == null || player.IsDead || player.Statuses.Any(s => s.ID is 418 or 2648)) // transcendent
+        if (player == null || player.IsDead) // transcendent
             return currentState;
 
         var target = ws.Actors.Find(targetId);
@@ -32,6 +32,16 @@ public sealed class AutoAutosTweak(WorldState ws, AIHints hints)
 
         if (_config.PyreticThreshold > 0 && hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoActions) && hints.ImminentSpecialMode.activation < ws.FutureTime(_config.PyreticThreshold))
             return false; // pyretic => disable autos
+
+        var statuses = player.Statuses.AsSpan();
+        var len = statuses.Length;
+        for (var i = 0; i < len; ++i)
+        {
+            if (statuses[i].ID is 418u or 2648u)
+            {
+                return currentState;
+            }
+        }
 
         var enemy = hints.FindEnemy(target);
 

@@ -103,7 +103,7 @@ public sealed class AutoTarget(RotationModuleManager manager, Actor player) : Ro
             Hints.InteractWithTarget ??= World.Actors.Where(a => a.Type == ActorType.Treasure && a.IsTargetable && !a.IsOpenTreasure).OrderBy(a => (a.Position - Player.Position).LengthSq()).FirstOrDefault();
 
         var maxTargets = strategy.GetInt(Track.MaxTargets);
-        var canPullMore = maxTargets == 0 || World.Actors.Count(a => a.AggroPlayer && !a.IsDead) < maxTargets;
+        var canPullMore = maxTargets == 0 || CountAggroed(maxTargets) < maxTargets;
 
         Actor? bestTarget = null; // non-null if we bump any priorities
         var bestTargetKey = new TargetKey(false, 0, float.MinValue, false);
@@ -226,5 +226,17 @@ public sealed class AutoTarget(RotationModuleManager manager, Actor player) : Ro
         // if we have target to switch to, do that
         if (changeTarget)
             primaryTarget = Hints.ForcedTarget = bestTarget;
+    }
+    private int CountAggroed(long limit)
+    {
+        var count = 0;
+        foreach (var a in World.Actors)
+        {
+            if (a.AggroPlayer && !a.IsDead && ++count >= limit)
+            {
+                break;
+            }
+        }
+        return count;
     }
 }

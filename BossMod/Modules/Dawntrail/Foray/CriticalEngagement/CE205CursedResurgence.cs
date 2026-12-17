@@ -289,7 +289,7 @@ sealed class AetherialWard(BossModule module) : BossComponent(module)
             }
         }
 
-        Func<WPos, float> GoalCone(WPos center, float innerRadius, float outerRadius, Angle centerDirection, Angle halfAngle, float weight = 1f)
+        static Func<WPos, float> GoalCone(WPos center, float innerRadius, float outerRadius, Angle centerDirection, Angle halfAngle, float weight = 1f)
         {
             var innerR = Math.Max(0f, innerRadius);
             var outerR = Math.Max(innerR + 1f, outerRadius);
@@ -303,7 +303,7 @@ sealed class AetherialWard(BossModule module) : BossComponent(module)
                     return default;
                 }
 
-                return p.InDonutCone(Arena.Center, innerR, outerR, centerDirection, halfAngle) ? weight : default;
+                return p.InDonutCone(center, innerR, outerR, centerDirection, halfAngle) ? weight : default;
             };
         }
     }

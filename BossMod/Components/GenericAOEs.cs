@@ -382,31 +382,82 @@ public class ProximityAOEs(BossModule module, uint aid, float radius, float[]? a
         var count = Casters.Count;
         if (count != 0)
         {
-            // Keep the first damage prediction for each affected floor, including simultaneous casts.
-            // Unrestricted and all-layer casts share one prediction
-            HashSet<int?> seenLayers = [];
+            BitMask seenLayers = default;
+            var seenNull = false;
+            HashSet<int>? seenOtherLayers = null;
             var casters = CollectionsMarshal.AsSpan(Casters);
-            var raid = Raid.WithSlot();
-            var len = raid.Length;
             for (var i = 0; i < count; ++i)
             {
                 ref var aoe = ref casters[i];
                 var layer = aoe.RestrictToArenaProjectionLayer == true ? aoe.ArenaProjectionLayer : null;
-                if (!seenLayers.Add(layer))
+                if (layer == null)
                 {
-                    continue;
+                    if (seenNull)
+                    {
+                        continue;
+                    }
+                    seenNull = true;
+                }
+                else
+                {
+                    var idx = layer.Value;
+                    if ((uint)idx < 64u)
+                    {
+                        if (seenLayers[idx])
+                        {
+                            continue;
+                        }
+                        seenLayers.Set(idx);
+                    }
+                    else if (!(seenOtherLayers ??= []).Add(idx))
+                    {
+                        continue;
+                    }
                 }
                 BitMask affected = default;
-                for (var j = 0; j < len; ++j)
+                for (var j = 0; j < PartyState.MaxAllies; ++j)
                 {
-                    var member = raid[j];
-                    if (ArenaProjectionLayerParticipantApplies(member.Item2, aoe.ArenaProjectionLayer, aoe.RestrictToArenaProjectionLayer))
+                    var member = Raid[j];
+                    if (member != null && !member.IsDead && ArenaProjectionLayerParticipantApplies(member, aoe.ArenaProjectionLayer, aoe.RestrictToArenaProjectionLayer))
                     {
-                        affected.Set(member.Item1);
+                        affected.Set(j);
                     }
                 }
                 hints.AddPredictedDamage(affected, aoe.Activation);
             }
+        }
+    }
+}
+
+// A single predicted AOE, cleared by either the completed/cancelled cast or its instant event.
+public class SimpleGenericAOE(BossModule module, uint aid, AOEShape shape, string warningText = "GTFO from aoe!") : GenericAOEs(module, aid, warningText)
+{
+    public readonly AOEShape Shape = shape;
+    protected AOEInstance? Predicted;
+    private readonly AOEInstance[] _view = new AOEInstance[1];
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        if (Predicted is not { } aoe)
+            return [];
+        _view[0] = aoe;
+        return _view;
+    }
+
+    protected void Predict(WPos source, Angle rotation, DateTime activation) => Predicted = new(Shape, source, rotation, activation);
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == WatchedAction)
+            Predicted = null;
+    }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID == WatchedAction)
+        {
+            ++NumCasts;
+            Predicted = null;
         }
     }
 }

@@ -237,6 +237,8 @@ public enum AID : uint
     Water2InBlue = 46761,
     AquaVitaeKrile = 46762,
     ButterflyMotif = 46763,
+    IronKiss = 2237,
+    SpindlyFinger = 2238,
 }
 
 public enum TraitID : uint { }
@@ -504,6 +506,9 @@ public sealed class Definitions : Defs
         d.RegisterSpell(AID.Water2InBlue);
         d.RegisterSpell(AID.AquaVitaeKrile, instantAnimLock: 1.1f);
         d.RegisterSpell(AID.ButterflyMotif, instantAnimLock: 6.1f);
+
+        d.RegisterSpell(AID.IronKiss);
+        d.RegisterSpell(AID.SpindlyFinger);
 
         Customize(d);
     }

@@ -24,8 +24,9 @@ public sealed class TrackPartyHealth(WorldState World)
         public DateTime LastCombat;
     }
 
-    public record PartyHealthState
+    public record struct PartyHealthState
     {
+        public PartyHealthState() { }
         public int LowestHPSlotCurrent;
         public int LowestHPSlotPredicted;
         public int Count;
@@ -47,34 +48,25 @@ public sealed class TrackPartyHealth(WorldState World)
 
     public IEnumerable<(int, Actor)> TrackedMembers => World.Party.WithSlot().IncludedInMask(_trackedActors);
 
-    private static readonly uint[] NoHealStatuses = [
-        82, // Hallowed Ground
-        409, // Holmgang
-        810, // Living Dead
-        811, // Walking Dead
-        1220, // Excogitation
-        1836, // Superbolide
-        2685, // Catharsis of Corundum
-        (uint)WAR.SID.BloodwhettingDefenseLong,
-        3902, // Vigilant
-
-        // everything called "HP Recovery Down"
-        2852,
-        2977,
-        2978,
-        3967,
-
-        // Accretion, triggers earth raidwide when healing target to full, let players handle it manually
-        1604
-    ];
-
-    private static readonly uint[] DoomStatuses = [
-        1769
-    ];
+    private static bool IsNoHealStatus(uint id) => id is
+        82 or
+        409 or
+        810 or
+        811 or
+        1220 or
+        1836 or
+        2685 or
+        (uint)WAR.SID.BloodwhettingDefenseLong or
+        3902 or
+        2852 or
+        2977 or
+        2978 or
+        3967 or
+        1604;
 
     private float StatusDuration(DateTime expireAt) => Math.Max((float)(expireAt - World.CurrentTime).TotalSeconds, 0.0f);
 
-    private PartyHealthState CalculatePartyHealthState(Func<Actor, bool> filter)
+    private PartyHealthState CalculatePartyHealthState(bool filterArea = false, WPos center = default, float radius = 0f)
     {
         var count = 0;
         var meanPred = 0f;
@@ -94,7 +86,7 @@ public sealed class TrackPartyHealth(WorldState World)
         {
             var p = PartyMemberStates[slot];
             var act = World.Party[p.Slot];
-            if (act == null || !filter(act))
+            if (act == null || filterArea && !act.Position.InCircle(center, radius))
                 continue;
 
             // player has tank invuln/excog/etc, skip them
@@ -130,8 +122,8 @@ public sealed class TrackPartyHealth(WorldState World)
             meanPred2 += deltaPred * deltaPred2;
         }
 
-        var variancePred = meanPred2 / count;
-        var varianceCur = meanCur2 / count;
+        var variancePred = count > 0 ? meanPred2 / count : 0f;
+        var varianceCur = count > 0 ? meanCur2 / count : 0f;
         return new PartyHealthState()
         {
             LowestHPSlotCurrent = minSlotCur,
@@ -165,7 +157,7 @@ public sealed class TrackPartyHealth(WorldState World)
         return slot >= 0 ? (World.Party[slot]!, PartyMemberStates[slot]) : null;
     }
 
-    private PartyHealthState CalcPartyHealthInArea(WPos center, float radius) => CalculatePartyHealthState(act => act.Position.InCircle(center, radius));
+    private PartyHealthState CalcPartyHealthInArea(WPos center, float radius) => CalculatePartyHealthState(true, center, radius);
 
     public (Actor Target, PartyMemberState State)? BestSTHealTarget => BestSTTarget(PartyHealth.StdDevCurrent > AOEBreakpointHPVariance || PartyHealth.Count == 1, PartyHealth.LowestHPSlotCurrent, PartyHealth.LowestNPCSlotCurrent, CurrentRatio);
 
@@ -187,8 +179,22 @@ public sealed class TrackPartyHealth(WorldState World)
     {
         // copied from veyn's HealerActions in EW bossmod - i am a thief
         BitMask esunas = default;
-        foreach (var caster in World.Party.WithoutSlot(excludeAlliance: true).Where(a => a.CastInfo?.IsSpell(WHM.AID.Esuna) == true))
-            esunas.Set(World.Party.FindSlot(caster.CastInfo!.TargetID));
+        for (var i = 0; i < PartyState.MaxPartySize; ++i)
+        {
+            var caster = World.Party[i];
+            if (caster != null && !caster.IsDead && caster.CastInfo?.IsSpell(WHM.AID.Esuna) == true)
+            {
+                esunas.Set(World.Party.FindSlot(caster.CastInfo.TargetID));
+            }
+        }
+        for (var i = PartyState.MaxAllianceSize; i < PartyState.MaxAllies; ++i)
+        {
+            var caster = World.Party[i];
+            if (caster != null && !caster.IsDead && caster.CastInfo?.IsSpell(WHM.AID.Esuna) == true)
+            {
+                esunas.Set(World.Party.FindSlot(caster.CastInfo.TargetID));
+            }
+        }
 
         _haveRealPartyMembers = false;
 
@@ -228,21 +234,12 @@ public sealed class TrackPartyHealth(WorldState World)
             // include pending heals, but not pending damage - used for stuff like essential dignity, where the actor's actual HP ratio is important
             state.CurrentHPRatio = Math.Max(actor.HPRatio, actor.PendingHPRatio);
             state.AttackerStrength = 0;
-            state.EsunableStatusRemaining = 0;
-            state.DoomRemaining = 0;
-            state.NoHealStatusRemaining = 0;
-            var canEsuna = actor.IsTargetable && !esunas[i];
-            foreach (var s in actor.Statuses)
-            {
-                if (canEsuna && Utils.StatusIsRemovable(s.ID))
-                    state.EsunableStatusRemaining = Math.Max(StatusDuration(s.ExpireAt), state.EsunableStatusRemaining);
-
-                if (NoHealStatuses.Contains(s.ID))
-                    state.NoHealStatusRemaining = StatusDuration(s.ExpireAt);
-
-                if (DoomStatuses.Contains(s.ID))
-                    state.DoomRemaining = StatusDuration(s.ExpireAt);
-            }
+            state.EsunableStatusRemaining = actor.IsTargetable && !esunas[i] && Hints.ShouldCleanseAt(i, out var deadline) ? StatusDuration(deadline) : 0;
+            state.DoomRemaining = Hints.HasDoom(i, out deadline) ? StatusDuration(deadline) : 0;
+            state.NoHealStatusRemaining = Hints.HasNoHeal(i, out deadline) ? StatusDuration(deadline) : 0;
+            foreach (var status in actor.Statuses)
+                if (IsNoHealStatus(status.ID))
+                    state.NoHealStatusRemaining = Math.Max(state.NoHealStatusRemaining, StatusDuration(status.ExpireAt));
 
             if (actor.InCombat)
                 state.LastCombat = World.CurrentTime;
@@ -271,9 +268,16 @@ public sealed class TrackPartyHealth(WorldState World)
         }
 
         foreach (var predicted in Hints.PredictedDamage)
-            foreach (var bit in predicted.Players.SetBits())
+        {
+            var bits = predicted.Players.Raw;
+            while (bits != 0)
+            {
+                var bit = BitOperations.TrailingZeroCount(bits);
+                bits &= bits - 1;
                 PartyMemberStates[bit].PredictedHPRatio -= 0.30f;
+            }
+        }
 
-        PartyHealth = CalculatePartyHealthState(_ => true);
+        PartyHealth = CalculatePartyHealthState();
     }
 }

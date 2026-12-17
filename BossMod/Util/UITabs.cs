@@ -6,10 +6,12 @@ namespace BossMod;
 [SkipLocalsInit]
 public sealed class UITabs
 {
-    private readonly List<(string Name, Action Tab)> _tabs = [];
+    private readonly List<(string Name, Action Tab, Func<bool>? Visible)> _tabs = [];
     private string _forceSelect = "";
 
-    public void Add(string name, Action tab)
+    public void Add(string name, Action tab) => Add(name, tab, null);
+
+    public void Add(string name, Action tab, Func<bool>? visible)
     {
         if (name.Length == 0)
         {
@@ -24,7 +26,7 @@ public sealed class UITabs
             }
         }
 
-        _tabs.Add((name, tab));
+        _tabs.Add((name, tab, visible));
     }
 
     public void Select(string name) => _forceSelect = name;
@@ -41,6 +43,8 @@ public sealed class UITabs
         for (var i = 0; i < count; ++i)
         {
             var t = _tabs[i];
+            if (!(t.Visible?.Invoke() ?? true))
+                continue;
             using var tab = ImRaii.TabItem(t.Name, t.Name == _forceSelect ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
             if (tab)
             {

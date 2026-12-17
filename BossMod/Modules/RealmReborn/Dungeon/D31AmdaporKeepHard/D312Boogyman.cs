@@ -2,91 +2,179 @@ namespace BossMod.RealmReborn.Dungeon.D31AmdaporKeepHard.D312Boogyman;
 
 public enum OID : uint
 {
-    Luminescence = 0xD64, // R1.000, x1 (spawn during fight)
     Boss = 0xD62, // R1.800, x1
+    Doppelganger = 0xD63, // R1.800, x1 (spawn during fight, Doppelganger at ~30%)
+    Luminescence = 0xD64, // R1.000, x1 (respawns ~3s after each death)
+    BloodmoonSacrifice = 0xD65, // R0.750, x4 (the corpses, targetable at ~55% and ~30%)
+    BloodmoonMartyr = 0xD67, // R0.750, x1
+    Helper = 0xD25, // R0.500, x4
+    LightPool = 0x1E9746, // R0.500, EventObj type, spawns where a Luminescence dies, lasts ~9s
+}
+
+public enum AID : uint
+{
+    AutoAttack = 870, // Boss/Doppelganger->player, no cast, single-target
+    SmiteOfGloom = 3169, // Boss/Doppelganger->player, 3.0s cast, range 3 circle, lands where the target stands at cast end
+    RipplesOfGloom = 3170, // Boss->self, 3.0s cast, range 80 circle
+    Invisible = 3171, // Boss/Doppelganger->self, 3.0s cast, single-target
+    Batter = 3172, // Boss->self, 3.0s cast, range 6+R circle
+    Entrance = 3173, // Boss/Doppelganger->self, 2.5s cast, range 60 120-degree cone, gaze
+    Doppelganger = 3174, // Boss->self, 3.0s cast, single-target
+    BanishingLightLuminescence = 3175, // Luminescence->player, 1.0s cast, single-target
+    BanishingLight = 3176, // player->self, no cast, range 5 circle, when Irradiated ends; reveals and knocks back a Boogyman
+    CadavericSpasm = 3177, // BloodmoonSacrifice->player, no cast, single-target
+    SpontaneousCombustion = 3179, // BloodmoonMartyr->self, 15.0s cast, range 60 circle, applies Bleeding
 }
 
 public enum SID : uint
 {
-    Invisible = 616, // Boss->Boss, extra=0x0
-    Irradiated = 617, // none->player, extra=0x0
+    Invisible = 616, // Boss/Doppelganger->Boss/Doppelganger, extra=0x0
+    Irradiated = 617, // none->player, extra=0x0, 6s
+    DamageUp = 443, // Boss/Doppelganger->Boss/Doppelganger, extra=0x1/0x2, a stack per Invisible cast, kept after the reveal
 }
 
-class InvisibilityMechanic(BossModule module) : BossComponent(module)
-{
-    private readonly List<Actor> _invisibles = [];
-    private BitMask _irradiated;
+class RipplesOfGloom(BossModule module) : Components.RaidwideCast(module, (uint)AID.RipplesOfGloom);
+class Batter(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Batter, new AOEShapeCircle(7.8f));
 
-    private readonly HashSet<Actor> _luminescences = [];
-    private WPos? _lastLuminescence;
+class EntranceCone(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Entrance, Entrance.Cone);
+class Entrance(BossModule module) : Components.GenericGaze(module, (uint)AID.Entrance)
+{
+    public static readonly AOEShapeCone Cone = new(60, 60.Degrees());
+    private readonly List<Actor> _casters = [];
+
+    private readonly List<Eye> _eyes = [];
+
+    public override ReadOnlySpan<Eye> ActiveEyes(int slot, Actor actor)
+    {
+        _eyes.Clear();
+        foreach (var caster in _casters)
+            if (caster.CastInfo is { } cast && Cone.Check(actor.Position, caster.Position, cast.Rotation))
+                _eyes.Add(new(caster.Position, Module.CastFinishAt(cast)));
+        return CollectionsMarshal.AsSpan(_eyes);
+    }
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == WatchedAction)
+            _casters.Add(caster);
+    }
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == WatchedAction)
+            _casters.Remove(caster);
+    }
+}
+
+class SpontaneousCombustion(BossModule module) : Components.CastHint(module, (uint)AID.SpontaneousCombustion, "Kill the Bloodmoon Martyr!");
+class Martyr(BossModule module) : Components.Adds(module, (uint)OID.BloodmoonMartyr, 2);
+class Sacrifices(BossModule module) : Components.Adds(module, (uint)OID.BloodmoonSacrifice, 1);
+
+class Irradiance(BossModule module) : BossComponent(module)
+{
+    private const float PoolRadius = 3;
+    private const float RevealRadius = 5;
+
+    private IEnumerable<Actor> Bosses => Module.Enemies(OID.Boss).Concat(Module.Enemies(OID.Doppelganger)).Where(b => !b.IsDead);
+    private IEnumerable<Actor> Invisibles => Bosses.Where(b => b.FindStatus(SID.Invisible) != null);
+    private IEnumerable<Actor> Fading => Bosses.Where(b => b.CastInfo?.IsSpell(AID.Invisible) == true);
+    private IEnumerable<Actor> Pools => Module.Enemies(OID.LightPool).Where(p => !p.IsDestroyed);
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (!Invisibles.Any())
+            return;
+        if (actor.FindStatus(SID.Irradiated) is var lit && lit != null)
+            hints.Add($"Bring the light to Boogyman! ({Math.Max(0, (lit.Value.ExpireAt - WorldState.CurrentTime).TotalSeconds):f1}s)", false);
+        else if (Pools.Any())
+            hints.Add("Stand in the light!", false);
+        else
+            hints.Add("Kill the Luminescence, then stand in its light", false);
+    }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_invisibles.Count > 0)
+        var invisibles = Invisibles.ToList();
+        var fading = Fading.ToList();
+        foreach (var b in fading)
+            hints.SetPriority(b, AIHints.Enemy.PriorityPointless);
+        foreach (var l in Module.Enemies(OID.Luminescence))
+            hints.SetPriority(l, invisibles.Count > 0 || fading.Count > 0 ? 2 : AIHints.Enemy.PriorityUndesirable);
+        if (invisibles.Count == 0)
+            return;
+
+        if (actor.FindStatus(SID.Irradiated) != null)
         {
-            if (!_irradiated[slot])
+            var target = AssignedBoss(slot, actor, invisibles);
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(target.Position, RevealRadius - 0.5f, 10));
+        }
+        else if (Pools.MinBy(p => (p.Position - actor.Position).LengthSq()) is var pool && pool != null)
+        {
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(pool.Position, PoolRadius - 0.5f, 10));
+        }
+    }
+
+    public override void DrawArenaBackground(int pcSlot, Actor pc)
+    {
+        foreach (var p in Pools)
+            Arena.ZoneCircle(p.Position, PoolRadius, Colors.SafeFromAOE);
+    }
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        var invisibles = Invisibles.ToList();
+        if (invisibles.Count == 0)
+            return;
+        foreach (var b in invisibles)
+            Arena.Actor(b, Colors.Enemy, true);
+        foreach (var (_, p) in Raid.WithSlot().Where(p => p.Item2.FindStatus(SID.Irradiated) != null))
+            Arena.AddCircleUnfilled(p.Position, RevealRadius, p == pc ? Colors.Safe : Colors.Danger);
+        if (_claims.GetValueOrDefault(pc.InstanceID) is var mine && mine != null)
+            Arena.AddLine(pc.Position, mine.Position, Colors.Safe);
+    }
+
+    private const float KeepBias = 3;
+    private readonly Dictionary<ulong, Actor> _claims = [];
+
+    public override void Update()
+    {
+        var invisibles = Invisibles.ToList();
+        var lit = Raid.WithoutSlot().Where(p => p.FindStatus(SID.Irradiated) != null).ToList();
+        if (invisibles.Count == 0 || lit.Count == 0)
+        {
+            _claims.Clear();
+            return;
+        }
+
+        var best = new int[lit.Count];
+        var bestScore = (covered: -1, cost: float.MaxValue);
+        var pick = new int[lit.Count];
+        var combos = (int)Math.Pow(invisibles.Count, lit.Count);
+        for (var c = 0; c < combos; ++c)
+        {
+            var rest = c;
+            var cost = 0f;
+            for (var i = 0; i < lit.Count; ++i)
             {
-                if (_luminescences.Count > 0)
-                {
-                    if (_lastLuminescence.HasValue)
-                    {
-                        hints.GoalZones.Add(AIHints.GoalProximity(_lastLuminescence.Value, 0.25f, 10));
-                    }
-                }
-                else
-                {
-                    foreach (var luminescence in _luminescences)
-                    {
-                        hints.GoalZones.Add(AIHints.GoalProximity(luminescence.Position, 0.5f, 10f));
-                        hints.FindEnemy(luminescence)?.ForcePriority(1);
-                    }
-                }
+                pick[i] = rest % invisibles.Count;
+                rest /= invisibles.Count;
+                var b = invisibles[pick[i]];
+                cost += (b.Position - lit[i].Position).Length() - (_claims.GetValueOrDefault(lit[i].InstanceID) == b ? KeepBias : 0);
             }
-            else
+            var covered = pick.Distinct().Count();
+            if (covered > bestScore.covered || covered == bestScore.covered && cost < bestScore.cost)
             {
-                hints.GoalZones.Add(AIHints.GoalSingleTarget(_invisibles.First(), 1f));
+                bestScore = (covered, cost);
+                pick.CopyTo(best, 0);
             }
         }
+        _claims.Clear();
+        for (var i = 0; i < lit.Count; ++i)
+            _claims[lit[i].InstanceID] = invisibles[best[i]];
     }
 
-    public override void OnActorCreated(Actor actor)
-    {
-        if ((OID)actor.OID == OID.Luminescence)
-            _luminescences.Add(actor);
-    }
-
-    public override void OnActorDestroyed(Actor actor)
-    {
-        if ((OID)actor.OID == OID.Luminescence)
-        {
-            _lastLuminescence = actor.Position;
-            _luminescences.Remove(actor);
-        }
-    }
-
-    public override void OnStatusGain(Actor actor, ref ActorStatus status)
-    {
-        if (status.ID == (uint)SID.Invisible)
-        {
-            _invisibles.Add(actor);
-        }
-        else if (status.ID == (uint)SID.Irradiated)
-        {
-            _irradiated.Set(Raid.FindSlot(actor.InstanceID));
-        }
-    }
-
-    public override void OnStatusLose(Actor actor, ref ActorStatus status)
-    {
-        if (status.ID == (uint)SID.Invisible && actor == Module.PrimaryActor)
-        {
-            _invisibles.Remove(actor);
-        }
-        else if (status.ID == (uint)SID.Irradiated)
-        {
-            _irradiated.Clear(Raid.FindSlot(actor.InstanceID));
-        }
-    }
+    private Actor AssignedBoss(int slot, Actor actor, List<Actor> invisibles)
+        => _claims.GetValueOrDefault(actor.InstanceID) ?? invisibles.MinBy(b => (b.Position - actor.Position).LengthSq())!;
 }
 
 class D312BoogymanStates : StateMachineBuilder
@@ -94,9 +182,23 @@ class D312BoogymanStates : StateMachineBuilder
     public D312BoogymanStates(BossModule module) : base(module)
     {
         TrivialPhase()
-            .ActivateOnEnter<InvisibilityMechanic>();
+            .ActivateOnEnter<RipplesOfGloom>()
+            .ActivateOnEnter<Batter>()
+            .ActivateOnEnter<EntranceCone>()
+            .ActivateOnEnter<Entrance>()
+            .ActivateOnEnter<SpontaneousCombustion>()
+            .ActivateOnEnter<Martyr>()
+            .ActivateOnEnter<Sacrifices>()
+            .ActivateOnEnter<Irradiance>();
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "awgil", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 29, NameID = 3274)]
-public class D312Boogyman(WorldState ws, Actor primary) : BossModule(ws, primary, new(200, -150), new ArenaBoundsSquare(20));
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 29, NameID = 3274)]
+public class D312Boogyman(WorldState ws, Actor primary) : BossModule(ws, primary, new(200, -151), new ArenaBoundsSquare(20))
+{
+    protected override void DrawEnemies(int pcSlot, Actor pc)
+    {
+        Arena.Actor(PrimaryActor, Colors.Enemy);
+        Arena.Actors(Enemies(OID.Doppelganger), Colors.Enemy);
+    }
+}

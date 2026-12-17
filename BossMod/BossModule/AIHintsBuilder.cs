@@ -16,6 +16,10 @@ public sealed class AIHintsBuilder : IDisposable
     private readonly Dictionary<ulong, (Actor Caster, Actor? Target, AOEShape Shape, bool IsCharge)> _activeAOEs = [];
     private readonly Dictionary<ulong, (Actor Caster, Actor? Target, AOEShape Shape)> _activeGazes = [];
     private ArenaBoundsCircle? _activeFateBounds;
+    private ArenaBoundsRect? _cachedObstacleBounds;
+    private int _cachedObstacleViewW;
+    private int _cachedObstacleViewH;
+    private float _cachedObstacleRes;
 
     private static readonly uint[] invincibleStatuses =
     [
@@ -71,9 +75,10 @@ public sealed class AIHintsBuilder : IDisposable
             if (!isTank && playerAssignment == PartyRolesConfig.Assignment.OT)
             {
                 var anyOtherTank = false;
-                foreach (var p in _ws.Party.WithoutSlot(false, false, true))
+                for (var i = 0; i < PartyState.MaxAllianceSize; ++i)
                 {
-                    if (p != player && p.Role == Role.Tank)
+                    var p = _ws.Party[i];
+                    if (p != null && !p.IsDead && p != player && p.Role == Role.Tank)
                     {
                         anyOtherTank = true;
                         break;
@@ -82,6 +87,7 @@ public sealed class AIHintsBuilder : IDisposable
 
                 isTank = !anyOtherTank;
             }
+            var inFate = Utils.IsPlayerSyncedToFate(_ws);
             FillEnemies(hints, isTank, outOfCombatPriority);
             if (activeModule != null)
             {
@@ -89,8 +95,24 @@ public sealed class AIHintsBuilder : IDisposable
             }
             else
             {
-                CalculateAutoHints(hints, player);
+                CalculateAutoHints(hints, player, inFate);
                 _zmm.ActiveModule?.CalculateAIHints(playerSlot, player, hints);
+            }
+        }
+        foreach (var (slot, ally) in _ws.Party.WithSlot())
+        {
+            if (ally.IsDead || !ally.IsTargetable)
+                continue;
+            var pendingDispel = ally.PendingDispels.Count > 0;
+            var fullyHealed = ally.PendingHPRaw >= ally.HPMP.MaxHP;
+            foreach (var status in ally.Statuses)
+            {
+                if (!pendingDispel && Utils.StatusIsRemovable(status.ID))
+                    hints.SetCleanseDeadline(slot, status.ExpireAt);
+                if (status.ID is 2852 or 2977 or 2978 or 3967)
+                    hints.SetNoHealDuration(slot, status.ExpireAt);
+                if (!fullyHealed && status.ID == 1769)
+                    hints.SetDoomDeadline(slot, status.ExpireAt);
             }
         }
         hints.Normalize();
@@ -144,7 +166,7 @@ public sealed class AIHintsBuilder : IDisposable
                 : actor.InCombat && _ws.Party.FindSlot(actor.TargetID) >= 0 ? 0 // we generally want to assist our party members (note that it includes allied npcs in duties)
                 : priorityPassive; // this enemy is either not pulled yet or fighting someone we don't care about - try not to aggro it by default
 
-            var enemy = hints.Enemies[index] = new(actor, priority, playerIsDefaultTank);
+            var enemy = hints.RentEnemy(index, actor, priority, playerIsDefaultTank);
 
             // maybe unnecessary?
             if (actor.FateID > 0u && actor.FateID == allowedFateID && !Utils.IsBossFate(actor.FateID))
@@ -152,16 +174,15 @@ public sealed class AIHintsBuilder : IDisposable
                 enemy.ForbidDOTs = true;
             }
 
-            if (actor.Type == ActorType.Part || actor.OID is 0x4DD4 or 0x4B8E or 0x4CA7 or 0x4CB8 or 0x4CD9 or 0x4CDC or 0x4CE3 or 0x4CE4 or 0x4CE5 or 0x4CF5 or 0x4CF6 or 0x4CF8 or 0x4D05 or 0x4D07 or 0x1351 or 0x221B or 0x2255 or 0x249F or 0x2532 or 0x25D7 or 0x2624 or 0x2625 or 0x2626 or 0x3D9A or 0x4C63 or 0x4D22)
+            if (actor.Type == ActorType.Part || actor.OID is 0x963 or 0x967 or 0x969 or 0x983 or 0xEEE or 0x13F1 or 0x13F9 or 0x1414 or 0x190A or 0x190B or 0x190C or 0x190F or 0x1910 or 0x192D or 0x1953 or 0x1968 or 0x1969 or 0x4DD4 or 0x4B8E or 0x4CA7 or 0x4CB8 or 0x4CD9 or 0x4CDC or 0x4CE3 or 0x4CE4 or 0x4CE5 or 0x4CF5 or 0x4CF6 or 0x4CF8 or 0x4D05 or 0x4D07 or 0x1351 or 0x221B or 0x2255 or 0x249F or 0x2532 or 0x25D7 or 0x2624 or 0x2625 or 0x2626 or 0x3D9A or 0x4C63 or 0x4D22)
                 enemy.CanMove = false;
 
             hints.PotentialTargets.Add(enemy);
         }
     }
 
-    private void CalculateAutoHints(AIHints hints, Actor player)
+    private void CalculateAutoHints(AIHints hints, Actor player, bool inFate)
     {
-        var inFate = Utils.IsPlayerSyncedToFate(_ws);
         var fate = _ws.Client.ActiveFate;
         var center = inFate ? fate.Center : player.PosRot.XYZ();
         var (e, bitmap) = Obstacles.Find(center);
@@ -203,7 +224,14 @@ public sealed class AIHintsBuilder : IDisposable
             originZ = Math.Max(originZ, e.ViewHeight);
             // TODO: consider quantizing even more, to reduce jittering when player moves?..
             hints.PathfindMapCenter = e.Origin + resolution * new WDir(originX, originZ);
-            hints.PathfindMapBounds = new ArenaBoundsRect(e.ViewWidth * resolution, e.ViewHeight * resolution, mapResolution: resolution); // note: we don't bother caching these bounds, they are very lightweight
+            if (_cachedObstacleBounds == null || _cachedObstacleViewW != e.ViewWidth || _cachedObstacleViewH != e.ViewHeight || _cachedObstacleRes != resolution)
+            {
+                _cachedObstacleViewW = e.ViewWidth;
+                _cachedObstacleViewH = e.ViewHeight;
+                _cachedObstacleRes = resolution;
+                _cachedObstacleBounds = new ArenaBoundsRect(e.ViewWidth * resolution, e.ViewHeight * resolution, mapResolution: resolution);
+            }
+            hints.PathfindMapBounds = _cachedObstacleBounds;
             hints.PathfindMapObstacles = new(bitmap, new(originX - e.ViewWidth, originZ - e.ViewHeight, originX + e.ViewWidth, originZ + e.ViewHeight));
         }
         else

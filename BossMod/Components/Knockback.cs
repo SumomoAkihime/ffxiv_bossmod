@@ -89,14 +89,20 @@ public abstract class GenericKnockback(BossModule module, uint aid = default, in
     // called to determine whether we need to show hint
     public virtual bool DestinationUnsafe(int slot, Actor actor, WPos pos) => !StopAtWall && !Arena.InBounds(pos);
 
+    // Existing destination overrides remain authoritative for the endpoint.
+    public virtual bool TrajectoryUnsafe(int slot, Actor actor, WPos from, WPos to) => DestinationUnsafe(slot, actor, to);
+
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        var movements = CalculateMovements(slot, actor);
+        var sources = MovementSources(slot, actor);
+        if (sources.IsEmpty)
+            return;
+        var movements = CalculateMovements(slot, actor, sources, null);
         var count = movements.Count;
         for (var i = 0; i < count; ++i)
         {
             var movement = movements[i];
-            if (DestinationUnsafe(slot, actor, movement.to))
+            if (TrajectoryUnsafe(slot, actor, movement.from, movement.to))
             {
                 hints.Add("About to be knocked into danger!");
                 break;
@@ -106,8 +112,11 @@ public abstract class GenericKnockback(BossModule module, uint aid = default, in
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        var sources = MovementSources(pcSlot, pc);
+        if (sources.IsEmpty)
+            return;
         var projectionLayers = new List<(int? layer, bool? restrict)>();
-        var movements = CalculateMovements(pcSlot, pc, projectionLayers);
+        var movements = CalculateMovements(pcSlot, pc, sources, projectionLayers);
         var count = movements.Count;
         for (var i = 0; i < count; ++i)
         {
@@ -185,19 +194,15 @@ public abstract class GenericKnockback(BossModule module, uint aid = default, in
         ApplyImmuneExpire(actor, kind, default);
     }
 
-    public List<(WPos from, WPos to)> CalculateMovements(int slot, Actor actor) => CalculateMovements(slot, actor, null);
+    private ReadOnlySpan<Knockback> MovementSources(int slot, Actor actor) => MaxCasts > 0 ? ActiveKnockbacks(slot, actor) : [];
 
-    private List<(WPos from, WPos to)> CalculateMovements(int slot, Actor actor, List<(int? layer, bool? restrict)>? projectionLayers)
+    public List<(WPos from, WPos to)> CalculateMovements(int slot, Actor actor) => CalculateMovements(slot, actor, MovementSources(slot, actor), null);
+
+    private List<(WPos from, WPos to)> CalculateMovements(int slot, Actor actor, ReadOnlySpan<Knockback> activeKnockbacks, List<(int? layer, bool? restrict)>? projectionLayers)
     {
-        if (MaxCasts <= 0)
-        {
-            return [];
-        }
-
         var movements = new List<(WPos, WPos)>();
         var from = actor.Position;
         var count = 0;
-        var activeKnockbacks = ActiveKnockbacks(slot, actor);
         var len = activeKnockbacks.Length;
         for (var i = 0; i < len; ++i)
         {
@@ -250,7 +255,7 @@ public abstract class GenericKnockback(BossModule module, uint aid = default, in
 
             if (StopAtWall)
             {
-                distance = Math.Min(distance, Arena.IntersectRayBounds(from, dir) - Math.Clamp(actor.HitboxRadius - approxHitBoxRadius, maxIntersectionError, actor.HitboxRadius - approxHitBoxRadius)); // hitbox radius can be != 0.5 if player is transformed/mounted, but normal arenas with walls should account for walkable arena in their shape already
+                distance = Math.Min(distance, Arena.IntersectRayBounds(from, dir) - Math.Max(maxIntersectionError, actor.HitboxRadius - approxHitBoxRadius)); // hitbox radius can be != 0.5 if player is transformed/mounted, but normal arenas with walls should account for walkable arena in their shape already
             }
 
             if (StopAfterWall)
@@ -274,7 +279,7 @@ public abstract class GenericKnockback(BossModule module, uint aid = default, in
                 }
                 var hitboxradius = actor.HitboxRadius < approxHitBoxRadius ? 0.5f : actor.HitboxRadius; // some NPCs have less than 0.5 radius and cause error while clamping
                 distance = distanceToWall < float.MaxValue
-                    ? Math.Min(distance, distanceToWall - Math.Clamp(hitboxradius - approxHitBoxRadius, maxIntersectionError, hitboxradius - approxHitBoxRadius))
+                    ? Math.Min(distance, distanceToWall - Math.Max(maxIntersectionError, hitboxradius - approxHitBoxRadius))
                     : Math.Min(distance, Arena.IntersectRayBounds(from, dir) + maxIntersectionError);
             }
 

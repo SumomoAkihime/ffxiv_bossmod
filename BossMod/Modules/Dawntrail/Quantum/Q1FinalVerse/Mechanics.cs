@@ -441,34 +441,4 @@ sealed class SinBearer(BossModule module) : BossComponent(module)
         => player == _bearer ? PlayerPriority.Interesting : PlayerPriority.Irrelevant;
 }
 
-sealed class Doom(BossModule module) : BossComponent(module)
-{
-    private Actor? _victim;
-
-    public override void OnStatusGain(Actor actor, ref ActorStatus status)
-    {
-        if (status.ID == (uint)SID.Doom)
-            _victim = actor;
-    }
-
-    public override void OnStatusLose(Actor actor, ref ActorStatus status)
-    {
-        if (status.ID == (uint)SID.Doom && _victim == actor)
-            _victim = null;
-    }
-
-    public override void AddHints(int slot, Actor actor, TextHints hints)
-    {
-        if (_victim is Actor t && t.PendingDispels.Count == 0 && actor.Class.CanEsuna())
-            hints.Add($"Cleanse {t.Name}!");
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        if (_victim != null && Raid.FindSlot(_victim.InstanceID) is var v && v >= 0)
-            hints.ShouldCleanse.Set(v);
-    }
-
-    public override PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor)
-        => pc.Class.CanEsuna() && player == _victim ? PlayerPriority.Critical : PlayerPriority.Irrelevant;
-}
+sealed class Doom(BossModule module) : Components.CleanseHint(module, (uint)SID.Doom);

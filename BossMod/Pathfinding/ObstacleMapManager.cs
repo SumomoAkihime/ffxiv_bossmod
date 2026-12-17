@@ -30,8 +30,14 @@ public sealed class ObstacleMapManager : IDisposable
     private readonly DeveloperConfig _config = Service.Config.Get<DeveloperConfig>();
     private readonly EventSubscriptions _subscriptions;
     private readonly List<(ObstacleMapDatabase.Entry entry, Bitmap data)> _entries = [];
+    private sealed class TempMapHolder(ObstacleMapDatabase.Entry entry, Bitmap data)
+    {
+        public readonly ObstacleMapDatabase.Entry Entry = entry;
+        public readonly Bitmap Data = data;
+    }
+
     private readonly Lock _tempMapLock = new();
-    private (ObstacleMapDatabase.Entry entry, Bitmap data)? _tempMap;
+    private TempMapHolder? _tempMap;
     private Task? _generationTask;
 
     public bool LoadFromSource => _config.MapLoadFromSource;
@@ -54,12 +60,10 @@ public sealed class ObstacleMapManager : IDisposable
 
     public (ObstacleMapDatabase.Entry? entry, Bitmap? data) Find(Vector3 pos)
     {
-        lock (_tempMapLock)
+        var temp = Volatile.Read(ref _tempMap);
+        if (temp != null && temp.Entry.Contains(pos))
         {
-            if (_tempMap is { } temp && temp.entry.Contains(pos))
-            {
-                return temp;
-            }
+            return (temp.Entry, temp.Data);
         }
         foreach (var e in _entries)
         {
@@ -75,22 +79,14 @@ public sealed class ObstacleMapManager : IDisposable
     public uint ZoneKey(ushort zoneId, ushort cfcId) => ((uint)zoneId << 16) | cfcId;
     public uint CurrentKey() => ZoneKey(World.CurrentZone, World.CurrentCFCID);
     public TaskStatus GenerationStatus => _generationTask?.Status ?? TaskStatus.RanToCompletion;
-    public bool HasTempMap()
-    {
-        lock (_tempMapLock)
-        {
-            return _tempMap != null;
-        }
-    }
+    public bool HasTempMap() => Volatile.Read(ref _tempMap) != null;
 
     public (string Filename, int Width, int Height)? TempMapMeta
     {
         get
         {
-            lock (_tempMapLock)
-            {
-                return _tempMap is { } t ? (t.entry.Filename, t.data.Width, t.data.Height) : null;
-            }
+            var t = Volatile.Read(ref _tempMap);
+            return t != null ? (t.Entry.Filename, t.Data.Width, t.Data.Height) : null;
         }
     }
 
@@ -105,8 +101,8 @@ public sealed class ObstacleMapManager : IDisposable
                 return false;
             }
 
-            entry = new ObstacleMapDatabase.Entry(t.entry.MinBounds, t.entry.MaxBounds, t.entry.Origin, t.entry.ViewWidth, t.entry.ViewHeight, t.entry.Filename);
-            bitmap = t.data.Clone();
+            entry = new ObstacleMapDatabase.Entry(t.Entry.MinBounds, t.Entry.MaxBounds, t.Entry.Origin, t.Entry.ViewWidth, t.Entry.ViewHeight, t.Entry.Filename);
+            bitmap = t.Data.Clone();
             return true;
         }
     }
@@ -248,8 +244,8 @@ public sealed class ObstacleMapManager : IDisposable
 
     public BitmapQuality? EvaluateTempMapQuality()
     {
-        lock (_tempMapLock)
-            return _tempMap is { } t ? EvaluateBitmapQuality(t.data) : null;
+        var t = Volatile.Read(ref _tempMap);
+        return t != null ? EvaluateBitmapQuality(t.Data) : null;
     }
 
     public void ReloadDatabase()
@@ -344,7 +340,7 @@ public sealed class ObstacleMapManager : IDisposable
                 {
                     lock (_tempMapLock)
                     {
-                        _tempMap = (entry, bitmap);
+                        Volatile.Write(ref _tempMap, new TempMapHolder(entry, bitmap));
                     }
                 }
             }
@@ -376,7 +372,7 @@ public sealed class ObstacleMapManager : IDisposable
         lock (_tempMapLock)
         {
             var has = _tempMap != null;
-            _tempMap = null;
+            Volatile.Write(ref _tempMap, null);
             return has;
         }
     }

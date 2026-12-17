@@ -101,7 +101,8 @@ sealed class Assignment : Components.GenericAOEs {
         }
 
         var slot = Raid.FindSlot(actor.InstanceID);
-        if (slot < 0) {
+        if (slot is < 0 or >= PartyState.MaxPartySize)
+        {
             return;
         }
 
@@ -116,7 +117,8 @@ sealed class Assignment : Components.GenericAOEs {
         }
 
         var slot = Raid.FindSlot(actor.InstanceID);
-        if (slot < 0) {
+        if (slot is < 0 or >= PartyState.MaxPartySize)
+        {
             return;
         }
 
@@ -127,7 +129,8 @@ sealed class Assignment : Components.GenericAOEs {
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) {
         aoes.Clear();
 
-        if ((uint)slot >= (uint)debuffs.Count || debuffs[slot].Count == 0) {
+        if (slot is < 0 or >= PartyState.MaxPartySize || debuffs[slot].Count == 0)
+        {
             return [];
         }
 
@@ -227,7 +230,7 @@ sealed class MnemonicRiddle(BossModule module) : BossComponent(module)
             return;
         }
 
-        var target = Module.Enemies((uint)animal).FirstOrDefault();
+        var target = Module.Enemies((uint)animal) is [var first, ..] ? first : null;
         if (target != null)
         {
             Arena.ZoneCircleOutline(target.Position, 1f, Colors.Safe);

@@ -373,32 +373,7 @@ sealed class TailSlap(BossModule module) : Components.SimpleAOEGroups(module, [(
 sealed class Raidwides(BossModule module) : Components.RaidwideCasts(module, [(uint)AID.IceStorm, (uint)AID.Protostar, (uint)AID.DarkMatter, (uint)AID.JudgmentBolt, (uint)AID.EarthenFury,
 (uint)AID.Hellfire, (uint)AID.DiamondDust, (uint)AID.MeteorImpact1]);
 
-sealed class Paralysis(BossModule module) : BossComponent(module)
-{
-    public override void AddHints(int slot, Actor actor, TextHints hints)
-    {
-        if (!actor.Class.CanEsuna())
-            return;
-        var party = Raid.WithoutSlot();
-        for (var i = 0; i < party.Length; ++i)
-        {
-            var member = party[i];
-            if (!member.IsDead && member.PendingDispels.Count == 0 && member.FindStatus((uint)SID.Paralysis) != null)
-                hints.Add($"Cleanse {member.Name}!");
-        }
-    }
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        var party = Raid.WithSlot();
-        for (var i = 0; i < party.Length; ++i)
-        {
-            var (partySlot, member) = party[i];
-            if (!member.IsDead && member.FindStatus((uint)SID.Paralysis) != null)
-                hints.ShouldCleanse.Set(partySlot);
-        }
-    }
-}
+sealed class Paralysis(BossModule module) : Components.CleanseHint(module, (uint)SID.Paralysis);
 
 sealed class AkhRhai(BossModule module) : Components.GenericAOEs(module)
 {

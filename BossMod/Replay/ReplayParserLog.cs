@@ -472,6 +472,7 @@ public sealed class ReplayParserLog : IDisposable
             [new("ARND"u8)] = ParseActorRenderFlags,
             [new("PATE"u8)] = ParseActorPlayActionTimelineEvent,
             [new("PATS"u8)] = ParseActorPlayActionTimelineSync,
+            [new("AMAF"u8)] = ParseActorModeAttributeFlags,
             [new("NYEL"u8)] = ParseActorEventNpcYell,
             [new("OPNT"u8)] = ParseActorEventOpenTreasure,
             [new("PAR "u8)] = ParsePartyModify,
@@ -491,6 +492,7 @@ public sealed class ReplayParserLog : IDisposable
             [new("FLY+"u8)] = () => new ClientState.OpFlyingChange(true),
             [new("FLY-"u8)] = () => new ClientState.OpFlyingChange(false),
             [new("CLCD"u8)] = ParseClientCooldown,
+            [new("BALL"u8)] = () => new ClientState.OpBallistaModeChange(_input.ReadBool()),
             [new("CLDA"u8)] = ParseClientDutyActions,
             [new("CLBH"u8)] = ParseClientBozjaHolster,
             [new("CBLU"u8)] = ParseClientBlueMageSpells,
@@ -1048,6 +1050,7 @@ public sealed class ReplayParserLog : IDisposable
 
         return new(owner, actions);
     }
+    private ActorState.OpModeAttributeFlags ParseActorModeAttributeFlags() => new(_input.ReadActorID(), _input.ReadUInt(true));
     private ActorState.OpEventNpcYell ParseActorEventNpcYell() => new(_input.ReadActorID(), _input.ReadUShort(false));
     private ActorState.OpEventOpenTreasure ParseActorEventOpenTreasure() => new(_input.ReadActorID());
     private PartyState.OpModify ParsePartyModify()

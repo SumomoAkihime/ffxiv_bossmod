@@ -194,7 +194,7 @@ sealed class WorldStateGameSync : IDisposable
         _inventoryAckHook.Enable();
         Service.Log($"[WSG] InventoryAck address = {_inventoryAckHook.Address:X}");
 
-        _processPlayActionTimelineSyncHook = Service.Hook.HookFromSignature<ProcessPacketPlayActionTimelineSync>("48 8B D1 48 8D 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC 40 53 56", ProcessPlayActionTimelineSyncDetour);
+        _processPlayActionTimelineSyncHook = Service.Hook.HookFromSignature<ProcessPacketPlayActionTimelineSync>("48 8B D1 48 8D 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 40 53 56", ProcessPlayActionTimelineSyncDetour);
         _processPlayActionTimelineSyncHook.Enable();
         Service.Log($"[WSG] ProcessPlayActionTimelineSync address = {_processPlayActionTimelineSyncHook.Address:X}");
 
@@ -899,6 +899,9 @@ sealed class WorldStateGameSync : IDisposable
         }
 
         var actionManager = ActionManager.Instance();
+        var ballistaMode = actionManager != null && actionManager->BallistaActive;
+        if (_ws.Client.BallistaMode != ballistaMode)
+            _ws.Execute(new ClientState.OpBallistaModeChange(ballistaMode));
         if (_ws.Client.AnimationLock != actionManager->AnimationLock)
         {
             _ws.Execute(new ClientState.OpAnimationLockChange(actionManager->AnimationLock));
@@ -1354,6 +1357,9 @@ sealed class WorldStateGameSync : IDisposable
                 break;
             case Network.ServerIPC.ActorControlCategory.PlayActionTimeline:
                 _actorOps.GetOrAdd(actorID).Add(new ActorState.OpPlayActionTimelineEvent(actorID, (ushort)p1));
+                break;
+            case Network.ServerIPC.ActorControlCategory.ModeAttributeFlags:
+                _actorOps.GetOrAdd(actorID).Add(new ActorState.OpModeAttributeFlags(actorID, p3));
                 break;
             case Network.ServerIPC.ActorControlCategory.ActionRejected:
                 _globalOps.Add(new ClientState.OpActionReject(new(new((ActionType)p2, p3), p6, p4 * 0.01f, p5 * 0.01f, p1)));

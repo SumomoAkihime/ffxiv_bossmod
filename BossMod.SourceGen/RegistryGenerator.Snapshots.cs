@@ -679,7 +679,7 @@ public sealed partial class RegistryGenerator
             ZoneSnapshot? zone = null;
             SimpleTypeSnapshot? rotation = null;
 
-            if (!type.IsAbstract && InheritsFrom(type, BossModuleMetadataName) && !SourceGenUtilities.HasMetadataName(type, DemoModuleMetadataName))
+            if (!type.IsAbstract && InheritsFrom(type, BossModuleMetadataName) && !SourceGenUtilities.HasMetadataName(type, DemoModuleMetadataName) && !SourceGenUtilities.HasMetadataName(type, ReplayDrawModuleMetadataName))
             {
                 string? error = null;
                 if (!CanReference(type))

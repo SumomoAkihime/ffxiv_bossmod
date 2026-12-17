@@ -40,6 +40,7 @@ public sealed unsafe class MovementOverride : IDisposable
     private bool? _forcedControlState;
     public bool LegacyMode;
     private bool[]? _navmeshPathIsRunning;
+    private long _nextNavmeshCheckMs;
     public static MovementOverride? Instance;
 
     public bool IsMoving() => ActualMove != default;
@@ -108,9 +109,17 @@ public sealed unsafe class MovementOverride : IDisposable
 
     public bool FollowPathActive()
     {
-        if (_navmeshPathIsRunning == null && _dalamud.TryGetData<bool[]>("vnav.PathIsRunning", out var data))
+        if (_navmeshPathIsRunning == null)
         {
-            _navmeshPathIsRunning = data;
+            var now = Environment.TickCount64;
+            if (now >= _nextNavmeshCheckMs)
+            {
+                _nextNavmeshCheckMs = now + 1000;
+                if (_dalamud.TryGetData<bool[]>("vnav.PathIsRunning", out var data))
+                {
+                    _navmeshPathIsRunning = data;
+                }
+            }
         }
 
         return _navmeshPathIsRunning != null && _navmeshPathIsRunning[0];
@@ -251,6 +260,20 @@ public sealed unsafe class MovementOverride : IDisposable
             }
         }
 
+        return false;
+    }
+
+    private static readonly uint[] ForcedMarchStatus = [296, 1257, 1626, 1681, 3629, 3719, 3737, 4167, 5174];
+
+    public bool PlayerHasForcedMarch()
+    {
+        var player = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
+        var sm = player != null && player->IsCharacter() ? player->GetStatusManager() : null;
+        if (sm == null)
+            return false;
+        for (var i = 0; i < sm->NumValidStatuses; ++i)
+            if (Array.IndexOf(ForcedMarchStatus, (uint)sm->Status[i].StatusId) >= 0)
+                return true;
         return false;
     }
 

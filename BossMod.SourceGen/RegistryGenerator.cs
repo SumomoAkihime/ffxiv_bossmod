@@ -13,6 +13,7 @@ public sealed partial class RegistryGenerator : IIncrementalGenerator
     private const string Category = "BossMod.SourceGen";
     private const int BossChunkSize = 32;
     private const int DefaultChunkSize = 96;
+    private const string ReplayDrawModuleMetadataName = "BossMod.ReplayVisualization.ReplayGenericDrawModule";
     private const string BossModuleMetadataName = "BossMod.BossModule";
     private const string StateMachineBuilderMetadataName = "BossMod.StateMachineBuilder";
     private const string WorldStateMetadataName = "BossMod.WorldState";

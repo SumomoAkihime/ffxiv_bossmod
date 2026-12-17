@@ -15,7 +15,7 @@ sealed class P2PlasmaShield(BossModule module) : Components.DirectionalParry(mod
     {
         foreach (var (id, _) in ActorStates)
         {
-            var e = hints.Enemies.FirstOrDefault(d => d?.Actor.InstanceID == id);
+            var e = Array.Find(hints.Enemies, d => d?.Actor.InstanceID == id);
             if (e == null)
                 continue;
 

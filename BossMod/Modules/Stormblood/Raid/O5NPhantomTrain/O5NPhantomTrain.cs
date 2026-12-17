@@ -212,9 +212,10 @@ class SaintlyBeam(BossModule module) : Components.GenericAOEs(module)
         base.AddAIHints(slot, actor, assignment, hints);
         if (TetheredGhost(actor) is { } ghost && _beams.Any(b => b.Target.InstanceID == actor.InstanceID && b.Locked == null))
         {
+            var ghostPosition = ghost.Position;
             hints.GoalZones.Add(p =>
             {
-                var distance = (p - ghost.Position).Length();
+                var distance = (p - ghostPosition).Length();
                 return distance is >= 4.5f and <= 5.5f ? 10 : 0;
             });
             return;
@@ -382,7 +383,7 @@ class ChasingGhost(BossModule module) : Components.Voidzone(module, 4, m => m.En
         {
             var ghost = Sources(Module).MinBy(s => (s.Position - actor.Position).LengthSq());
             if (ghost != null)
-                hints.GoalZones.Add(p => p.InCircle(ghost.Position, 1) ? 5 : 0);
+                hints.GoalZones.Add(AIHints.GoalSingleTarget(ghost.Position, 1, 5));
             return;
         }
         base.AddAIHints(slot, actor, assignment, hints);
@@ -447,15 +448,15 @@ class JumpPads(BossModule module) : BossComponent(module)
         {
             var pad = Pad(OID.RoofJump);
             if (pad != null && actor.Position.Z < pad.Position.Z + 8)
-                hints.GoalZones.Add(p => p.InCircle(pad.Position, 1.5f) ? 10 : 0);
+                hints.GoalZones.Add(AIHints.GoalSingleTarget(pad.Position, 1.5f, 10));
             else
-                hints.GoalZones.Add(p => p.InCircle(chimney.Position, 15) ? 5 : 0);
+                hints.GoalZones.Add(AIHints.GoalSingleTarget(chimney.Position, 15, 5));
             return;
         }
 
         var passengers = Module.Enemies((uint)OID.PutridPassenger).Any(a => a.IsTargetable && !a.IsDead);
         if (!passengers && Pad(OID.CartJump) is { } cart)
-            hints.GoalZones.Add(p => p.InCircle(cart.Position, 1.5f) ? 10 : 0);
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(cart.Position, 1.5f, 10));
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
@@ -566,12 +567,12 @@ public class O5NPhantomTrain(WorldState ws, Actor primary) : BossModule(ws, prim
 
     protected override void CalculateModuleAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (Service.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.OccupiedInQuestEvent])
+        if (slot == PartyState.PlayerSlot && Service.Condition?[Dalamud.Game.ClientState.Conditions.ConditionFlag.OccupiedInQuestEvent] == true)
             _occupied = true;
 
         var stream = CarStream(actor);
         var backOnCart = stream == null && !OnRoof(actor.Position) && MainBounds.Contains(actor.Position - MainCenter);
-        if (_occupied && backOnCart)
+        if (slot == PartyState.PlayerSlot && _occupied && backOnCart)
             _occupied = false;
 
         if (stream != null)

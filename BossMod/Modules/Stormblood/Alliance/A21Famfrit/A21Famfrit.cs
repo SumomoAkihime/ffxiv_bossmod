@@ -96,5 +96,5 @@ class TsunamiCone(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "The Combat Reborn Team", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 550, NameID = 7245)]
-public class A21Famfrit(WorldState ws, Actor primary) : BossModule(ws, primary, new(-200f, 66.5f), new ArenaBoundsCircle(35f));
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "The Combat Reborn Team (LTS)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 550, NameID = 7245, SortOrder = 1)]
+public class A21Famfrit(WorldState ws, Actor primary) : BossModule(ws, primary, new(-200f, 70f), new ArenaBoundsCircle(35f));

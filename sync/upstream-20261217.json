@@ -1,0 +1,4032 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-17",
+  "baseCommit": "fabd2a132baa37bfabfa3b8e748cba8c15982016",
+  "sourceState": "未提交工作区",
+  "baselineWorkingTreeManifest": "D:\\mod-source\\outputs\\sync-20261209\\源码清单.json",
+  "baselineWorkingTreeManifestSHA256": "0c003953d8d37cbcf298bb06c3b3bbacf19ac8e5104f759aa88edac00850eff8",
+  "reborn": {
+    "baseline": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "target": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "tag": "7.5.8.15",
+    "releaseCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "deltaPaths": 0
+  },
+  "awgil": {
+    "baseline": "e1da3f58d13b0da1ebfe8b4d96495bf40f382e26",
+    "target": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+    "tag": "v7.5.8.26",
+    "releaseCommit": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+    "deltaPaths": 171
+  },
+  "integrationPolicy": "Reborn正式主线＋awgil正式版选择性行为适配，叠加12月9日未提交工作区；不表示整树追平。",
+  "exclusions": {
+    "Reborn预发布": "7.5.8.16/17按用户决定另行处理。",
+    "awgil标签后主线": "455e86bbfba7d09ca93dc3f06ea0e0ca7f8ebd27及testing额外内容未引入。",
+    "匿名回放上传": "沿用此前独立确认边界。",
+    "上游WIP": "苍天团队副本保留本地成熟模块与精细场地。",
+    "SIMD整树重构": "复用本地标量几何，按真实行为适配轨迹接口。",
+    "调试调用栈": "目标区附带调用栈元数据未移植，本地调试绘图与寻路维持既有接口。",
+    "超魔之塔": "Extreme、IndexArenaBounds和地图按保护清单保留。",
+    "发布": "本批无提交/推送/发布，不升版本。"
+  },
+  "paths": [
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/GlobalUsing.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossMod.csproj"
+      ],
+      "decision": "adapted-layout",
+      "reason": "本地为单体项目及标量几何，无需上游分拆项目的别名或额外资源声明。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "2cb960299c3bef4aaee6e32f09e407f32aa982bd3eca53ff7d7a19ebda00bafd",
+      "workingTreeFiles": []
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/MiscAI/NormalMovement.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/MiscAI/NormalMovement.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "2c6ca4f1bba03cd45eb6bdf81dfaef915d3df0be3252dd79ae6ab5de0bf1291f",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/MiscAI/NormalMovement.cs",
+          "sha256": "682c7d99688cc8a425ad62ad3b9412c3ec023b6434686386b7c50bfc3248cd26"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/BLM.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/BLM.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/BLM.cs"
+      ],
+      "upstreamNormalizedSHA256": "d2c2c41a58c09ffac6c925014e51f46ad823e884cffeb58b588e5a47a340d336",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/BLM.cs",
+          "sha256": "3d35be1d642fcb556c756068fba5fc1187b103bd86b8f5d613057759855c027d"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/DNC.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/DNC.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/DNC.cs"
+      ],
+      "upstreamNormalizedSHA256": "88e4dea7a222fcbd7db646961fbedbd21f6f2ae8b57c01496d11fa10c0a0e4e0",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/DNC.cs",
+          "sha256": "6cd7ac17e78b61fee239afe501678e3ac7504d33f2788af40160047fe9876d52"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/DRG.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/DRG.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/DRG.cs"
+      ],
+      "upstreamNormalizedSHA256": "99b05045f60c6dd155d86ed101f3ad59fb8aa205b3b7b207202456bbe8bb2749",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/DRG.cs",
+          "sha256": "c37ae6e103e8d0be0401edd697b1be9c26d8c982eb05d0836dc6e1e2c4038341"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/KageShared.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/KageHelpers.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/KageHelpers.cs"
+      ],
+      "upstreamNormalizedSHA256": "dd550ed58b44710ae8aaa2f0395f9b157cf41a0e2aff7f092ebddea53751cb48",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/KageHelpers.cs",
+          "sha256": "3fcb4f1f084f2861d9a65aa97ee18259c87625cea968fb6f01d1a00dc9ace7a7"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/MCH.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/MCH.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/MCH.cs"
+      ],
+      "upstreamNormalizedSHA256": "ae2092b77a3edda07355027725f397fec3d5340ce88250e6af4bb95366f63434",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/MCH.cs",
+          "sha256": "9ba41086532ed906afd4fde2c1845416347d7267c916b7b4c0bf47e644d0d03a"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/PCT.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/PCT.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/PCT.cs"
+      ],
+      "upstreamNormalizedSHA256": "200b3ace711b6833c4f6173c4dd378a565b4c93e63b5034f5a936d16cb4c7c97",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/PCT.cs",
+          "sha256": "ffd41f03840cf5d0cd1bc3c4fab273e5be93ee0590155b9b3e3bddbb59cf7f85"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/PLD.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/PLD.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/PLD.cs"
+      ],
+      "upstreamNormalizedSHA256": "744fb0a90c8b71f32bae65155dd6f6ee894b50f5bbc907374e79d0db6ddf9c2e",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/PLD.cs",
+          "sha256": "e155e6ddef2f18a28f8327c7909217d2075c84db4916d2461d44acb83ea7f077"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/RPR.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/RPR.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/RPR.cs"
+      ],
+      "upstreamNormalizedSHA256": "6eea5717fae1b75248adaa2946a7e6d52bee65cfcd4f3baa8d4832e7262cf3f5",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/RPR.cs",
+          "sha256": "aa660b211959c14d0b44908dca5db1aea61b163e4c3a4912c723b69579fb2f4b"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/SAM.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/SAM.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/SAM.cs"
+      ],
+      "upstreamNormalizedSHA256": "27e46952262952adf42aa09b66a58512358777b463c83c8a8ca05bafdc04c7d8",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/SAM.cs",
+          "sha256": "e009227b17400faabbe32cabad0ca832683ca7d8702b56d55caf1bf8247b3ccf"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/SGE.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/SGE.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/SGE.cs"
+      ],
+      "upstreamNormalizedSHA256": "57774c669d9c23dcc3f7dbe4e963b17d6c4981733cffe05f4b60be6f852ae8dc",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/SGE.cs",
+          "sha256": "53c17a043b6d8433183bceff65caf436caca6a864e5d645fb6530c573f7c3ed3"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/VPR.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/VPR.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/VPR.cs"
+      ],
+      "upstreamNormalizedSHA256": "e4bf2359bed4f26b9403c9b266dd5814fd5007d8f11c28c9ab76d895d23e7c9e",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/VPR.cs",
+          "sha256": "10a704033ec809becb6a495a6d301a244a3a79ec174cec808cbd4f611adea6fc"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/kage/WHM.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/kage/WHM.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/kage/WHM.cs"
+      ],
+      "upstreamNormalizedSHA256": "79a33ed069f9b93edca5d3fdb7116bf8ebe442254b79164bb73d737ae55778ea",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/kage/WHM.cs",
+          "sha256": "cc0d704db6a9e973313d7930a563340c1e016c1a0e0c11c19e597cc38e8e3485"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/veyn/VeynBRD.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/veyn/VeynBRD.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7979ded69681447d3b862cfd98fceb9ee40dd220c03679b35b148c1c5a3ba56a",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/veyn/VeynBRD.cs",
+          "sha256": "e3d9dff4356fd8286c6150bf79c8b9e35a69b99fbff9daf54be01a082ab24c29"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/veyn/VeynWAR.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/veyn/VeynWAR.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "38fba6beeafb0452dddcd980aa9c6922a3ca08d0b8647f42fd51cfcf4f08d767",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/veyn/VeynWAR.cs",
+          "sha256": "399a4eb86c543e05092db9aacf799c3f143b7b059ae99bcabce73b4946db2218"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/xan/AI/Caster.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/xan/AI/Caster.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/xan/AI/Caster.cs"
+      ],
+      "upstreamNormalizedSHA256": "f7df5e71e89f8289170f00d0381517999c984647c311c34d595b964293769dd6",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/xan/AI/Caster.cs",
+          "sha256": "de6fff0f3b8a524f69b72a9591d26cc3e695dc4a03833a91d0546cb77cef50ef"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/xan/Basexan.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/xan/Basexan.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/xan/Basexan.cs"
+      ],
+      "upstreamNormalizedSHA256": "d9023e4af6f8560a9d0f6042ae079dc6cbe02b222bd6f7c380b37f29f771ed90",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/xan/Basexan.cs",
+          "sha256": "4e869c85e83b003eb2c5a0f0d2f6b5404ffe37391485b7f9c832019883a7f422"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/xan/Melee/BST.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/xan/Melee/BST.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "0ada6b6e0746078b60f8d8af1d65241d2f93dd7fdd9fc3d6dbce0e189b69ba71",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/xan/Melee/BST.cs",
+          "sha256": "2c6607283feca7ec1d77e954d34953ccb944398d057e8045ccea18384287c568"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/xan/Melee/MNK.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/xan/Melee/MNK.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/xan/Melee/MNK.cs"
+      ],
+      "upstreamNormalizedSHA256": "5027c19ea0815565b05a049c8e037c73d5f3cded1a34c13f791f4d9390a88ae6",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/xan/Melee/MNK.cs",
+          "sha256": "84f926bc53a226824174abd7397851331490dca4b225cd3e55a9c862a4ccacdd"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Autorotation/Standard/xan/Melee/SAM.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/Standard/xan/Melee/SAM.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/Standard/xan/Melee/SAM.cs"
+      ],
+      "upstreamNormalizedSHA256": "f62d506f89763e1105809bccb94a84ac60d6e80e8ba9548bb6071cbd95a897b9",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/Standard/xan/Melee/SAM.cs",
+          "sha256": "1e3122bf5c1a064c1d7fbc91a12a9920aacd7edb4a8d8f1bd74afb03d8672930"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/BossMod.Modules.csproj",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossMod.csproj"
+      ],
+      "decision": "adapted-layout",
+      "reason": "本地为单体项目及标量几何，无需上游分拆项目的别名或额外资源声明。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "4c5c6a8970e87260ecba7e044863bec841608254a9d016ffb08643e3322c1264",
+      "workingTreeFiles": []
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Alliance/A11Prishe/CrystallineThorns.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Alliance/A11Prishe/AuroralUppercut.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "30afb60ed763ad1f830f94ac1a9b0be6e184f5560f7956e67e1772264af33352",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Alliance/A11Prishe/AuroralUppercut.cs",
+          "sha256": "d61ce6fc0c29bac002371b0dd2cef63b6749a7473c3d95c081e5db8d9b765192"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Alliance/A31ShantottoTheDemon/A31ShantottoTheDemon.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Alliance/A30Shantoto/A30Shantoto.cs",
+        "BossMod/Modules/Dawntrail/Alliance/A30Shantoto/A30ShantotoEnums.cs",
+        "BossMod/Modules/Dawntrail/Alliance/A30Shantoto/A30ShantotoStates.cs",
+        "BossMod/Modules/Dawntrail/Alliance/A30Shantoto/AeroDynamics.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "b0f64aa7cf24080dba594070594870af0d3129f0c7ae6fd5f3b20b5a017308a2",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Alliance/A30Shantoto/A30Shantoto.cs",
+          "sha256": "b9794d7960654a43d4800552dd8c1978792e579b0c5e33c573fd1fe4521b7161"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Alliance/A30Shantoto/A30ShantotoEnums.cs",
+          "sha256": "4744fad94d8cf82711daa908811d1d2f37d8d4fef869d9e3705dd8f35e9f121a"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Alliance/A30Shantoto/A30ShantotoStates.cs",
+          "sha256": "c7c7465981923636143e955ae6227606b92e062bd8ce5038f64e4489b6465596"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Alliance/A30Shantoto/AeroDynamics.cs",
+          "sha256": "0790570ae552ec27a97dba6d25aafb786e04662e0a66ceaa6a4524c4114d8cdf"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1117,
+            "nameID": 14778,
+            "primaryOID": 19871
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1117,
+            "nameID": 14778,
+            "primaryOID": 19871
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/DeepDungeon/PilgrimsTraverse/D99TheFinalVerse/D99TheFinalVerse.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/DeepDungeon/PilgrimsTraverse/DD99EminentGrief.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "db6688fc92cccc4c144ba55514aeed0e688bd8baf851002cddbcecc61675f217",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/DeepDungeon/PilgrimsTraverse/DD99EminentGrief.cs",
+          "sha256": "14113ee96c76f5d9ae1f81a21a75b047683c42dda9328a689286b9d2c031ba71"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1041,
+            "nameID": 14037,
+            "primaryOID": 18666
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1041,
+            "nameID": 14037,
+            "primaryOID": 18666
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D02WorqorZormor/D023Gurfurlur.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D02WorqorZormor/D023Gurfurlur.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "3e3fd588c905bb2546e947c48ff53414e28a5fdd213b5f82590eb8b564f7f46c",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D02WorqorZormor/D023Gurfurlur.cs",
+          "sha256": "0ca2f92aa81bf4a4ffa68a95070c90020398db52bbe128e38a082ea135d5718f"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D03SkydeepCenote/D033Maulskull.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D03SkydeepCenote/D033Maulskull.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "04188fc23b8feb3c95782313796a191dbb25f770d792d3f7bfb5e82981ff25ac",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D03SkydeepCenote/D033Maulskull.cs",
+          "sha256": "5086e2b73888a19a413d115463921bdbc1a945fc5cde082270b45ef65c2154c5"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D05Origenics/D053Ambrose.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D05Origenics/D053Ambrose.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "ccce1f1815122902e4d5aed7da145068bba1ef965cd89f55e9acf7110cc74dc6",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D05Origenics/D053Ambrose.cs",
+          "sha256": "279900a08ac749af92f2f69e53b4bf3d0cd3b0e60a24a39e42c2718f50661f73"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D07TenderValley/D070YokHuyAttestant.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D073YokHuyAttestant.cs"
+      ],
+      "decision": "adapted",
+      "reason": "按上游调整外框中心与宽度；保留本地精细墙体多边形和命中盒内缩。",
+      "changedInBatch": [
+        "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D073YokHuyAttestant.cs"
+      ],
+      "upstreamNormalizedSHA256": "446239ac5e984247d6c38bbdbd6004c6984f69eab6cbd6bcbd250c1c4e3b32ba",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D073YokHuyAttestant.cs",
+          "sha256": "038305894123582ead0343dc6953e48189596d6da8c41f89a6d1ef32832e94a4"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D07TenderValley/D071Barreltender.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D071Barreltender.cs"
+      ],
+      "decision": "retained-equivalent",
+      "reason": "本地战斗开始已收缩到20半径，与本批上游战斗边界一致；保留24.5入场边界及收缩事件。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "859e25fc7b6b9e2e8d90780c4db5fc88200b617abf3459e3b95f6e09ebebebd2",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D071Barreltender.cs",
+          "sha256": "14bb9e7b3477ef1dc0fcb2dfd216e1f7fa006cb909e75b849370b0e791abd4f6"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D07TenderValley/D072Anthracite.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D072Anthracite.cs"
+      ],
+      "decision": "retained-equivalent",
+      "reason": "本地已用上游相同中心与18外框；保留更精细的四柱碰撞多边形及命中盒内缩。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "01de1f2e63df358020c155c4a369c56e73a256066e4b5160666d9223cb99714c",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D072Anthracite.cs",
+          "sha256": "c5e1d8c4466a821b543d46242a23e372f8117e2d535358aba583815992b185d5"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D07TenderValley/D073GreatestSerpentOfTural.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D074GreatestSerpentOfTural.cs"
+      ],
+      "decision": "retained-equivalent",
+      "reason": "本地已实现图标341、半径3坦克死刑；保留已采用的5.3秒延迟，上游5.4秒未覆盖本地时序。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "2c3a499f1c0c945907fa0d49caffb41dd2afcf91df90fc8a559b5865d000efba",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D07TenderValley/D074GreatestSerpentOfTural.cs",
+          "sha256": "b7ce471d99e34311e57e0997a2374b817790f6b18b54570f0e1c43cbc34b189f"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D08StrayboroughDeadwalk/D083Traumerei.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D08StrayboroughDeadwalk/D083Träumerei.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "2edd4a7dab6e74c32e72771b724f2351d5803d16637027c6c882c409ee85b974",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D08StrayboroughDeadwalk/D083Träumerei.cs",
+          "sha256": "21b1c1187c0597e1a24b74f37aebf3f41a62158e5fc701fe36d2fd45a9d3e2e5"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Dungeon/D11MesoTerminal/D112BloodyHeadsman.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Dungeon/D11MesoTerminal/D112FourHeadsmen.cs"
+      ],
+      "decision": "adapted",
+      "reason": "保留本地主线完整四手刑吏；增加5185死宣及第二驱散组件，保留4594与准备施法。",
+      "changedInBatch": [
+        "BossMod/Modules/Dawntrail/Dungeon/D11MesoTerminal/D112FourHeadsmen.cs"
+      ],
+      "upstreamNormalizedSHA256": "70559b4faa978c901f66758c99396071391bdd0e2fbec00cdee409eaf5e57aab",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Dungeon/D11MesoTerminal/D112FourHeadsmen.cs",
+          "sha256": "563295ecf1722664c2294edb6edb736fff672d684c665e0fbb6d67a97946a354"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Extreme/Ex7Doomtrain/PushPull.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/ArenaChanges.cs",
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/DeadMansOverdraught.cs",
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/DeadmansExpressWindpipeBlastpipe.cs",
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/Ex7Doomtrain.cs",
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/Ex7DoomtrainEnums.cs",
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/Ex7DoomtrainStates.cs",
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/Intermission.cs",
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/LaterCars.cs",
+        "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/PlasmaBeam.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "66e7ebef6c040f6516c751406be6130fda476a9501b163a821cd89c299f14da8",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/ArenaChanges.cs",
+          "sha256": "59f00e823c45c0748b8a0d8ccbd90d7921812b83f255f3957203f6b9ba1640a3"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/DeadMansOverdraught.cs",
+          "sha256": "0213bc63655f9e8d33d741a3ff8fca40841f30f1b659ff5659e3782bbb8b8fd5"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/DeadmansExpressWindpipeBlastpipe.cs",
+          "sha256": "7d5a8e9c049d3bbebc6f45ed8010ea187617a03b8980b49c3ca9f6c37b5fe4c7"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/Ex7Doomtrain.cs",
+          "sha256": "5428fca75da8660dc2a46d3b081fc7cb634947f12b596bba26c13e47e0e2b2bc"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/Ex7DoomtrainEnums.cs",
+          "sha256": "1cdeaadb995bd5e440e0b0283c0adc33e18f0896c4e9fe244dfa034087819cd1"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/Ex7DoomtrainStates.cs",
+          "sha256": "2a09b01f89c24517b5bcb6140bdfe41ba1c0fcbdc97a4c1e0f18849657af0487"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/Intermission.cs",
+          "sha256": "ba432780eb5f0992b0ee811d51e6b6a68d69590cc2664619fbb50e73bb900ca6"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/LaterCars.cs",
+          "sha256": "27354136e2b120a1261b4a81751bc256100812126378bb98cd5511a8f37c02cc"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Extreme/Ex7Doomtrain/PlasmaBeam.cs",
+          "sha256": "a337e31060ee68fcb49f16f8e2ebddd75bf19cb8e40695f7c604991ecd9aa545"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1077,
+            "nameID": 14284,
+            "primaryOID": 18999
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1077,
+            "nameID": 14284,
+            "primaryOID": 18999
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Foray/CriticalEngagement/Abductor.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE211LostontheWind.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "0d17598baef72d067560b4e6c925f3c9d1797c8bf4f8a0d4e8b20fe14f37f300",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE211LostontheWind.cs",
+          "sha256": "2f12c94a60d65808d28c13e3dc0db6e68828f371da47aa844384538af3836fe7"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE211LostontheWind.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.Contributed,"
+        ]
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Foray/CriticalEngagement/ClaretDragon.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE205CursedResurgence.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "9293a193c664dcfc06f9430c5a3403187fad7a1868aeab8ad7732a0ae402ade0",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE205CursedResurgence.cs",
+          "sha256": "28f053427f0da80767b3a4134d21c0208db89889861b2362d9082aa168d3bf95"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE205CursedResurgence.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.Contributed,"
+        ]
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Foray/CriticalEngagement/DeathClaw.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE105CrawlingDeath.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "1f2df61370b7443bbb7d13728de20d339ccdba9df1c2bfbbbd7a45559a6b23d6",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE105CrawlingDeath.cs",
+          "sha256": "b7d1f1691f037e9bdc67d0df06098451fc0d5fec14b705c115ebc50203deaa11"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE105CrawlingDeath.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.AISupport, Contributors = \"The Combat Reborn Team (Malediktus)\", GroupType = BossModuleInfo.GroupType.CriticalEngagement, GroupID = 1018, NameID = 36)]"
+        ]
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Foray/CriticalEngagement/ElmGigas.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE208FamiliarTactics.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "ffae314b7e1f1ed8cd7699132ab1fe2c6f5bca40164a329265abdf34849440b0",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE208FamiliarTactics.cs",
+          "sha256": "782a36435d5ce20afe19db4f8232cf5088651cda2534c976df221dcf059930d2"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE208FamiliarTactics.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.Contributed,"
+        ]
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Foray/CriticalEngagement/OccultKnight.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE109CompanyOfStone.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7588100562f7f2d9da1f29a59860f6e240284b7a7ea65e8e2b2f84b4cfe5f2f9",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE109CompanyOfStone.cs",
+          "sha256": "ad6377d3eb55b4359e88077237cce1150c9f127118c99f6b1f972bf40840d172"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Dawntrail/Foray/CriticalEngagement/CE109CompanyOfStone.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.AISupport, Contributors = \"The Combat Reborn Team (Malediktus)\", GroupType = BossModuleInfo.GroupType.CriticalEngagement, GroupID = 1018, NameID = 40)]"
+        ]
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Foray/ForkedTower/FTB1DemonTablet/Explosion.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/ArenaChanges.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTablet.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTabletEnums.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTabletStates.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/LacunateStream.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/Landing.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/PortentousComet.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/Towers.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "c93d76a1baec31e12f9ccf59a81f3a6e165770f3830e8a9e6305cf729895ce66",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/ArenaChanges.cs",
+          "sha256": "38ef283cf7530e1d020e22e31df34dca0938886b126ca23aff4c9cf8ebd76d94"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTablet.cs",
+          "sha256": "b62ee826dfede4aa21052fb778590b89ab6fbfb0c52be511dccef254eab93c3b"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTabletEnums.cs",
+          "sha256": "89e1ab460da0043007f8884f0e732ef967d75820c8d0f457a2b301fb92043346"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTabletStates.cs",
+          "sha256": "29475b5aff2826f9ee0fe07b6930d4ae74dd915f025e7c1cf408fa8ad8866fc6"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/LacunateStream.cs",
+          "sha256": "c7ea49e571c03e4d66b3586e170d9b386c89e5433a17f74150329b2e993072a7"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/Landing.cs",
+          "sha256": "0d7b1134e3a5676d8a9b127393ee4d276ad401930cd449b4043163be4f19b48a"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/PortentousComet.cs",
+          "sha256": "ffa42dc0fc548041ed67b99dbdb743686937c3007eff5f28eb5a423deda742cb"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/Towers.cs",
+          "sha256": "eebc23caafaeed2aead7d1127b908920624fd471e2469cc17a3387a4b5236775"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/ArenaChanges.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTablet.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = \"The Combat Reborn Team (Malediktus)\", PrimaryActorOID = (uint)OID.DemonTablet, GroupType = BossModuleInfo.GroupType.TheForkedTowerBlood, GroupID = 1018u, NameID = 13760u, PlanLevel = 100, SortOrder = 2, Category = BossModuleInfo.Category.Foray, Expansion = BossModuleInfo.Expansion.Dawntrail)]"
+        ],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTabletEnums.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/FTB1DemonTabletStates.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/LacunateStream.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/Landing.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/PortentousComet.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB1DemonTablet/Towers.cs": []
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Foray/ForkedTower/FTB2DeadStars/Snowball.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ArenaChange.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ChillingCollision.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/DecisiveBattle.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ElementalImpact.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStars.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStarsEnums.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStarsStates.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/PrimordialChaos.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/SixhandedFistfight.cs",
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/Snowboulder.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "78b64095c09a7bdc851f35f20b7813d1d5070168a31ab03ccc033c85e2b2cb1d",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ArenaChange.cs",
+          "sha256": "ededd646d2b51e934b86a58bf571e20b823999fa92a7680949a8855b95daccfa"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ChillingCollision.cs",
+          "sha256": "662d3dd8b7e7aacf157627f73660369ab5973c125115329e9d0a3faee67d41a3"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/DecisiveBattle.cs",
+          "sha256": "07e71dda93eca68934e314ee9f789b08ee34006b3c28cf4fb06c4ea74ed3db18"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ElementalImpact.cs",
+          "sha256": "614b5927075f47f80f7a01fbff20588696719d38424acc7c8eeb49370a089aa6"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStars.cs",
+          "sha256": "4d28008c06b943bac1928b21068f08cb14c8b56ed490c1272d421dc27ef10492"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStarsEnums.cs",
+          "sha256": "b2098e0504266fa3259a4b32e4c302d8aca7896c9d6bd468579f6d5fe7982740"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStarsStates.cs",
+          "sha256": "d8b6523b55de316dfdbbcf53de83c4b4c6e81b6ef09045dbb358aa5755fbdb8b"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/PrimordialChaos.cs",
+          "sha256": "b152489ceea5fa2466803fe2b6059add46ef56611e0f12a59474b918a9ffac95"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/SixhandedFistfight.cs",
+          "sha256": "0328dd28fce3871427d350ca9f2d1b478bda105e36790d1aec494e44891a93ef"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/Snowboulder.cs",
+          "sha256": "f8e44cccb84cc14c1fb1857988bc79b920ea8b8b626e708f424b813a3601e724"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ArenaChange.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ChillingCollision.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/DecisiveBattle.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/ElementalImpact.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStars.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = \"The Combat Reborn Team (Malediktus)\", PrimaryActorOID = (uint)OID.Triton, GroupType = BossModuleInfo.GroupType.TheForkedTowerBlood, GroupID = 1018u, NameID = 13737u, PlanLevel = 100, SortOrder = 3, Category = BossModuleInfo.Category.Foray, Expansion = BossModuleInfo.Expansion.Dawntrail)]"
+        ],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStarsEnums.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/FTB2DeadStarsStates.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/PrimordialChaos.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/SixhandedFistfight.cs": [],
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerBlood/FTB2DeadStars/Snowboulder.cs": []
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Raid/RM07NBruteAbombinator.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/AbominableBlink.cs",
+        "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/ArenaChanges.cs",
+        "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/BrutalSmashTB.cs",
+        "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/M07NBruteAbombinator.cs",
+        "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/M07NBruteAbominatorEnums.cs",
+        "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/M07NBruteAbominatorStates.cs",
+        "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/QuarrySwamp.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "db428c6af7c4c2fd7b3684de9d95a417fcd3d0c901c66d83dea09b95bf2f6eb2",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/AbominableBlink.cs",
+          "sha256": "84afe7023174d37abb2eece477d48a32a181acd0df3f3e8fe81f042bc0274ac9"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/ArenaChanges.cs",
+          "sha256": "eb950f8bc74ac84450767554a07f0e7bb5b3cee51628f29fff7e3b53572c4dc5"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/BrutalSmashTB.cs",
+          "sha256": "fceea6540d45214a756d398df2dcfb6419032c17cead0e625d8b14073b1c999b"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/M07NBruteAbombinator.cs",
+          "sha256": "41e8b55af125c2e9ca14fd864e62597c30e76f9a00c3007fad04efd76b1bfdd2"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/M07NBruteAbominatorEnums.cs",
+          "sha256": "3d66709422b0fcd11ae364dc092a6ccee294cdfb4b2226f5b0f4eca6fdea7d18"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/M07NBruteAbominatorStates.cs",
+          "sha256": "548fb688bc4087281b225b06b1a10290d917e2740dede97445f2875aeb20b00e"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M07NBruteAbombinator/QuarrySwamp.cs",
+          "sha256": "23afac1441f265966f12a25f9e5d69ccd97a7bcb25dd98ba4b7cf727a1c65e77"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1023,
+            "nameID": 13756,
+            "primaryOID": 18305
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1023,
+            "nameID": 13756,
+            "primaryOID": 18305
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Raid/RM11TheTyrant.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Raid/M11NTheTyrant/M11NTheTyrant.cs",
+        "BossMod/Modules/Dawntrail/Raid/M11NTheTyrant/M11NTheTyrantEnums.cs",
+        "BossMod/Modules/Dawntrail/Raid/M11NTheTyrant/M11NTheTyrantStates.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "4332604660c5af27302e1257717850e18df78d0a6fc8ac831f04ab64080474c9",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M11NTheTyrant/M11NTheTyrant.cs",
+          "sha256": "26bdf5441583e12291cacb4e2580e56d8285b9eaad4ea179479abd5612968e2c"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M11NTheTyrant/M11NTheTyrantEnums.cs",
+          "sha256": "f833d76864cca4ca75f5e999bc464fd3ec886902db600fb8d84b8d385fc5ca15"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Raid/M11NTheTyrant/M11NTheTyrantStates.cs",
+          "sha256": "682f160c5e8a51ae58e10fef81f4fb2d720b96f9b0383733a3bc61b3904024ef"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1072,
+            "nameID": 14305,
+            "primaryOID": 19176
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1072,
+            "nameID": 14305,
+            "primaryOID": 19176
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Savage/RM05SDancingGreen/FunkyFloor.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/BackUpDance.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/FunkyFloor.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/GetDown.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/InsideOutOutsideIn.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/LetsDance.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/M05SDancingGreen.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/M05SDancingGreenConfig.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/M05SDancingGreenEnums.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/M05SDancingGreenStates.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/RideTheWaves.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/Spotlights.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/TwoThreeFourSnapTwistDropTheNeedle.cs",
+        "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/WavelengthAlphaBeta.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "ca85e6857d07942cee9a0263021617cc16affdf92e3137b4eb2827ed2d28326d",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/BackUpDance.cs",
+          "sha256": "06b8e380091d7098ebdb8ccff807b9fc4f983f3750c5ff172c390e920165c390"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/FunkyFloor.cs",
+          "sha256": "be9dd2221fd96f60d1238f396bbb98d4744f8444a185d2806e2c2fee2146cfa8"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/GetDown.cs",
+          "sha256": "b84e81d89964381bbac72aba3a87879a639a450c11d9b6224b17c82b479a36c4"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/InsideOutOutsideIn.cs",
+          "sha256": "c655a9493216de9c7570bba6a0abb7985eeb10870ae9a935e1a0f4109b98bd2d"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/LetsDance.cs",
+          "sha256": "4af417a6c9b634792f349a6fcfa3e1e3272881c89a66d6933e38043035855b73"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/M05SDancingGreen.cs",
+          "sha256": "1ee2a263a39e015ec327e79a62634c8c73d57a2db761c29d185675681b496ac2"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/M05SDancingGreenConfig.cs",
+          "sha256": "e353f360c879483eb900e652decd6a195483a673cf6374a678b65b49781de326"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/M05SDancingGreenEnums.cs",
+          "sha256": "da170d92db1fa0c9ca479d5e012da2a252c5c18967f912d187e69887ce7600d3"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/M05SDancingGreenStates.cs",
+          "sha256": "cddc2d16a1055e17b578a5d8db849a72287c9d4f7d59d2f11d5fe6c47ad5c654"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/RideTheWaves.cs",
+          "sha256": "e40707037117885d3d8a3ae3e3f29a4a6e830059d76a1fc26121b75f9807a7af"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/Spotlights.cs",
+          "sha256": "01fa189e2b4320bf8cd7adb5dd12223258c6d51f42526d435fb5baa6753e167b"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/TwoThreeFourSnapTwistDropTheNeedle.cs",
+          "sha256": "093405a0eb439a724fd2e1c74e1af9ba4b3dd9fa10bf4d48e5c4fde3416837a7"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M05SDancingGreen/WavelengthAlphaBeta.cs",
+          "sha256": "b82d239f84017ee6e4c003eac46e6345058efdb7d54bd36f55338c15cf82728d"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1020,
+            "nameID": 13778,
+            "primaryOID": 18361
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1020,
+            "nameID": 13778,
+            "primaryOID": 18361
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Savage/RM08SHowlingBlade/WindfangStonefang.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Savage/M08SHowlingBlade/WindfangStonefang.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "507e8e247d995648f7916441495cd55bfacb0898aa1b6762da5a67f60ba36816",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M08SHowlingBlade/WindfangStonefang.cs",
+          "sha256": "da94e7ab65db67a8659eee3383d284bafb329bb9e68ccb59a6181c5b483269fa"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Savage/RM10STheXtremes/Bubble.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/ArenaChanges.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/DeepAerial.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/DeepBlue.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/FlameFloater.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/InsaneAir.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/M10STheXtremes.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/M10STheXtremesConfig.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/M10STheXtremesEnums.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/M10STheXtremesStates.cs",
+        "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/RedHot.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "0155c423641154dbf3c461292095623aad2a2ee87ddaed4856a6d0c3a8c8ac9c",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/ArenaChanges.cs",
+          "sha256": "bfdc481b2a1846aaa5f1f1c4c4c3bfb0d301eb5ab0a9042ebf98acedb2e3b1be"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/DeepAerial.cs",
+          "sha256": "808d6ff50c9d3ae48cc99cbd479f52a42fd1f5567b9983e084d7ae1245f37277"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/DeepBlue.cs",
+          "sha256": "7388ff7ca1942d42a2298311d148b6c3de76fc99967d29a6648b3060a0bd086e"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/FlameFloater.cs",
+          "sha256": "5ecf23bd9a0441fb0240e6039081be43a3c4819ae13abf24804056e70731f01c"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/InsaneAir.cs",
+          "sha256": "1c7f0caa0f73648f1c8071f3634fe624a5a0341f01799ed7f6480fc4ce3dea39"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/M10STheXtremes.cs",
+          "sha256": "f9161e138e4649cce7ba906d4b06e8e0af22c60d5b7d70667d50c2843026fbe4"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/M10STheXtremesConfig.cs",
+          "sha256": "ff3562de0837cd7195386a242d3788ac259c58e09d01b93f14372d38dcd17568"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/M10STheXtremesEnums.cs",
+          "sha256": "3a82b2e20b9b837b111d8ab2543bd08118bd1bfa10f51ed3e13d111b446fcf74"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/M10STheXtremesStates.cs",
+          "sha256": "94d52f687a25e9dc938ab65abb3b16c06a7160ae6b8510a73d5ebd6932c52dad"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M10STheXtremes/RedHot.cs",
+          "sha256": "f9bd72ad78130cec3333c7a423a05ff89f5fa56d2878468c87e18d6d8ad03847"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1071,
+            "nameID": 14370,
+            "primaryOID": 19287
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1071,
+            "nameID": 14370,
+            "primaryOID": 19287
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Savage/RM11STheTyrant/Flatliner.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/Arena.cs",
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/AssaultEvolved.cs",
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/M11STheTyrant.cs",
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/M11STheTyrantEnums.cs",
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/M11STheTyrantStates.cs",
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/M11STheTyrantStatesWIP.cs",
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/Meteorain.cs",
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/RawSteel.cs",
+        "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/SharedAOEs.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "0d5a57e74c361215e7133bee8691058b2954779d348b7a4c0d0c7a077275af1e",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/Arena.cs",
+          "sha256": "dbb765aae3827daa03f93da7f34dee1c9c5c23a77022d07e7dc8d88cd5474f98"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/AssaultEvolved.cs",
+          "sha256": "975e868bffdfdb933994ce1bae47426eb46bdedda0345e18d0e054c65d9ce5b1"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/M11STheTyrant.cs",
+          "sha256": "694b014b54dc0f522282f0e8a45722fbfd3233763456dff25474201282fe7b56"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/M11STheTyrantEnums.cs",
+          "sha256": "72fc33c5618fe3f5547b9239a38a0bf13791acb5dfae1b218df736f8c122899e"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/M11STheTyrantStates.cs",
+          "sha256": "35ddd9209a2c60b0cdec7172c2284edf5408edd806d014a662a8fc047432c182"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/M11STheTyrantStatesWIP.cs",
+          "sha256": "0a3247c1993d175099120829eed9d9fca48bc2930b50573b5297ec165ff207aa"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/Meteorain.cs",
+          "sha256": "959e268b29b0154a8e73a08c4ec4dda85cf53fb7d2ec4fb1ccc870bc1188bf29"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/RawSteel.cs",
+          "sha256": "c08e81c5bc4d1c3484d2170022182432b049635cbae982c27c98c378f01e30a5"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Savage/M11STheTyrant/SharedAOEs.cs",
+          "sha256": "a64ce4f0f88e0b04d46d8b1e737d531af674e4538ded09b90f08a5a65e9de1a9"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1073,
+            "nameID": 14305,
+            "primaryOID": 19180
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1073,
+            "nameID": 14305,
+            "primaryOID": 19180
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Trial/T04Zelenia.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Trial/T04Zelenia/T04Zelenia.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "4100ae6c5398f12b62eb79e3fcdc15984466540ab92d418d509c63910398e1de",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Trial/T04Zelenia/T04Zelenia.cs",
+          "sha256": "b684156506b7fb8dfcc2c6ab4951e79590cf98a350f7972f24f039893029670b"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Trial/T07Doomtrain.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Trial/T07Doomtrain/T07Doomtrain.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "2dfbd424d02c4e3b8ed481be8cb698e8fdffa3053d15bfa0e86e406fc355d625",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Trial/T07Doomtrain/T07Doomtrain.cs",
+          "sha256": "b1d83093634c2c4243873c76f12f86eb0810a7a1eba1d2a270bb2953a8ad8b1f"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Unreal/Un1Byakko/UnrelentingAnguish.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Unreal/Un1Byakko/UnrelentingAnguish.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "c8fc1de520fc9d5a82f4e790209c594c4a21a63929616316d177558e59284b1b",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Unreal/Un1Byakko/UnrelentingAnguish.cs",
+          "sha256": "7117a7ef1a06fb2da4ba20d7a29e20851196087c96ea9ba07a79dd02b017ed89"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Unreal/Un2Shinryu/ArenaChanges.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Unreal/Un2Shinryu/Un2Shinryu.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "59d769a95c7a905f00a9ff990a06dd2bad7218597e1ee08d99571d6e034df6e7",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Unreal/Un2Shinryu/Un2Shinryu.cs",
+          "sha256": "082c31901b89919cc7a07729ff5bb4372c3e64c445495235722bcaf01da0bc23"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Unreal/Un2Shinryu/Knockbacks.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Unreal/Un2Shinryu/Un2Shinryu.cs",
+        "BossMod/Modules/Dawntrail/Unreal/Un2Shinryu/Un2ShinryuEnums.cs",
+        "BossMod/Modules/Dawntrail/Unreal/Un2Shinryu/Un2ShinryuStates.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "ca9a082ef5228a6daae34812edc2cf21b722de14e7cbaf2423800cb32661c9f0",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Unreal/Un2Shinryu/Un2Shinryu.cs",
+          "sha256": "082c31901b89919cc7a07729ff5bb4372c3e64c445495235722bcaf01da0bc23"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Unreal/Un2Shinryu/Un2ShinryuEnums.cs",
+          "sha256": "b567018a3cd413042944cf648c2e9bdb8410b2e6fcfd10d8e08a2257b0d84716"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Unreal/Un2Shinryu/Un2ShinryuStates.cs",
+          "sha256": "a678189db656f9affe4216d97b3380a0ee6e7cb96ecbd6043a90655f94760b80"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1118,
+            "nameID": 5640,
+            "primaryOID": 19934
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1118,
+            "nameID": 5640,
+            "primaryOID": 19934
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Variant/V01NMerchantsTale/V05NDaryaTheSeaMaid.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V13DaryaTheSeamaid/V13DaryaTheSeamaid.cs",
+        "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V13DaryaTheSeamaid/V13DaryaTheSeamaidEnums.cs",
+        "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V13DaryaTheSeamaid/V13DaryaTheSeamaidStates.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "54b4c96985e75926061ee079c06e9eceb08deac83b3c3e72597d2e7ea44f28bb",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V13DaryaTheSeamaid/V13DaryaTheSeamaid.cs",
+          "sha256": "386f540f57b31dd032c5502340973b87b42beb82c0f418371651e9e1fb5e70d7"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V13DaryaTheSeamaid/V13DaryaTheSeamaidEnums.cs",
+          "sha256": "9e21b0ecc3f747f8783ce88f6e5e141577e5e55dbeed275185381661ce457b1a"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V13DaryaTheSeamaid/V13DaryaTheSeamaidStates.cs",
+          "sha256": "49f9e50e42f88ae6a758cd253d24372b20ae6ff9da8d444b636d256077b85c26"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1066,
+            "nameID": 14291,
+            "primaryOID": 19087
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1066,
+            "nameID": 14291,
+            "primaryOID": 19087
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Dawntrail/Variant/V01NMerchantsTale/V06NDeadlyDandan.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V15DeadlyDandan/V15DeadlyDandan.cs",
+        "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V15DeadlyDandan/V15DeadlyDandanEnums.cs",
+        "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V15DeadlyDandan/V15DeadlyDandanStates.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "16003b2f9bdc6187743abac0f199881e959a9725a72428fd463f936193274574",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V15DeadlyDandan/V15DeadlyDandan.cs",
+          "sha256": "4c40d1afc654b2908430c950b5b07edf18dd7ad0ff28dad9d0f4f3b2c270b711"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V15DeadlyDandan/V15DeadlyDandanEnums.cs",
+          "sha256": "9d9e280aee8c8d2265495f45e84cf9aa909fe921665474a5e656705dd61a616c"
+        },
+        {
+          "path": "BossMod/Modules/Dawntrail/Variant/V1MerchantsTale/V15DeadlyDandan/V15DeadlyDandanStates.cs",
+          "sha256": "9f6a7557e19df84992516cb27a8fdeb689d415d61a080db215f7516fe0655925"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1066,
+            "nameID": 14475,
+            "primaryOID": 19151
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1066,
+            "nameID": 14475,
+            "primaryOID": 19151
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Endwalker/DeepDungeon/EurekaOrthos/D40TwintaniasClone.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Endwalker/DeepDungeon/EurekaOrthos/DD40TwintaniasClone.cs"
+      ],
+      "decision": "retained-equivalent",
+      "reason": "本地TwistingDive已有完整预测、施法结束清理和preparing复位；保留等价实现，另补公共SimpleGenericAOE接口。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "42823f94639cba57420cc672fe16edab91a0b4ddd20e8a08e9b8ab3012d53ee9",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Endwalker/DeepDungeon/EurekaOrthos/DD40TwintaniasClone.cs",
+          "sha256": "c414ad0b95230937fec433c7c16f57a13febd5f058e38c14d933bc9f5b44a9c4"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Endwalker/DeepDungeon/EurekaOrthos/D80ProtoKaliya.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Endwalker/DeepDungeon/EurekaOrthos/DD80ProtoKaliya.cs"
+      ],
+      "decision": "adapted",
+      "reason": "按本地合并组件接入中央死亡区轨迹检查；修正非法队伍槽位；击退期间炮台/圆环让出即时避让。另修复公共复合几何Contains/Distance不一致。",
+      "changedInBatch": [
+        "BossMod/Modules/Endwalker/DeepDungeon/EurekaOrthos/DD80ProtoKaliya.cs"
+      ],
+      "upstreamNormalizedSHA256": "337de157da505d14c04371d18de3d37ee4f1c4828e28391364bf3d2dd8dc0408",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Endwalker/DeepDungeon/EurekaOrthos/DD80ProtoKaliya.cs",
+          "sha256": "6eb56fdac07f3d315b86315cafc93a34b7f8d60b09d64fee030ec574e7150edd"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Endwalker/Dungeon/D03Vanaspati/D033Svarbhanu.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Endwalker/Dungeon/D03Vanaspati/D033Svarbhanu.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "6a06affeac5ddd6d2b8bf99c38992bf943f63d6398f7017fe492490908d8f0b7",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Endwalker/Dungeon/D03Vanaspati/D033Svarbhanu.cs",
+          "sha256": "9e1c42220e39c05bf665307b050cee671eae2c30827d30c0054d5addd6cb7f11"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Endwalker/Raid/P11NThemis.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Endwalker/Raid/P11NThemis/P11NThemis.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "db78d06ea963b023cd172fd9ede2bcc3a2816f7843288699b587bde1a4d501bf",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Endwalker/Raid/P11NThemis/P11NThemis.cs",
+          "sha256": "11258ecc3b4ca71d73b8f6cfacd852388924b111d1bee9aa35556ff2805fc4bb"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Endwalker/Raid/P8NHephaistos.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Endwalker/Raid/P8NHephaistos/P8NHephaistos.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7873158ceea8d20c0680c40ed6cbd0bc52161afdca4744dbe0a1be97c014ef04",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Endwalker/Raid/P8NHephaistos/P8NHephaistos.cs",
+          "sha256": "f9038bd7711f1d8286f198b6d0f9eb89624fee74d3836acf543abadcf6a797c4"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Endwalker/Trial/T07Zeromus.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Endwalker/Trial/T07Zeromus/T07Zeromus.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "2610efd4a7c228e857d0794c2de876f021c48828a0c48cd7bb1b85c129c923eb",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Endwalker/Trial/T07Zeromus/T07Zeromus.cs",
+          "sha256": "d073844d7078a0c26d72c23c28e972eced02543798ce0da7f776de4e66ec86e5"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Global/Crucible/Board2/ElderTablitaurPiece.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Global/CrucibleOfTheUnbroken/SecondBoard/YoungerTablitaurPiece.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "3f28a00e4f930438e99d3d7803db4dcee99d48c00e06d660dcee2324701a0568",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Global/CrucibleOfTheUnbroken/SecondBoard/YoungerTablitaurPiece.cs",
+          "sha256": "4b909aa031449580c6f8b2c7577f29ab413e1fe773ae5d9dcd0974a4d1f59120"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Global/CrucibleOfTheUnbroken/SecondBoard/YoungerTablitaurPiece.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.Contributed,"
+        ]
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Global/Crucible/Board3/CatoblepasPiece.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Global/CrucibleOfTheUnbroken/ThirdBoard/CatoblepasPiece.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "72f251fdb6901c7099ddcdd574cfeb543bdbb9d26862fd468c989e52321cf6b5",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Global/CrucibleOfTheUnbroken/ThirdBoard/CatoblepasPiece.cs",
+          "sha256": "e7d13a5995df0d15b36c8d77e6d623e0d44887493025da56cb47913f1627f621"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Global/Crucible/Master2/MindflayerPiece.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Global/CrucibleOfTheUnbroken/SecondMasterBoard/MindFlayerPiece.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "aecabdf59b7cd8a9a398e5da41157fecc20b340297bd3ae4f76af706d4261667",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Global/CrucibleOfTheUnbroken/SecondMasterBoard/MindFlayerPiece.cs",
+          "sha256": "e0a9a9b158ec8a048185c0f84624ea02e6e68ba9ff0796d6930f4285c3617f4e"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 1092,
+            "nameID": 14633,
+            "primaryOID": 19677
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 1092,
+            "nameID": 14633,
+            "primaryOID": 19677
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Global/DeepDungeon/FloorPathfind.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Global/DeepDungeon/FloorPathfind.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "778f771596e98c2131adcccaf4d745f3451d980cce13e6cd50a7429a7a2361e7",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Global/DeepDungeon/FloorPathfind.cs",
+          "sha256": "4a5f873f5751a83bd89d583aa2f3f25cced446ab70dd021b5fed7244ff95e9e8"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/GlobalUsing.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossMod.csproj"
+      ],
+      "decision": "adapted-layout",
+      "reason": "本次上游增量仅涉及SIMD/委托接口包装；本地没有同路径文件，未新增模块或改变雷达行为。该项不表示本地已有全部上游机制。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "c7c18711b37c769e0ea95b660d3caa08742ba4bd47b909eedb30bfa0fe84f3d1",
+      "workingTreeFiles": []
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A11Cetus/A11Cetus.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A11Cetus/A11Cetus.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "11f04c6b178cea0ab8ceb1242bbd4cf0e44bb7fdd3f1b4603d72ff518d7e0ac9",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A11Cetus/A11Cetus.cs",
+          "sha256": "4d9139cd7b4707338175aa0b705dced4bccf0eae50ff79baa1e7bb180653c22c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A12Sawtooth/A12Sawtooth.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A12IrminsulSawtooth/A12IrminsulSawtooth.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7dd42e45c6efefcf77c0ca3aa2ee933f9f49915fdc8872bc595bf9c4341de0f4",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A12IrminsulSawtooth/A12IrminsulSawtooth.cs",
+          "sha256": "bcdae904710c99d1378949a4a976013464df611bea1ad7ac61f4ecf3baf94b8c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A13Cuchulainn/A13Cuchulainn.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A13Cuchulainn/A13Cuchulainn.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "dd3b5dad07c4bfb5f3252384d2469449124a35a0a56bf7e674e924b7c5a4f707",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A13Cuchulainn/A13Cuchulainn.cs",
+          "sha256": "cda0ef3d50366f5c350e648db615e506c4a1d7f4317a172f90694e6f4df3d9ec"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A14Echidna/A14Echidna.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A14Echidna/A14Echidna.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7e5638e0080162900897c4e4642bdcd15ea56d4ad97527299bcb4f504b5a9684",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A14Echidna/A14Echidna.cs",
+          "sha256": "14170165e6290f4e814b183dddbbd28ce884613d4231008594e7c01580b2f4c5"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A21ArachneEve/A21ArachneEve.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A21ArachneEve/A21ArachneEve.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "ae0da7714f4f8c6f96b500412582437f3f3a991a474422dfa04fbe75cf01a1ba",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A21ArachneEve/A21ArachneEve.cs",
+          "sha256": "b38ecdd1173a850942a706f550b1afe72bf25c2daede6c4264a9a340d75a88e3"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A21ArachneEve/Web.json",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A21ArachneEve/Spiderweb.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "本地SpiderWeb已内建精细蜘蛛网孔洞与上下层切换，不依赖上游Web.json。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "eb24e768f0945e12bd2761a90a0fae854be090ec8d2429f2c9ed2890f591a895",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A21ArachneEve/Spiderweb.cs",
+          "sha256": "1acefade504be4bf44f6132542136ec98437e27fdb75edc049fa80d123cfbc19"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A22Forgall/A22Forgall.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A22Forgall/A22Forgall.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "235399a4acfb3536d9bd71082358c878c018a540a2665a41a081d3a7c57474b1",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A22Forgall/A22Forgall.cs",
+          "sha256": "c168a6dcd73cc06a8e659031e8dcbf38370b34b95d529ec6293bc0cc31a298dd"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A23Headstone/A23Headstone.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A23Headstone/A23Headstone.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "b5cb6514e3b9a2f890f272694c9281e751215863dc72d6e6f96954bd6e8c0de1",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A23Headstone/A23Headstone.cs",
+          "sha256": "395a5caf0a10550137246f8c126eb0cbe7f8273f320c0f76c3b971e24664a5a0"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A24Ozma/A24Ozma.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A24Ozma/A24Ozma.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "e0e428176e63b7e1417d3d6d041938cf11a9f7f886dc53961facfd08f6b7432d",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A24Ozma/A24Ozma.cs",
+          "sha256": "a903e788d7b7abb11dfcf6d7719e08e5a15ae23ce99cb8506a897ad4135ebb64"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Alliance/A25Calofisteri/A25Calofisteri.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Alliance/A25Calofisteri/A25Calofisteri.cs"
+      ],
+      "decision": "retained-reborn",
+      "reason": "按副本身份保留现有Reborn完整状态机与机制组件；新增上游WIP或简化实现不覆盖本地可用实现。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "f7d9e25657e2a82ef1b1e7ac7dc053b7b8640a95c7aed8494470b86d77f68195",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Alliance/A25Calofisteri/A25Calofisteri.cs",
+          "sha256": "4a13401560b104b563da4cbb7c960ac842247c6f35c70e18eebe93788447ba58"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Dungeon/D04Vault/D043SerCharibert.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Dungeon/D04TheVault/D043SerCharibert.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "4befaeceab5e8d5f82eba4241b9bef66ff71928abfb3ec319cb7aa98817738f8",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Dungeon/D04TheVault/D043SerCharibert.cs",
+          "sha256": "35a9a19cba9a653297e8c6897eecdde7566100cfca54d6dbd9b2b949e8c79e93"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Heavensward/Dungeon/D13SohrKhai/D132Poqhiraj.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Heavensward/Dungeon/D13SohrKhai/D132Poqhiraj.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7aa052e9c477957deef33e28a95d3379c315941522bd59d9a87336ac5ada1bfb",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Heavensward/Dungeon/D13SohrKhai/D132Poqhiraj.cs",
+          "sha256": "bf610e536c672de42828df11c5cc7b3308e5f7834ab87f39bf6d27df10e8b5c4"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Alliance/A11BoneDragon/A11BoneDragon.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Alliance/A11BoneDragon/A11BoneDragon.cs"
+      ],
+      "decision": "adapted",
+      "reason": "保留本地已有标量毒池安全区；采用位掩码地图事件和完整地图分辨率。",
+      "changedInBatch": [
+        "BossMod/Modules/RealmReborn/Alliance/A11BoneDragon/A11BoneDragon.cs"
+      ],
+      "upstreamNormalizedSHA256": "3f2d5aca10264cea2cc3ca2de5ba3217dcda53b35f407434ca11f6bef972b33f",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Alliance/A11BoneDragon/A11BoneDragon.cs",
+          "sha256": "723a93034d6cfb59934df475efc84dee392f589931d10e983332fcdc233e1dc5"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Alliance/A15KingBehemoth/A15KingBehemoth.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Alliance/A15KingBehemoth/A15KingBehemoth.cs"
+      ],
+      "decision": "adapted",
+      "reason": "按彗星真实落地/碎裂事件更新遮挡，重建本地安全区，保留施法取消和实体销毁清理。",
+      "changedInBatch": [
+        "BossMod/Modules/RealmReborn/Alliance/A15KingBehemoth/A15KingBehemoth.cs"
+      ],
+      "upstreamNormalizedSHA256": "60153cf267b31c8128b0a1694a7b6dc84346c7172c4898ee673ab26845e84d96",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Alliance/A15KingBehemoth/A15KingBehemoth.cs",
+          "sha256": "c521a4c6e7cdcf8ef2d532403fe94831ea3282343335bd113c74842140166c27"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Dungeon/D12AurumVale/D123MisersMistress.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Dungeon/D12AurumVale/D123MisersMistress.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "577a5661fca684c0c20425241b058ce4c38d0c8c7c131a1e2abd848ab510caec",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Dungeon/D12AurumVale/D123MisersMistress.cs",
+          "sha256": "a66fccc07a3cc0122f5fe3845573d6981b5cb11285f5495cbdb4e2bac14450a7"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Dungeon/D16Amdapor/D162DemonWall.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Dungeon/D16Amdapor/D162DemonWall.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "4f873d6188966579d38fae45aafc1cd986913c279f1515aede2beeef76e1b793",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Dungeon/D16Amdapor/D162DemonWall.cs",
+          "sha256": "b2aa745ff2813cf6a628025e3afda98235401bcddfe776c394cfff4edbaf973e"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Dungeon/D25StoneVigilHard/D252CucaFera.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Dungeon/D25StoneVigilHard/D252CucaFera.cs"
+      ],
+      "decision": "adapted",
+      "reason": "非同步模式跳过炮台并攻击首领；保留无敌/反射、滚动与本地炮台控制保护。",
+      "changedInBatch": [
+        "BossMod/Modules/RealmReborn/Dungeon/D25StoneVigilHard/D252CucaFera.cs"
+      ],
+      "upstreamNormalizedSHA256": "d0f8a5d4a53468999ba3be91d2187dc3b68976bc3658a787237b9ce127b867cb",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Dungeon/D25StoneVigilHard/D252CucaFera.cs",
+          "sha256": "7c9da02ab80b215d181bae8b4f92e3fe1729f9fceb80ff9f77b1563485374932"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Extreme/Ex1Ultima/EyeOfTheStormGeocrush.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Extreme/Ex1Ultima/EyeOfTheStormGeocrush.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "6c814b84579b687dd6c021ee11484324a1c0eb42678fadfe5db95e61442793e5",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Extreme/Ex1Ultima/EyeOfTheStormGeocrush.cs",
+          "sha256": "8c608fd47b705148a63d1a7c34f33164757f72bbfd096c4e7eb1fc262e38a24d"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Extreme/Ex3Titan/Geocrush.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Extreme/Ex3Titan/Geocrush.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "85f6f0528b0d36a22565a2e92eaf7905feab7c6570fb455a3fef2d5b5444a43d",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Extreme/Ex3Titan/Geocrush.cs",
+          "sha256": "91d10754bedefd58a2a3554b492577a123361f4b25af50ecc28cd388d9247640"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Extreme/Ex4Ifrit/Ex4IfritAI.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Extreme/Ex4Ifrit/Ex4IfritAI.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "666561ee0f5c423b0ff30586e8fa8c8cfa354e08c9ec2abc940f635a567f6ac3",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Extreme/Ex4Ifrit/Ex4IfritAI.cs",
+          "sha256": "75a269d40cdf27bb9e867c94037b2636061884970584fab952a1f7329e8a5807"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Raid/T01Caduceus/Platforms.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Raid/T01Caduceus/Platforms.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "e601ccbf3785e7c64df0e40ffa7f8a6268810f1e5b6dec389aa72ee99254e1e5",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Raid/T01Caduceus/Platforms.cs",
+          "sha256": "e915af4dbf56b34cc0adbf65afd9e8a050f26fabd8e105c269c5e27b9f6d1c52"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Raid/T01Caduceus/T01AI.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Raid/T01Caduceus/T01AI.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "1faa7014579271618a75e87870a04453f78babe76874febcd0619bd9dd0b67a4",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Raid/T01Caduceus/T01AI.cs",
+          "sha256": "0122b128740eeb8893b97004e6e23fafffd87dd3ba9701d970746ae885ab8bb9"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Trial/T14ThornmarchH/MoogleGoRound.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Trial/T08ThornmarchH/MoogleGoRound.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "3a0518ba9caeacbf697571c724306d60774981780f0cca9f1f229cefe1b84524",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Trial/T08ThornmarchH/MoogleGoRound.cs",
+          "sha256": "f5e99173d9be91637be0fde6a464f70e77a8af26d4e08a989f84bd3e6af2fe4e"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/RealmReborn/Trial/T17ShivaH/T17ShivaH.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/RealmReborn/Trial/T17ShivaH/T17ShivaH.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "fffc6884fc34920b8bbd72038420c5eb75a21398b09a9006f06bab0e1db60bf0",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/RealmReborn/Trial/T17ShivaH/T17ShivaH.cs",
+          "sha256": "10d4d3d2a26f3a98fe9890d04d0553e0f75e12a1e8204c8d665bf037ce34f557"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Alliance/A11SerialJointedCommandModel/A11SerialJointedCommandModel.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Alliance/A11SerialJointedCommandModel/A11SerialJointedCommandModel.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "32e3d434aadac499942fc0a26cc82ed9f3b6643479cc49c7ab6c056c75bc7be2",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A11SerialJointedCommandModel/A11SerialJointedCommandModel.cs",
+          "sha256": "48aaaf4b30c42bb0b9b8f71fc0c0f62b09e2a37c64521d553ceb7e787718c5d0"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Alliance/A12Hobbes/Impact.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Alliance/A12Hobbes/Impact.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "6020b4f6a05f2f115445de4c5c89b6a2ccf15aaef0e3aa302663ef50ed8adb97",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A12Hobbes/Impact.cs",
+          "sha256": "c474aa4db260fb3442763252a4c67fd7150448993ceb25e1c318e10ed35b8698"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Alliance/A24HeavyArtilleryUnit/A24HeavyArtilleryUnit.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/A23HeavyArtilleryUnit.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/A23HeavyArtilleryUnitEnums.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/A23HeavyArtilleryUnitStates.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/ChemicalBurn.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/Energy.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/ImpactCrusherRevolvingLaser.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/LowerUpperLaser.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "e20b79fcb5ea8ae693a5747120405cc279fd7498bd70aaea3d6adc3f499b5204",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/A23HeavyArtilleryUnit.cs",
+          "sha256": "22c39a64f9e6e547e86552c6491441d81ad3f30564654582c9755d7ed3909e21"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/A23HeavyArtilleryUnitEnums.cs",
+          "sha256": "8d5fb0d4b0cf323ec31cb52a5b923595f0f2948bf20a9b056670b443a4e186eb"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/A23HeavyArtilleryUnitStates.cs",
+          "sha256": "a3a44cacfecc2a807014fe3f6842b8f1bfabeb2c778a5ddc79794ffcf35fdffa"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/ChemicalBurn.cs",
+          "sha256": "7abe02ff6fe70bb845e7fbc04598792f1259f0d71b74408c4ee6f5d80cbd1118"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/Energy.cs",
+          "sha256": "ac4ad0029538997197285f2d93e6e74624f95d94d3f00d994edc530b93c80a30"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/ImpactCrusherRevolvingLaser.cs",
+          "sha256": "a622de9477eb76dd02592b59e64de63206d5ee4e3cd587c31e572f9756b07c07"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A23HeavyArtilleryUnit/LowerUpperLaser.cs",
+          "sha256": "c2814c1c6d15ad82d1a69da86cda5425a7847bd706da9aa4ee9aef5062dabaae"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 736,
+            "nameID": 9650,
+            "primaryOID": 11882
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 736,
+            "nameID": 9650,
+            "primaryOID": 11882
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Alliance/A31KnaveOfHearts/A31KnaveOfHearts.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Alliance/A31KnaveOfHearts/A31KnaveOfHearts.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Modules/Shadowbringers/Alliance/A31KnaveOfHearts/A31KnaveOfHearts.cs"
+      ],
+      "upstreamNormalizedSHA256": "bfbf8fa967119727e6729d6144430c5f4d9967f830cab82c62258baa4d28e305",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A31KnaveOfHearts/A31KnaveOfHearts.cs",
+          "sha256": "c9acc4df73fcf21be768f3136d7b6b06383e64cd557b56c962521ea8ae7e07be"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Alliance/A34RedGirl/Barrier.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirl.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirlEnums.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirlStates.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ArenaChanges.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ChildsPlay.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/DiffuseEnergy.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/Intermission.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/PointWhiteBlack.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ShockWhiteBlack.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/WipeBlackWhite.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7da61579e35717c430d42966b74923fef545923ed1f69e5931059c886509cbab",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirl.cs",
+          "sha256": "04e9921832d0e641e3f0c259a866246055c10efcfff7b10be70a9c10649e3f79"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirlEnums.cs",
+          "sha256": "97960a185ec6b7a9bfe55fd26558d8ab5f2ab3bf649b3be74674c5c8b72e98da"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirlStates.cs",
+          "sha256": "7e0ba031baa7d9472f0ab2f28ebf6b61536226a8334ca0e1b0129e33b330d1b2"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ArenaChanges.cs",
+          "sha256": "6d76059631d46dd60e0bf47a109cf739d7c9737fe221296f6231b0e2b65c9480"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ChildsPlay.cs",
+          "sha256": "03460dfe4da6c9ad80ba0c5d42772990c0d82af73ab7f5e5ff68cbf445a5a2fd"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/DiffuseEnergy.cs",
+          "sha256": "d8f54f00049aacb1bb49c10bd2eb12f84a664fc5cd3a859d3b557d2a9056a99a"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/Intermission.cs",
+          "sha256": "bdb3d21506072d4e133cc015c74198d696baae6cc0b706fc686b809c13741899"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/PointWhiteBlack.cs",
+          "sha256": "33095192a5bd32206147992ff7d896e57483f719a900cf32fa7f3094cfddb6a2"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ShockWhiteBlack.cs",
+          "sha256": "05bdaaa95c8fec91d5f108350c947956e063bd4bfc6a76b51422e030c83fa2e0"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/WipeBlackWhite.cs",
+          "sha256": "d508c3428c34e4e2a276fc29ed5a6f92f8079b82d886089fc2b3caaed5378a85"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirl.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = \"The Combat Reborn Team (Malediktus, LTS)\", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 779, NameID = 9920, SortOrder = 4)]"
+        ],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirlEnums.cs": [],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/A33RedGirlStates.cs": [],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ArenaChanges.cs": [],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ChildsPlay.cs": [],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/DiffuseEnergy.cs": [],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/Intermission.cs": [],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/PointWhiteBlack.cs": [],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/ShockWhiteBlack.cs": [],
+        "BossMod/Modules/Shadowbringers/Alliance/A33RedGirl/WipeBlackWhite.cs": []
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Alliance/A35XunZi/A35XunZi.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/A34XunZiMengZi.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/A34XunZiMengZiEnums.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/A34XunZiMengZiStates.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/Energy.cs",
+        "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/HighPoweredLaser.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "bf52ca7ee6e2eb1fc2bd5734bb585848f28bc6d77ba415d62a09fb7a888bab01",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/A34XunZiMengZi.cs",
+          "sha256": "69fc7b46170f1345d95278c00035a69d5a424c168f9272cd49a893a10e188ed8"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/A34XunZiMengZiEnums.cs",
+          "sha256": "a63e3ca70f1076d69952fedf2a2eab34f95a8294498087cd298b9bd10d22bdeb"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/A34XunZiMengZiStates.cs",
+          "sha256": "0219a8ddee9da27a5922484cc4226e9815c4c66ed3a5bc6e369e1f21f0e86203"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/Energy.cs",
+          "sha256": "e9b1ebec46d12ce862bf3d4c51ef2588cc2ba8e6f6251ae5a4414501bd9a0292"
+        },
+        {
+          "path": "BossMod/Modules/Shadowbringers/Alliance/A34XunZiMengZi/HighPoweredLaser.cs",
+          "sha256": "b85cb75e6c24822cee90b4d571f3c8f3aaa2ca74a791ec65c028abd0775de843"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "CFC",
+            "groupID": 779,
+            "nameID": 9921,
+            "primaryOID": 12693
+          },
+          "local": {
+            "groupType": "CFC",
+            "groupID": 779,
+            "nameID": 9921,
+            "primaryOID": 12693
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Dungeon/D09GrandCosmos/D091SeekerOfSolitude.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Dungeon/D09GrandCosmos/D091SeekerOfSolitude.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7109363c88db6254f52e8e411fa92d0a0f3c82669a29807f61f7cb4a9cabd28e",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Dungeon/D09GrandCosmos/D091SeekerOfSolitude.cs",
+          "sha256": "f816e530b08040b5fd049f5d0b4db8eaaae5134eeec503eccfa058a79351c959"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Dungeon/D09GrandCosmos/D092LeannanSith.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Dungeon/D09GrandCosmos/D092LeannanSith.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "6b576ff06a760887ccffbe8435c2609309e4351f1b706f24307d1002d08bb1d2",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Dungeon/D09GrandCosmos/D092LeannanSith.cs",
+          "sha256": "7cc96379f52ea592e0730e744272ac479a0e02c41aec7aa6d28be7b5455c5dfc"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Dungeon/D09GrandCosmos/D093Lugus.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Dungeon/D09GrandCosmos/D093Lugus.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "722f855a8f1c59ec5dcd07302a2c42486cdc300085238225a3af61abf15bbcaa",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Dungeon/D09GrandCosmos/D093Lugus.cs",
+          "sha256": "586045528a15caf7a16e85fd59e6ce34d826797b828a246f38a9bdd9dc9ef1f7"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Dungeon/D10AnamnesisAnyder/D103RukshsDheem.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Dungeon/D10AnamnesisAnyder/D103RukshsDheem.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "48f2bff7a4d01fdae4be9124992abd25710b2e2aa2310f004d8e496c5742891e",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Dungeon/D10AnamnesisAnyder/D103RukshsDheem.cs",
+          "sha256": "c2b031d09acf70f96634c7d619f95ec2e260d0a92ae0e5ef74568eaae36be0b7"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Quest/GambolingForGil.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Quest/Job/Dancer/GambolingForGil.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "879e3c1fb0852cfb873e938fdf1e03656357f81b78bccdc7beac2ae6c72eca7c",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Quest/Job/Dancer/GambolingForGil.cs",
+          "sha256": "e72d2ecc9cdb26300471e93a2aaf9bd137864db7fa3565c0c60489ab87b7d26a"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "Quest",
+            "groupID": 68786,
+            "nameID": 8489,
+            "primaryOID": 10706
+          },
+          "local": {
+            "groupType": "Quest",
+            "groupID": 68786,
+            "nameID": 8489,
+            "primaryOID": 10706
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Shadowbringers/Raid/E02Voidwalker.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Shadowbringers/Raid/E02Voidwalker/E02Voidwalker.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "c5e4f25eadd0dfca4cf3ec77fd7417f769fc0287b05e5da76cc46617d3ec2c13",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Shadowbringers/Raid/E02Voidwalker/E02Voidwalker.cs",
+          "sha256": "6d0b541bda910a293dc605343681d63632a0bc4ab5c361d17eec90c66444a3f0"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Stormblood/Extreme/Ex3Shinryu/ArenaChanges.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Extreme/Ex3Shinryu/ArenaChanges.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "68600f6ddd0c1cfd68973896534fbe16030fced3b410276356bc5a7a5e73d786",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Extreme/Ex3Shinryu/ArenaChanges.cs",
+          "sha256": "dd5f405f08069b5023cddb810b8acadbc4efdd7110af4ffa92aac39e1daca30b"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Stormblood/Extreme/Ex3Shinryu/Knockbacks.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Extreme/Ex3Shinryu/Knockbacks.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "43fc797b2f32a949aa91ae6fdcdd709a274a31a7493d6ddb05d3742c0f2ea38f",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Extreme/Ex3Shinryu/Knockbacks.cs",
+          "sha256": "64375e437c42d4699fb10cb9a85366d457e5894eb649bb41fb33bbdc7dd79b1c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Stormblood/Foray/BaldesionArsenal/ProtoOzma.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/AutoAttacks.cs",
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzma.cs",
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzmaEnums.cs",
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzmaStates.cs",
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Blackhole.cs",
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Knockbacks.cs",
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Ozmaspheres.cs",
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/TransitionAttacks.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "本次增量仅为委托/几何包装与命名清理；保留本地完整组件与标量行为。CE的DynamicEvent身份和血塔/巴尔德西昂专属GroupType沿用本地主线，未按上游通用CFC元数据覆盖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "4455f42ede0cde1bbff4a4d5112a1845ed446a3eb23abf23a9b4526f50c7530e",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/AutoAttacks.cs",
+          "sha256": "6150c0bcb0a85d97f579d8940a936a311551ed96bce5795332843c93136cf51d"
+        },
+        {
+          "path": "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzma.cs",
+          "sha256": "9d1dd914db36af46b8467067f2f332da3e507dd8a1e5e34dd6c1e93432519e04"
+        },
+        {
+          "path": "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzmaEnums.cs",
+          "sha256": "12e33eccdd055f30817098f6dfccacfc01abe14f82eb38f69d9cb8f6935c0644"
+        },
+        {
+          "path": "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzmaStates.cs",
+          "sha256": "aa7dbfd0ae56c2868844571778f9f63c9faf9e9cbe5b797718c55004fec65f38"
+        },
+        {
+          "path": "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Blackhole.cs",
+          "sha256": "a0c77ba65f287141deac8051f1ea8527f6c6048744d7c185f00105e6fd63e3dc"
+        },
+        {
+          "path": "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Knockbacks.cs",
+          "sha256": "3b95e99287a532e43cdc960772bafead906e31364b05e6130bc425989d163e17"
+        },
+        {
+          "path": "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Ozmaspheres.cs",
+          "sha256": "f6e352281e66eb8484ab723112151084ffe6dbdee94481ed0bedaa9bfc39496d"
+        },
+        {
+          "path": "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/TransitionAttacks.cs",
+          "sha256": "f99e680261e8ffdef5abd0eac8df6c9c73338da2204d4715d440847c7825ccb5"
+        }
+      ],
+      "metadataEvidence": {
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/AutoAttacks.cs": [],
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzma.cs": [
+          "[ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = \"The Combat Reborn Team (Malediktus)\", GroupType = BossModuleInfo.GroupType.BaldesionArsenal, GroupID = 639, NameID = 7981, SortOrder = 5)]"
+        ],
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzmaEnums.cs": [],
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/BA4ProtoOzmaStates.cs": [],
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Blackhole.cs": [],
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Knockbacks.cs": [],
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/Ozmaspheres.cs": [],
+        "BossMod/Modules/Stormblood/Foray/BaldesionArsenal/BA4ProtoOzma/TransitionAttacks.cs": []
+      }
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Stormblood/Quest/RaisingTheSword.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Quest/Job/Paladin/RaisingTheSword.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "46545208e4f7ef23605d372018a8b2f73589b999e603eec2fbbf8c86fc58feb2",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Quest/Job/Paladin/RaisingTheSword.cs",
+          "sha256": "54ab5aabcdb703e175209cf98c4f1c0171cf5d2f6899a65d80ba30295ea0cbb6"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Stormblood/Quest/RhalgrsBeacon.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Quest/MSQ/RhalgrsBeacon.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "955266ee2df96173c2cbb3bf3ffb1bbeca8f76c384cef7143c3004c9d9ff3cf3",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Quest/MSQ/RhalgrsBeacon.cs",
+          "sha256": "f2643894ae52a166859dbe3f693dc434bfde2010bce0417017378ca69417a864"
+        }
+      ],
+      "identityEvidence": [
+        {
+          "upstream": {
+            "groupType": "Quest",
+            "groupID": 68064,
+            "nameID": 5953,
+            "primaryOID": 6792
+          },
+          "local": {
+            "groupType": "Quest",
+            "groupID": 68064,
+            "nameID": 5953,
+            "primaryOID": 6792
+          }
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Stormblood/Raid/O10NMidgardsormr/O10NMidgardsormr.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Raid/O10NMidgardsormr/O10NMidgardsormr.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "0580b1c8ef85ac6a403767b61a8d0a5ec21e4286b3ec58f11f9b9065c2daf194",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Raid/O10NMidgardsormr/O10NMidgardsormr.cs",
+          "sha256": "3e72ab6e0890ec21cee9a2e73aa3384535cd74543ec9a64a308705e767caa6c9"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Modules/Stormblood/Raid/O5NPhantomTrain/O5NPhantomTrain.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Raid/O5NPhantomTrain/O5NPhantomTrain.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "a7ecdcf9cfb9d5fe37b59459926ff2f867c57d5c6dea633af4907f0d8ab6bbcf",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Raid/O5NPhantomTrain/O5NPhantomTrain.cs",
+          "sha256": "3c6961df6b58211e9bc6fbf73c57391022c231d973a78e91e22823965f77f151"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Dawntrail/Ultimate/FRU/P1CyclonicBreak.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Ultimate/FRU/P1CyclonicBreak.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "20b829affaf583e1063a5614bc04d8127b48027a357c2d381d4892e8b067ad6d",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Ultimate/FRU/P1CyclonicBreak.cs",
+          "sha256": "67b1e4e172ea9952887b081756ed092235ede135c2709d0d38d0c26677a90e6d"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Dawntrail/Ultimate/FRU/P2DiamondDust.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Ultimate/FRU/P2DiamondDust.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "1705068ba978b9b2df282301a2ab5d6f881687bf16f1dd2b4e63d8797a369fb6",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Ultimate/FRU/P2DiamondDust.cs",
+          "sha256": "6ce8e828aac44998a162132426e0a83bc3ca91d49bd9acbe1930e56bb6a54b35"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Dawntrail/Ultimate/FRU/P2LightRampant.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Ultimate/FRU/P2LightRampant.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "af114f657d1fd3227bb8ffad2cf81900eb41348d47d53e71247c36cb89dd32f5",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Ultimate/FRU/P2LightRampant.cs",
+          "sha256": "f02af2ffbe70c137ff62694422b8812106f3c458d3261cb2abe2a6b36d193e01"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Dawntrail/Ultimate/FRU/P4AkhRhai.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Ultimate/FRU/P4AkhRhai.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "4c054fd80a9cc8271083253dbdfa7e4fcd9d7c6ea9758b272d91246b4bcb769b",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Ultimate/FRU/P4AkhRhai.cs",
+          "sha256": "28431d4301486482cf7583823a40da7b693e9493321426e0b5f943a3fac6d8ad"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Dawntrail/Ultimate/FRU/P4DarklitDragonsong.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Dawntrail/Ultimate/FRU/P4DarklitDragonsong.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "615c7be2912bc8c41746e4ac194df6d100675ebedfe503371b10caa968dbc4f4",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Dawntrail/Ultimate/FRU/P4DarklitDragonsong.cs",
+          "sha256": "9181c5a91c4f793566ca9526c8fa77a52d15da68b4ce1a700c70b0e382c1b6ff"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UCOB/LiquidHell.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UCOB/LiquidHell.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UCOB/LiquidHell.cs"
+      ],
+      "upstreamNormalizedSHA256": "e44cbddfce53f1b550fa4f1b90c1e0111c9f96ed560e6fec1b785f601ab6b012",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UCOB/LiquidHell.cs",
+          "sha256": "8b7bd6d58370934d7123ef8f611f342e588ef4cdc91b48e16430a909913d5bb2"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UCOB/P3GrandOctet.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UCOB/P3GrandOctet.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "aaad6ec0af1f0d152762c13c739495ea27030e1ef5ab8fdb427f720ce356a5ce",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UCOB/P3GrandOctet.cs",
+          "sha256": "5795e7995fd2ae7762ba40b2d422bda531a775a11efc59de4a0b196b0f53406c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UCOB/P3QuickmarchTrio.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UCOB/P3QuickmarchTrio.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "2d44c256fba0af93cbc122ef0c685e5ab10ea8a980d64fbea26a3d566a8231df",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UCOB/P3QuickmarchTrio.cs",
+          "sha256": "63caa8da7e825c499630d7691c99bd462b719e7f236ebc6ddcffe79107c52462"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UCOB/P3SeventhUmbralEra.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UCOB/P3SeventhUmbralEra.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "58c70f8d2120b60be7316f3b9af79c427d11243ec40052a3bd6fbb43f1962167",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UCOB/P3SeventhUmbralEra.cs",
+          "sha256": "1051a67e0a8dc2db5937a80577e66a60d5e5453492103e7db68a29efaf98b5fa"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/Multibox.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/Multibox.cs"
+      ],
+      "decision": "adapted",
+      "reason": "三方合并绝神兵正式增量，保留本地API、原有机制与多预设行为；新增CC2完整预测及阶段站位/结算更新。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/Multibox.cs"
+      ],
+      "upstreamNormalizedSHA256": "ef762cb75b7b249ca46405319217341146f46200b0bd9baeae755a4ab3019379",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/Multibox.cs",
+          "sha256": "b0268e00c03d133389481fde57f408da477f0e210241a2100569944062eaa793"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/P1Mesohigh.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P1Mesohigh.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "842184e98b712d9736ce0394a0aaf7572ca0337ff39676e58dd64fc96b257d8d",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/P1Mesohigh.cs",
+          "sha256": "9b271e3fd426d24dcaaf18b3145249b8fe6d9c10f1239f5f4711d37b6d8ae665"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/P1MistralSong.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P1MistralSong.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "9d5754829eb888b1a3889f0405c55cdb5176900dfda9a4712e16ad4c53a4a825",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/P1MistralSong.cs",
+          "sha256": "99b0e279444095c62bb0b9a928a1c6f84fc5bc998263366dd3a72a18fad52173"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/P1WickedWheel.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P1WickedWheel.cs"
+      ],
+      "decision": "adapted",
+      "reason": "三方合并绝神兵正式增量，保留本地API、原有机制与多预设行为；新增CC2完整预测及阶段站位/结算更新。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P1WickedWheel.cs"
+      ],
+      "upstreamNormalizedSHA256": "a220aa599eec18b9736e037878d0baaddd2e2eb370e46c9e36d5512918a51cbd",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/P1WickedWheel.cs",
+          "sha256": "fce57086c849bd76679f8c2b80c1285620a53dc9b19a9aaab2ac5f67d59f0a8c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/P2CrimsonCyclone.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P2CrimsonCyclone.cs"
+      ],
+      "decision": "adapted",
+      "reason": "三方合并绝神兵正式增量，保留本地API、原有机制与多预设行为；新增CC2完整预测及阶段站位/结算更新。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P2CrimsonCyclone.cs"
+      ],
+      "upstreamNormalizedSHA256": "0b731c31d14e6133a63a40f377d1378603728705d1c96a9fc763fda15eaeff18",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/P2CrimsonCyclone.cs",
+          "sha256": "8ca0452a746c7fde7de167793344e255df8eea8aee46682af41b60004d9cf6ca"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/P2Eruption.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P2Eruption.cs"
+      ],
+      "decision": "adapted",
+      "reason": "三方合并绝神兵正式增量，保留本地API、原有机制与多预设行为；新增CC2完整预测及阶段站位/结算更新。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P2Eruption.cs"
+      ],
+      "upstreamNormalizedSHA256": "26df760b563c3f9b589ce6daa21666f9d6f4311bff3281869570b02a2ab8bfb5",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/P2Eruption.cs",
+          "sha256": "d338bb89510e0cabaccd69aabe4e6366b29caf1506e629a268f3f8754ddb7f1b"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/P2SearingWind.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P2SearingWind.cs"
+      ],
+      "decision": "adapted",
+      "reason": "三方合并绝神兵正式增量，保留本地API、原有机制与多预设行为；新增CC2完整预测及阶段站位/结算更新。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P2SearingWind.cs"
+      ],
+      "upstreamNormalizedSHA256": "9e0d5ebf79c6fd4e909fb1e6c99c627805ec371e7422e80916cbc4e904ed86a5",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/P2SearingWind.cs",
+          "sha256": "6204675fc8a94dae731c5e48773d5c1a24f07befb581d07a4d6973d3b023b674"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/P4ViscousAetheroplasm.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P4ViscousAetheroplasm.cs"
+      ],
+      "decision": "adapted",
+      "reason": "三方合并绝神兵正式增量，保留本地API、原有机制与多预设行为；新增CC2完整预测及阶段站位/结算更新。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/P4ViscousAetheroplasm.cs"
+      ],
+      "upstreamNormalizedSHA256": "7708615831e93c552c2f6fae42cbc29f78ab617dff6e3c64716c2b03c1c856ae",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/P4ViscousAetheroplasm.cs",
+          "sha256": "6a0699a0920a56c8dc2bcf1a36d19934e395fad6fcea30387e97acc3efdf5d7e"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/Positioning.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/Positioning.cs"
+      ],
+      "decision": "adapted",
+      "reason": "三方合并绝神兵正式增量，保留本地API、原有机制与多预设行为；新增CC2完整预测及阶段站位/结算更新。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/Positioning.cs"
+      ],
+      "upstreamNormalizedSHA256": "8c2cfa92626f2850eee6fdd570f586e6fea93c773f2a63f26ee2d86744a9bdd0",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/Positioning.cs",
+          "sha256": "efdda4cf82fcedc1ebd430ea51f6f0ebaaa8adcad563256c1791e6fbd926d2c7"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod.Ultimate/Stormblood/Ultimate/UWU/UWUStates.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/UWUStates.cs"
+      ],
+      "decision": "adapted",
+      "reason": "三方合并绝神兵正式增量，保留本地API、原有机制与多预设行为；新增CC2完整预测及阶段站位/结算更新。",
+      "changedInBatch": [
+        "BossMod/Modules/Stormblood/Ultimate/UWU/UWUStates.cs"
+      ],
+      "upstreamNormalizedSHA256": "2460a76b65f087007d8206c37dbb67ad6960b56c2bf484ef56eaa3a7eb6d1545",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Modules/Stormblood/Ultimate/UWU/UWUStates.cs",
+          "sha256": "9743c7cd1a3a6895bd7dbf93077bdd5050b826654f7afbc961a71652f7eeb974"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/ActionTweaksConfig.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/ActionTweaksConfig.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/ActionTweaksConfig.cs"
+      ],
+      "upstreamNormalizedSHA256": "fdb8a7cff7992f8b0e2809404a8de671702f4b0600b8e9164fe242fee454ae7f",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/ActionTweaksConfig.cs",
+          "sha256": "c62091c3dc750b66f0010ca9e627a6d6ee21164c63f599801d6221f46d4b2562"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/CustomCombos/AutorotationSuggestions.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/CustomCombos/AutorotationSuggestions.cs"
+      ],
+      "decision": "adapted",
+      "reason": "接入本地框架线程生命周期与旧SDK；默认关闭，按需Hook及失败回滚；中文入口、图标恢复和原布局保存语义保留。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/CustomCombos/AutorotationSuggestions.cs"
+      ],
+      "upstreamNormalizedSHA256": "d2083b70505b4716e44c6c9b24c064d53c66c1263055d09c40dec186b611ce6d",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/CustomCombos/AutorotationSuggestions.cs",
+          "sha256": "abb3a1d25420d65e611ca924ea64d6c2288d4c66dbacba26c137a4f97d2f0e36"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/CustomCombos/ComboHotbarService.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/CustomCombos/ComboHotbarService.cs"
+      ],
+      "decision": "adapted",
+      "reason": "接入本地框架线程生命周期与旧SDK；默认关闭，按需Hook及失败回滚；中文入口、图标恢复和原布局保存语义保留。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/CustomCombos/ComboHotbarService.cs"
+      ],
+      "upstreamNormalizedSHA256": "e324fef5fcb5d933416e1c4b62a675e1dc85e91d83b26b9f620fb4edaaddf452",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/CustomCombos/ComboHotbarService.cs",
+          "sha256": "ea84c1ae39e8e1bbbb28141ad6cd8a9355df0720231721c2029d30dc6cbf544b"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/CustomCombos/ComboHotbarsConfig.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/CustomCombos/ComboHotbarsConfig.cs"
+      ],
+      "decision": "adapted",
+      "reason": "接入本地框架线程生命周期与旧SDK；默认关闭，按需Hook及失败回滚；中文入口、图标恢复和原布局保存语义保留。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/CustomCombos/ComboHotbarsConfig.cs"
+      ],
+      "upstreamNormalizedSHA256": "6de2a755c230f3e82f014d0451ad030cf3695bfe259ac2ab250b2c6f1243819c",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/CustomCombos/ComboHotbarsConfig.cs",
+          "sha256": "a40beec34c6e880474c4896ac8ad5d890ee7aad812fee461ac6c0897f5aba40c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/CustomCombos/CustomComboConfig.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/CustomCombos/CustomComboConfig.cs"
+      ],
+      "decision": "adapted",
+      "reason": "接入本地框架线程生命周期与旧SDK；默认关闭，按需Hook及失败回滚；中文入口、图标恢复和原布局保存语义保留。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/CustomCombos/CustomComboConfig.cs"
+      ],
+      "upstreamNormalizedSHA256": "39ba485e3df9709f5a0f715906ae6bb51e6777859a86499b9dc44588310b5154",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/CustomCombos/CustomComboConfig.cs",
+          "sha256": "3bc69ee024f7cae292c2d45c9e54c1eab26e061289e75035b1ba24af3a3a12cf"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/CustomCombos/CustomComboData.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/CustomCombos/CustomComboData.cs"
+      ],
+      "decision": "adapted",
+      "reason": "接入本地框架线程生命周期与旧SDK；默认关闭，按需Hook及失败回滚；中文入口、图标恢复和原布局保存语义保留。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/CustomCombos/CustomComboData.cs"
+      ],
+      "upstreamNormalizedSHA256": "15da6a8ef77c5ba91ce6695131f118f9e71afb922827ac67acad3afb95dfd250",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/CustomCombos/CustomComboData.cs",
+          "sha256": "ccf9dc7638d0b14241640522db10f64fc322516706f004a8361545771873dac1"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/CustomCombos/CustomComboTab.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/CustomCombos/CustomComboTab.cs"
+      ],
+      "decision": "adapted",
+      "reason": "接入本地框架线程生命周期与旧SDK；默认关闭，按需Hook及失败回滚；中文入口、图标恢复和原布局保存语义保留。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/CustomCombos/CustomComboTab.cs"
+      ],
+      "upstreamNormalizedSHA256": "7255bd52de675652142cccb8f9317c1eda7dcf7b3be77b3a36ff886bb23d20cc",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/CustomCombos/CustomComboTab.cs",
+          "sha256": "73efc7cf384b16234a56c560ddbf4bc8a5af77dd9380e931f0abf56f6de1ff6c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/CustomCombos/SlotComboService.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/CustomCombos/SlotComboService.cs"
+      ],
+      "decision": "adapted",
+      "reason": "接入本地框架线程生命周期与旧SDK；默认关闭，按需Hook及失败回滚；中文入口、图标恢复和原布局保存语义保留。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/CustomCombos/SlotComboService.cs"
+      ],
+      "upstreamNormalizedSHA256": "0bb42118726a6de914757ae6e579fb3f728ffe7fe631fadc0a067cabd230f2cb",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/CustomCombos/SlotComboService.cs",
+          "sha256": "90a8849b6180f43dca300283fe8315accb95f93044d61028bebf33fb1fd6280c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/ActionTweaks/TurboHotbars.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/ActionTweaks/TurboHotbars.cs"
+      ],
+      "decision": "adapted",
+      "reason": "接入本地框架线程生命周期与旧SDK；默认关闭，按需Hook及失败回滚；中文入口、图标恢复和原布局保存语义保留。",
+      "changedInBatch": [
+        "BossMod/ActionTweaks/TurboHotbars.cs"
+      ],
+      "upstreamNormalizedSHA256": "c752cb52fc3dbdee98dabc206f4d26ece2b25a55316ed17b0c949c1f53a2adcc",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/ActionTweaks/TurboHotbars.cs",
+          "sha256": "6ba26863d4b69c5ccd318a94c9a259fb816ab16017e6365575c8e2df36df8a46"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Autorotation/RotationModuleManager.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Autorotation/RotationModuleManager.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Autorotation/RotationModuleManager.cs"
+      ],
+      "upstreamNormalizedSHA256": "f70db46250e12a262d34ea2eb5bcf8658295d68303cf91bc17354aeb31e96274",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Autorotation/RotationModuleManager.cs",
+          "sha256": "3bc3518c42f4743026ceb08a711612f77f6c65faa7b07e7306e1f54e21c87ae3"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/BossModule/AIHints.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossModule/AIHints.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/BossModule/AIHints.cs"
+      ],
+      "upstreamNormalizedSHA256": "ad98c9396b86a593dcacfab008f7ac7c12d7cb46c513c7030220ea826903c27e",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/BossModule/AIHints.cs",
+          "sha256": "860091218f55157294d69e35e0902e42fb20a803bcf4af3cb203b13bee4f20a0"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/BossModule/AIHintsBuilder.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossModule/AIHintsBuilder.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/BossModule/AIHintsBuilder.cs"
+      ],
+      "upstreamNormalizedSHA256": "70664e5db12925ccd1e6ac1587a9e46785d471b3f08c7197759e7faf48ecc572",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/BossModule/AIHintsBuilder.cs",
+          "sha256": "92ba1ba47cdbec9d16c3bbbf87d0fc1e6af9d4268441a55088ab9fa1d49f4e5d"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/BossModule/AIHintsVisualizer.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossModule/AIHintsVisualizer.cs"
+      ],
+      "decision": "retained-local-debug",
+      "reason": "保留本地标量目标区与寻路调试接口；上游目标区调用栈元数据未引入，不影响本批功能路径。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "dd0b750913f3e90bffcd73ba2c1dad98d6b880dd7a2bd4868964d953bb54b68a",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/BossModule/AIHintsVisualizer.cs",
+          "sha256": "94a39543b8d9e4f5e03687a908af9a1c4415cde9064e39c2a0600f204eb55eaf"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/BossModule/ArenaBounds.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossModule/ArenaBounds.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "fbc2c03ef7fb83f40492c6f2f9c851cd5d72163269640df2ca45a24f1d7735ca",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/BossModule/ArenaBounds.cs",
+          "sha256": "6f002feeae44625e639efc9d7383a4a7cb814410e1a7448ab537874a0bcc4ffa"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/BossModule/BossComponent.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossModule/BossComponent.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/BossModule/BossComponent.cs"
+      ],
+      "upstreamNormalizedSHA256": "e9a33b94869650953cae08983b5a50470c583b62e7dd0d24f39f20a48e194df3",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/BossModule/BossComponent.cs",
+          "sha256": "c885c616f53b42067531b27107ea42d3b88e578f343422a2cfdcbea61ee34dfa"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/BossModule/BossModule.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossModule/BossModule.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/BossModule/BossModule.cs"
+      ],
+      "upstreamNormalizedSHA256": "6520a4944e3e03bf9b59e7bc4f7643da92cdac63a4db6f5915e98511c32687e7",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/BossModule/BossModule.cs",
+          "sha256": "c8b8f817f5f1a92e92d124ab129fe80bb0b4ff2c6e8a093eb7b9d9cef623014c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Components/Dispel.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Components/Dispel.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Components/Dispel.cs"
+      ],
+      "upstreamNormalizedSHA256": "2334401cd8496b5f2481eff3dcea9a2e8c6c3fe52aae26c51bfa4897b4d173ec",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Components/Dispel.cs",
+          "sha256": "99344f9427d860621810f2e9da1443e2a779c6c9d1765da465d23fe4bc5832a2"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Components/GenericAOEs.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Components/GenericAOEs.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Components/GenericAOEs.cs"
+      ],
+      "upstreamNormalizedSHA256": "90e87aaff92e0f4386b18f9fc950a7a9368b1cea2700fb03a46cc6366aee0f94",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Components/GenericAOEs.cs",
+          "sha256": "497ed0b68d8c0acc46156cafc5072d7eafecaddd9040d6a05f69df51c729564f"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Components/Knockback.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Components/Knockback.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Components/Knockback.cs"
+      ],
+      "upstreamNormalizedSHA256": "95fdd5fe7e64411fa9abd8d396cf4570cd1542d00f4c3d53f22b3ab6c4dff37a",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Components/Knockback.cs",
+          "sha256": "5f20b2b51653a5cc3e673e11733581c5cdc28394c4b1ac7dfe66fbd20012fc72"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Components/SharedTankbuster.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Components/SharedTankbuster.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "2e249378484dce5af133e15527a198cd4772ba53a97601867108986da3240bc8",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Components/SharedTankbuster.cs",
+          "sha256": "f97bb1055d8736f7061cc1f82be4708c77df22d9f09a926bdd37fd6e7d323a2a"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Components/Towers.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Components/Towers.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "84f10d46ee3436bb8cb1e6bee975004ff57d06afc66f8921e0f7ef7a644bedae",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Components/Towers.cs",
+          "sha256": "defbb0a981a401fe5c0fd84f3372a23198ccba3dd61804d4bb15682d59844344"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Components/UntelegraphedBait.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Components/BaitAway.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "7e120986f77e98a6b243a93eb4a3f48c87ba41510bb09c4f79357070f290147a",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Components/BaitAway.cs",
+          "sha256": "d967a0a61e5e4f6076337441e6244b3d5171c0d62bd54f12445629a33af93638"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Components/Voidzone.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Components/Voidzone.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Components/Voidzone.cs"
+      ],
+      "upstreamNormalizedSHA256": "ef3767893e8af345491ac989523cc32f3970a84b42cfc42341f04f975109c204",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Components/Voidzone.cs",
+          "sha256": "c0d33edf184365eaf728a25c1218ec56dd31e1957202846ae4e4c062f1a135ff"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Config/ConfigUI.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Config/ConfigUI.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Config/ConfigUI.cs"
+      ],
+      "upstreamNormalizedSHA256": "a59bf674ee055f63671af6abc46a80576961cff2231ea6911fa9e3108ed18136",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Config/ConfigUI.cs",
+          "sha256": "9e14706f149cd6e74c336b9ea61f91336bc8b4c9d1767195ce336bad83507548"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Data/ActorState.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Data/ActorState.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Data/ActorState.cs"
+      ],
+      "upstreamNormalizedSHA256": "8868f2f643122c951fad01ef763fc4f0c073808cd04352808f3fd76b53139fe7",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Data/ActorState.cs",
+          "sha256": "349191ada88015247073fc7880eb8c2894093f6d1cf046139395090027f35c8c"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Data/EnemyBehavior.tsv",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/BossModule/AIHintsBuilder.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/BossModule/AIHintsBuilder.cs"
+      ],
+      "upstreamNormalizedSHA256": "6bc1318ee4256b76980004766348241d23d3f266e67150b8fffa98cf25000b23",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/BossModule/AIHintsBuilder.cs",
+          "sha256": "92ba1ba47cdbec9d16c3bbbf87d0fc1e6af9d4268441a55088ab9fa1d49f4e5d"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Framework/ActionManagerEx.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Framework/ActionManagerEx.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Framework/ActionManagerEx.cs"
+      ],
+      "upstreamNormalizedSHA256": "3675a03d47bccb6ac21a5dad0e89681e4ca1a65b83711c6c5128009ff19ae5a8",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Framework/ActionManagerEx.cs",
+          "sha256": "8713c3f96ff01affc01b1ca5565b0451523bcadc96cfbc66fd3f3719d5749cad"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Framework/Plugin.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Framework/Plugin.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Framework/Plugin.cs"
+      ],
+      "upstreamNormalizedSHA256": "8d15f867bbded10c5b18445e899e2a5c6d5ec7b99c7d308f5b517cf6fd9ff519",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Framework/Plugin.cs",
+          "sha256": "f899abdb8ee38114ea539f8028d59cf62e1da866ff05a71a30e53e2ccbbd1a58"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Framework/Service.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Framework/Service.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Framework/Service.cs"
+      ],
+      "upstreamNormalizedSHA256": "1edf526b7012a8e87fc1d7495e79eb4a9e70f2d08444f08badb6ddc702d18c9e",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Framework/Service.cs",
+          "sha256": "3face24c1c7a8758b50e43ac0faf1108beb6ac081d82d479f53e35f30629aa48"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Framework/WorldStateGameSync.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Framework/WorldStateGameSync.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Framework/WorldStateGameSync.cs"
+      ],
+      "upstreamNormalizedSHA256": "48fea7744fc77cf646e89e4935f4632e924e7b20d830c0c7f2d449f75aa71da2",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Framework/WorldStateGameSync.cs",
+          "sha256": "d4e22dcb1b4bdbb7719df8373d64bdfa477b5a608990e21b48d056d3b811f79e"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Network/ServerIPC.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Network/ServerIPC.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Network/ServerIPC.cs"
+      ],
+      "upstreamNormalizedSHA256": "c74c6daaa6b62e734f33c78f203c03ee59010902825ed59196ef0afc4dbb7978",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Network/ServerIPC.cs",
+          "sha256": "ee6a90bdcec14d75f5988aec6282980f0cb8f2271b458d09563cfb563d953f09"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Pathfinding/NavigationDecision.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Pathfinding/NavigationDecision.cs"
+      ],
+      "decision": "retained-local-debug",
+      "reason": "保留本地标量目标区与寻路调试接口；上游目标区调用栈元数据未引入，不影响本批功能路径。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "3b8fef8cc757da0815a9289f900aac7a0587aaa3f1ef2d28f472aa1a4c1e5177",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Pathfinding/NavigationDecision.cs",
+          "sha256": "c189f41773255b7ca7d73f6bdb42ad9d3d0395f471451f5f385113c24b24875e"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Replay/ReplayParserLog.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Replay/ReplayParserLog.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Replay/ReplayParserLog.cs"
+      ],
+      "upstreamNormalizedSHA256": "608a4add4fe0cfdc1fe6dfc114393023da04eb7a0b64cb5fa438eb13241e26be",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Replay/ReplayParserLog.cs",
+          "sha256": "a6adb06c12ad260ebcae22e6e780684fd0bf81b0d3ffc384b854ff054b21618a"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Replay/Visualization/OpList.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Replay/Visualization/OpList.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Replay/Visualization/OpList.cs"
+      ],
+      "upstreamNormalizedSHA256": "77892086c1c099ff95fa69356da73075ac77240447bfe93b2278bd802a86b3cf",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Replay/Visualization/OpList.cs",
+          "sha256": "e705e492729624b97feb6ce5bcd1a26e8db36e5b5b1a1c717bfa20694c40b510"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Replay/Visualization/ReplayDetailsWindow.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Replay/Visualization/ReplayDetailsWindow.cs"
+      ],
+      "decision": "adapted",
+      "reason": "采用正式版增量并适配本地公共接口，保留本地安全约束；具体修改见本批差异及专项回归。",
+      "changedInBatch": [
+        "BossMod/Replay/Visualization/ReplayDetailsWindow.cs"
+      ],
+      "upstreamNormalizedSHA256": "aa06819b54f878b14c68cb522a7202219b6c906263c19a5e5633c366e311848a",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Replay/Visualization/ReplayDetailsWindow.cs",
+          "sha256": "58f621234bc8bd37c83a2818e96357b8eea3ff7e503f2a0586590feafbe62b4b"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Services/UploadService.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [],
+      "decision": "deferred-network",
+      "reason": "按已确认边界保留本地无匿名上传；网络上传功能单独处理。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "a9649eb9f99388d33bec3a8852d00744bd5db1ee76a04f9f5c1451ef174d0605",
+      "workingTreeFiles": []
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Util/Sdf.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Util/ShapeDistance/ShapeDistance.cs",
+        "BossMod/Util/Intersect.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "上游SIMD有界函数和射线类型重构按本地标量ShapeDistance/Intersect模型保留，轨迹语义通过新增公共接口承接。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "e993e994ffb03265a7bc2af12cd1b6b4cdf3619ef29944e4fd75605dc240dd0b",
+      "workingTreeFiles": []
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Util/ShapeDistance.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Util/ShapeDistance/ShapeDistance.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "最终树差异为SIMD封装/委托调用、取反、nullable包装或无效局部变量清理；本地标量行为保留。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "d7e1b4138481bd6ab338eb04549788b5952740836562e9a389768e26a6e5b7c5",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Util/ShapeDistance/ShapeDistance.cs",
+          "sha256": "e3290cf0b8c86db9e6a8a585d299eec05d79386bea994df87abfe255e4c7bc18"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Util/UITabs.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Util/UITabs.cs"
+      ],
+      "decision": "adapted",
+      "reason": "补可见性委托；保留原二参数入口及重复名称检查。",
+      "changedInBatch": [
+        "BossMod/Util/UITabs.cs"
+      ],
+      "upstreamNormalizedSHA256": "693a2ee9efa1efd520776909cd2693c1c38e86309ba82067c196e824a5d062d2",
+      "workingTreeFiles": [
+        {
+          "path": "BossMod/Util/UITabs.cs",
+          "sha256": "a74839999f625e26d82397cd7ee80191a8acd974629090681c851ed711bab474"
+        }
+      ]
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "BossMod/Util/Vector.cs",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [
+        "BossMod/Util/ShapeDistance/ShapeDistance.cs",
+        "BossMod/Util/Intersect.cs"
+      ],
+      "decision": "retained-scalar-equivalent",
+      "reason": "上游SIMD有界函数和射线类型重构按本地标量ShapeDistance/Intersect模型保留，轨迹语义通过新增公共接口承接。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "00e2e7ddd83254b35de5730a0fba554699ba10133179150d083b1b35848fd214",
+      "workingTreeFiles": []
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "CodeAnalysis/CodeAnalysis.csproj",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [],
+      "decision": "retained-dependencies",
+      "reason": "上游开发期Roslyn包版本回调不影响本地功能；保留本地现有分析器依赖，不引入新依赖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "180f476d7bccf39e7ca33613a2231db27fa1e71abec944a367adcff86d2c69f4",
+      "workingTreeFiles": []
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "CodeFix/CodeFix.csproj",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [],
+      "decision": "retained-dependencies",
+      "reason": "上游开发期Roslyn包版本回调不影响本地功能；保留本地现有分析器依赖，不引入新依赖。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "6d0e32dd6d70650374a35366f96e759ee22ad12158a752ec95fb4bcd4979a5d0",
+      "workingTreeFiles": []
+    },
+    {
+      "origin": "awgil",
+      "upstreamPath": "Common.targets",
+      "upstreamSHA": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "localPaths": [],
+      "decision": "retained-release",
+      "reason": "上游版本号属于独立发布任务；本轮不升版本、不生成发布提交。",
+      "changedInBatch": [],
+      "upstreamNormalizedSHA256": "499f30861f61a261ace3c1563462a9ec899afbab57021d0550eff42281937a89",
+      "workingTreeFiles": []
+    }
+  ],
+  "pathDecisionCounts": {
+    "adapted-layout": 3,
+    "retained-scalar-equivalent": 86,
+    "adapted": 62,
+    "retained-equivalent": 4,
+    "retained-reborn": 10,
+    "retained-local-debug": 2,
+    "deferred-network": 1,
+    "retained-dependencies": 2,
+    "retained-release": 1
+  },
+  "clientStructCompatibility": {
+    "sourceCommit": "73c88ae0d115db0d859ffff2a55c106d7e268526",
+    "sdkUnchanged": true,
+    "layouts": [
+      "HotbarUIIntermediate size0x43, Type0x10, ActionId0x14, Action=48",
+      "HotbarSlot size0xE8, ApparentActionMode0xE2, None=0xFF"
+    ],
+    "note": "根据固定官方客户端声明补窄适配，CALL签名直接使用SigScanner已解析地址；未修改已有SDK依赖。"
+  },
+  "sourceManifest": "D:\\mod-source\\outputs\\sync-20261217\\源码清单.json",
+  "sourceManifestSHA256": "7c301e4755f79f14793ef25b4927d163e465316e55b1c76cba927a3dc198fca4",
+  "validationEvidence": "D:\\mod-source\\outputs\\sync-20261217\\验收结果.json",
+  "validationResultSHA256": "8807cdd786822100c2e66444aef2efd64209bff5591eacc48063a55aff463375",
+  "releaseDLLSHA256": "a8461cb1647060934ab7bcac431f806af23f4055fc86eb9fe42c89ab1d025a86",
+  "committed": false,
+  "pushed": false,
+  "published": false
+}

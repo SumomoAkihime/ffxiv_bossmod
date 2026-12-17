@@ -42,13 +42,30 @@ public sealed class ActionQueue
 
     public Entry FindBest(WorldState ws, Actor player, ReadOnlySpan<Cooldown> cooldowns, float animationLock, AIHints hints, float instantAnimLockDelay, bool allowDismount)
     {
-        Entries.SortByReverse(e => (e.Priority, -e.Expire));
-        Entry best = default;
-        float deadline = float.MaxValue; // any candidate we consider, if executed, should allow executing next action by this deadline
-        foreach (ref var candidate in Entries.AsSpan())
+        if (Entries.Count == 0)
         {
+            return default;
+        }
+        if (Entries.Count > 1)
+        {
+            Entries.Sort(static (b, a) =>
+            {
+                var cmp = a.Priority.CompareTo(b.Priority);
+                return cmp != 0 ? cmp : b.Expire.CompareTo(a.Expire);
+            });
+        }
+        Entry best = default;
+        ActionDefinition? bestDef = null;
+        var deadline = float.MaxValue; // any candidate we consider, if executed, should allow executing next action by this deadline
+        var entries = CollectionsMarshal.AsSpan(Entries);
+        var len = entries.Length;
+        for (var i = 0; i < len; ++i)
+        {
+            ref var candidate = ref entries[i];
             if (candidate.Priority < Priority.Minimal)
+            {
                 break; // this and further actions are something we don't really want to execute (prio < minimal)
+            }
 
             var def = ActionDefinitions.Instance[candidate.Action];
             if (def == null)
@@ -57,17 +74,23 @@ public sealed class ActionQueue
                 continue;
             }
             if (!def.IsUnlocked(ws, player))
+            {
                 continue;
+            }
 
             if (candidate.CastTime + Math.Max(candidate.PositionLock, def.PositionLock) > hints.EffectiveMaxCastTime)
+            {
                 continue; // this cast can't be finished in time, look for something else
+            }
 
             var startDelay = Math.Max(Math.Max(candidate.Delay, animationLock), def.ReadyIn(cooldowns, ws.Client.DutyActions));
 
             // TODO: adjusted cast time!
             var duration = def.TotalDuration + instantAnimLockDelay;
             if (startDelay + duration > deadline)
+            {
                 continue; // this action can't be done in time for higher-priority action, skip
+            }
 
             // we can use this action before deadline it seems
             if (startDelay > 0.05f)
@@ -75,6 +98,7 @@ public sealed class ActionQueue
                 // the action can't be started right now, so save it as next-best and continue looking
                 // note: we specifically *don't* check condition now - it could change before it's ready, and we don't want to delay it
                 best = candidate;
+                bestDef = def;
                 deadline = startDelay;
             }
             else if (CanExecute(ref candidate, def, ws, player, hints, allowDismount))
@@ -86,8 +110,10 @@ public sealed class ActionQueue
         }
 
         // double check that best candidate can be executed before we return it; it may have been promoted to best if a better action was interrupted for example
-        if (CanExecute(ref best, ActionDefinitions.Instance[best.Action], ws, player, hints, allowDismount))
+        if (bestDef != null && CanExecute(ref best, bestDef, ws, player, hints, allowDismount))
+        {
             return best;
+        }
 
         return default;
     }

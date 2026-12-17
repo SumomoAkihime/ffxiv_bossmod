@@ -8,7 +8,7 @@ using BossMod.Components;
 using BossMod.Pathfinding;
 using Dalamud.Bindings.ImGui;
 
-class Program
+partial class Program
 {
     const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
     static int checks;
@@ -97,6 +97,8 @@ class Program
                 Check(hints.ForcedMovement == null && manager.MovementModuleActive, "特殊状态不回退旧路径 " + mode);
             }
             player.PendingKnockbacks.Add(default); Tick(); Check(hints.ForcedMovement == null, "击退待结算不移动"); player.PendingKnockbacks.Clear();
+            await CheckNavigationLifecycle(db, bossmods, player, controller);
+            await CheckEncounterGoalSnapshots();
             // Legacy AI wrappers have native game services in their constructors. The fixture uses only their navigation fields.
             var behaviourType = Internal("BossMod.AI.AIBehaviour");
             object Behaviour() => Activator.CreateInstance(behaviourType, controller, manager)!;
@@ -222,6 +224,8 @@ class Program
             Console.WriteLine("验证：UIMigration20261125Tests");
             UIMigration20261125Tests.Run(manager, Check);
             Upstream20261203Tests.Run(manager, Check);
+            Upstream20261209Tests.Run(Check);
+            Upstream20261217Tests.Run(Check);
             DotTargetingTests.Run(manager, player, hints, Check);
             Console.WriteLine($"完整循环与移动回归通过：{checks} 项断言。");
         }

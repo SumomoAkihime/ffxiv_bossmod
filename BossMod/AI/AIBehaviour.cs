@@ -1,6 +1,5 @@
 ﻿using BossMod.Autorotation;
 using BossMod.Pathfinding;
-using System.Threading;
 
 namespace BossMod.AI;
 
@@ -25,7 +24,9 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot) : IDi
     private WPos _masterMovementStart;
     private DateTime _masterLastMoved;
     private DateTime _navStartTime; // if current time is < this, navigation won't start
-    private static readonly SemaphoreSlim _semaphore = new(1, 1);
+    private Task<NavigationDecision>? _pending;
+    private int _pendingGeneration;
+    private (ulong Player, ulong Master, ushort Zone, ulong Target, ulong Interaction, int? Layer) _pathSource;
     private static readonly Random random = new();
 
     private readonly object _stateLock = new();
@@ -69,97 +70,89 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot) : IDi
         TrackMasterMovement(master);
     }
 
-    public async Task Execute(Actor player, Actor master)
+    // Poll on the game thread. The worker never publishes controller state or reads next frame's actors.
+    public Task Execute(Actor player, Actor master)
     {
-        // Flight breaks the ground-navigation assumptions used by obstacle and AOE avoidance.
-        if (WorldState.Client.Flying || player.IsDead)
-        {
-            Suspend();
-            return;
-        }
-
-        int generation;
         lock (_stateLock)
         {
             if (_disposed)
-                return;
-            generation = _generation;
-        }
+                return Task.CompletedTask;
+            var hints = autorot.Hints;
+            var source = (player.InstanceID, master.InstanceID, WorldState.CurrentZone, player.TargetID,
+                hints.InteractWithTarget?.InstanceID ?? 0, hints.PathfindMapArenaProjectionLayer);
+            if (_pathSource != source)
+            {
+                Suspend();
+                _pathSource = source;
+            }
 
-        if (await _semaphore.WaitAsync(0).ConfigureAwait(false))
-        {
+            var pyretic = hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoMovement) && hints.ImminentSpecialMode.activation <= WorldState.FutureTime(1d);
+            if (WorldState.Client.Flying || player.IsDead || _config.ForbidMovement || _config.ForbidAIMovementMounted && player.MountId != 0 || pyretic)
+            {
+                Suspend();
+                ctrl.ForceCancelCast = pyretic;
+                return Task.CompletedTask;
+            }
+
+            if (_pending is { IsCompleted: false })
+                return _pending;
+
             try
             {
-                ForceMovementIn = float.MaxValue;
-                if (player.IsDead)
+                if (_pending is { } completed)
                 {
-                    return;
+                    _pending = null;
+                    if (_pendingGeneration == _generation)
+                    {
+                        ApplyDecision(player, master, completed.GetAwaiter().GetResult());
+                    }
+                    else
+                        _ = completed.Exception;
                 }
 
-                // keep master in focus
                 if (_config.FocusTargetMaster)
-                {
                     FocusMaster(master);
-                }
-
-                var gazeImminent = autorot.Hints.ForbiddenDirections.Count != 0 && autorot.Hints.ForbiddenDirections.Ref(0).activation <= WorldState.FutureTime(0.5d);
-                var pyreticImminent = autorot.Hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoMovement) && autorot.Hints.ImminentSpecialMode.activation <= WorldState.FutureTime(1d);
-                var misdirectionMode = autorot.Hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Misdirection && autorot.Hints.ImminentSpecialMode.activation <= WorldState.CurrentTime;
-                var hadNavi = _naviDecision.Destination != null;
-                Targeting target = default;
+                if (player.PendingKnockbacks.Count != 0)
+                    return Task.CompletedTask;
 
                 _followMaster = master != player && _config.MovementMode == AIMovementMode.Full;
-
-                var decision = _naviDecision;
-                if (player.PendingKnockbacks.Count == 0)
-                {
-                    decision = await BuildNavigationDecision(player, master, target).ConfigureAwait(false);
-                    decision.LeewaySeconds = Math.Max(0, decision.LeewaySeconds - 0.1f);
-                }
-
-                lock (_stateLock)
-                {
-                    // Switching movement owner or stopping AI invalidates all outstanding results.
-                    if (_disposed || generation != _generation)
-                        return;
-                    _naviDecision = decision;
-                    var masterIsMoving = TrackMasterMovement(master);
-                    var moveWithMaster = masterIsMoving && _followMaster;
-                    ForceMovementIn = moveWithMaster || gazeImminent || pyreticImminent ? default : _naviDecision.LeewaySeconds;
-
-                    if (_config.MoveDelay != 0d && !hadNavi && _naviDecision.Destination != null)
-                        _navStartTime = WorldState.FutureTime(_config.MoveDelay);
-
-                    UpdateMovement(player, master, gazeImminent || pyreticImminent, misdirectionMode ? autorot.Hints.MisdirectionThreshold : default, null);
-                }
+                _pendingGeneration = _generation;
+                var task = BuildNavigationDecision(player, master, WorldState.Actors.Find(player.TargetID), default);
+                if (task.IsCompletedSuccessfully)
+                    ApplyDecision(player, master, task.Result);
+                else
+                    _pending = task;
+                return task;
             }
             catch (Exception ex)
             {
-                lock (_stateLock)
-                {
-                    if (!_disposed && generation == _generation)
-                        Suspend();
-                }
+                Suspend();
                 Service.Logger.Error(ex, "AI pathfinding failed");
-            }
-            finally
-            {
-                _semaphore.Release();
+                return Task.CompletedTask;
             }
         }
     }
 
-    private async Task<NavigationDecision> BuildNavigationDecision(Actor player, Actor master, Targeting targeting)
+    private void ApplyDecision(Actor player, Actor master, NavigationDecision decision)
     {
-        if (_config.ForbidMovement || _config.ForbidAIMovementMounted && player.MountId != default
-            || autorot.Hints.ImminentSpecialMode.mode.HasFlag(AIHints.SpecialMode.NoMovement) && autorot.Hints.ImminentSpecialMode.activation <= WorldState.FutureTime(1d))
-        {
-            return new() { LeewaySeconds = float.MaxValue };
-        }
+        var hints = autorot.Hints;
+        var gazeImminent = hints.ForbiddenDirections.Count != 0 && hints.ForbiddenDirections.Ref(0).activation <= WorldState.FutureTime(0.5d);
+        var misdirection = hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Misdirection && hints.ImminentSpecialMode.activation <= WorldState.CurrentTime;
+        decision.LeewaySeconds = Math.Max(0, decision.LeewaySeconds - 0.1f);
+        var hadNavi = _naviDecision.Destination != null;
+        _naviDecision = decision;
+        var moveWithMaster = TrackMasterMovement(master) && _followMaster;
+        ForceMovementIn = moveWithMaster || gazeImminent ? default : decision.LeewaySeconds;
+        if (_config.MoveDelay != 0d && !hadNavi && decision.Destination != null)
+            _navStartTime = WorldState.FutureTime(_config.MoveDelay);
+        UpdateMovement(player, master, gazeImminent, misdirection ? hints.MisdirectionThreshold : default, null);
+    }
 
+    private async Task<NavigationDecision> BuildNavigationDecision(Actor player, Actor master, Actor? playerTarget, Targeting targeting)
+    {
         if (_config.MovementMode == AIMovementMode.PositionalOnly)
         {
-            return await BuildPositionalDecision(player).ConfigureAwait(false);
+            return await BuildPositionalDecision(player, playerTarget).ConfigureAwait(false);
         }
 
         if (autorot.Hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Freezing && autorot.Hints.ImminentSpecialMode.activation <= WorldState.FutureTime(2.1d))
@@ -189,7 +182,7 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot) : IDi
         }
         if (_followMaster)
         {
-            var target = WorldState.Actors.Find(player.TargetID);
+            var target = playerTarget;
             if (_config.FollowTarget && target is { IsAlly: false, IsDeadOrDestroyed: false })
             {
                 var positional = target.Omnidirectional ? Positional.Any : AchievablePositional(player, target, WantedPositional(target));
@@ -203,25 +196,23 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot) : IDi
             }
             else if (master != player)
                 autorot.Hints.GoalZones.Add(AIHints.GoalSingleTarget(master, Positional.Any, _config.MaxDistanceToSlot));
-            return await Task.Run(() => NavigationDecision.Build(_naviCtx, WorldState.CurrentTime, autorot.Hints, player, autorot.Bossmods.WorldState.Client.MoveSpeed, forbiddenZoneCushion: _config.PreferredDistance)).ConfigureAwait(false);
         }
 
         // TODO: remove this once all rotation modules are fixed
-        if (autorot.Hints.GoalZones.Count == 0 && targeting.Target != null)
+        if (!_followMaster && autorot.Hints.GoalZones.Count == 0 && targeting.Target != null)
         {
             autorot.Hints.GoalZones.Add(AIHints.GoalSingleTarget(targeting.Target.Actor, targeting.PreferredPosition, targeting.PreferredRange));
         }
 
-        return await Task.Run(() => NavigationDecision.Build(_naviCtx, WorldState.CurrentTime, autorot.Hints, player, autorot.Bossmods.WorldState.Client.MoveSpeed, _config.PreferredDistance)).ConfigureAwait(false);
+        return await NavigationDecision.BuildAsync(_naviCtx, WorldState.CurrentTime, autorot.Hints, player, WorldState.Client.MoveSpeed, _config.PreferredDistance).ConfigureAwait(false);
     }
 
-    private async Task<NavigationDecision> BuildPositionalDecision(Actor player)
+    private async Task<NavigationDecision> BuildPositionalDecision(Actor player, Actor? target)
     {
         const float positionalRange = 2.6f;
         const float positionalCushion = 0.5f;
         var idle = new NavigationDecision() { LeewaySeconds = float.MaxValue };
         var hints = autorot.Hints;
-        var target = WorldState.Actors.Find(player.TargetID);
         if (target == null || target.IsAlly || target.IsDead || target.Omnidirectional || !player.InCombat || player.FindStatus((uint)ClassShared.SID.TrueNorth) != null)
         {
             return idle;
@@ -235,7 +226,7 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot) : IDi
 
         var pos = player.Position;
         var meleeRange = target.HitboxRadius + player.HitboxRadius + 3f;
-        if ((pos - target.Position).LengthSq() > meleeRange * meleeRange || AIHints.GoalSingleTarget(target, positional, positionalRange)(pos) >= 2f)
+        if ((pos - target.Position).LengthSq() > meleeRange * meleeRange || AIHints.InPositional(pos, target, positional, positionalRange))
         {
             return idle;
         }
@@ -252,7 +243,7 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot) : IDi
 
         hints.GoalZones.Clear();
         hints.GoalZones.Add(AIHints.GoalSingleTarget(target, positional, positionalRange, positionalCushion));
-        return await Task.Run(() => NavigationDecision.Build(_naviCtx, WorldState.CurrentTime, hints, player, WorldState.Client.MoveSpeed, _config.PreferredDistance)).ConfigureAwait(false);
+        return await NavigationDecision.BuildAsync(_naviCtx, WorldState.CurrentTime, hints, player, WorldState.Client.MoveSpeed, _config.PreferredDistance).ConfigureAwait(false);
     }
 
     private Positional WantedPositional(Actor target)

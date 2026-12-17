@@ -43,6 +43,7 @@ sealed class AIManager : IDisposable
     public static AIManager? Instance;
     public readonly RotationModuleManager Autorot;
     public readonly AIController Controller;
+    internal readonly MovementOverride Movement;
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
     private readonly AIManagementWindow _wndAI;
     private readonly EventSubscriptions _subscriptions;
@@ -58,6 +59,7 @@ sealed class AIManager : IDisposable
         Instance = this;
         _wndAI = new AIManagementWindow(this);
         Autorot = autorot;
+        Movement = movement;
         Controller = new(autorot.WorldState, amex, movement);
         _subscriptions = new(_config.Modified.Subscribe(() =>
         {
@@ -72,6 +74,11 @@ sealed class AIManager : IDisposable
     public void Dispose()
     {
         _subscriptions.Dispose();
+        if (Autorotation.MiscAI.NormalMovement.Instance is { } current && current.Manager == Autorot)
+        {
+            current.Suspend();
+            Autorotation.MiscAI.NormalMovement.Instance = null;
+        }
         SwitchToIdle();
         _wndAI.Dispose();
         Service.CommandManager.RemoveHandler("/bmrai");
@@ -80,7 +87,7 @@ sealed class AIManager : IDisposable
 
     public void Update()
     {
-        if (Autorot.MovementModuleActive || Autorot.IsForceDisabled || _config.ForbidMovement)
+        if (Autorot.MovementModuleActive || Autorot.IsForceDisabled || Autorot.DutyRecorderPlayback || _config.ForbidMovement)
         {
             Beh?.Suspend();
             Controller.Clear();
@@ -92,9 +99,14 @@ sealed class AIManager : IDisposable
             SwitchToIdle();
         }
 
+        if (Beh == null)
+        {
+            return;
+        }
+
         var player = WorldState.Party.Player();
         var master = WorldState.Party[MasterSlot];
-        if (Beh != null && player != null && master != null && !WorldState.Party.Members[PartyState.PlayerSlot].InCutscene)
+        if (player != null && master != null && !WorldState.Party.Members[PartyState.PlayerSlot].InCutscene)
         {
             _ = Beh.Execute(player, master);
         }

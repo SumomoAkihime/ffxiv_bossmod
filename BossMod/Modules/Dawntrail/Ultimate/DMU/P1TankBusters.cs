@@ -23,8 +23,10 @@ static class NorthAIHints
         var hitBox = module.PrimaryActor.HitboxRadius;
         var outerHitBox = hitBox + maxMelee;
 
-        hints.GoalZones.Add(p => p.InDonutCone(module.PrimaryActor.Position, hitBox, outerHitBox, Angle.AnglesCardinals[2],
-            new Angle(MathF.Atan2(radius, outerHitBox))) ? PositionWeights.PRE_POSITION : 0.0f);
+        var center = module.PrimaryActor.Position;
+        var halfAngle = new Angle(MathF.Atan2(radius, outerHitBox));
+        hints.GoalZones.Add(p => p.InDonutCone(center, hitBox, outerHitBox, Angle.AnglesCardinals[2], halfAngle) ?
+            PositionWeights.PRE_POSITION : 0.0f);
     }
 
     // All other roles
@@ -38,7 +40,8 @@ static class NorthAIHints
     public static void AddGoalZoneSouth(BossModule module, AIHints hints, Angle halfAngle)
     {
         var hitBox = module.PrimaryActor.HitboxRadius;
-        hints.GoalZones.Add(p => p.InDonutCone(module.PrimaryActor.Position, hitBox, 20.0f, Angle.AnglesCardinals[1], halfAngle) ?
+        var center = module.PrimaryActor.Position;
+        hints.GoalZones.Add(p => p.InDonutCone(center, hitBox, 20.0f, Angle.AnglesCardinals[1], halfAngle) ?
             PositionWeights.PRE_POSITION : 0.0f);
     }
 }

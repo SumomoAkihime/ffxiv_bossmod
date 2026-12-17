@@ -1,3 +1,5 @@
+using FFXIVClientStructs.FFXIV.Client.Game.Character;
+using FFXIVClientStructs.FFXIV.Client.Game.Control.MoveControl;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.Game.Group;
 
@@ -5,30 +7,25 @@ namespace BossMod;
 
 internal static class ClientStructsEx
 {
+    public static unsafe ref MoveControllerEx MovementController(Character* actor) => ref Unsafe.As<MoveController, MoveControllerEx>(ref actor->MoveController);
+
     public static bool IsValidAllianceMember(this PartyMember member) => (member.Flags & 1) != 0;
 }
 
-// TODO i might have adjusted the wrong offset for the 7.3 fix but it doesn't really matter if all we care about is interpolation
-[StructLayout(LayoutKind.Explicit, Size = 0x22E0)]
-internal unsafe partial struct PlayerMove
+// awgil e1da3f58d uses the SDK MoveController base and interpolation at 0x1C0.
+[StructLayout(LayoutKind.Explicit, Size = 0x440)]
+internal partial struct MoveControllerEx
 {
-    // this was 0x1E0 in 7.25
-    [FieldOffset(0x1E0)] public MoveContainer Move;
-}
+    [FieldOffset(0)] public MoveController Original;
+    [FieldOffset(0x1C0)] public InterpolationState Interpolation;
 
-[StructLayout(LayoutKind.Explicit, Size = 0x430)]
-internal unsafe partial struct MoveContainer
-{
     [StructLayout(LayoutKind.Explicit, Size = 0x88)]
-    public unsafe partial struct InterpolationState
+    public partial struct InterpolationState
     {
         [FieldOffset(0x10)] public float DesiredRotation;
         [FieldOffset(0x14)] public float OriginalRotation;
         [FieldOffset(0x40)] public bool RotationInterpolationInProgress;
     }
-
-    // this was 0x1C0 in 7.25
-    [FieldOffset(0x1D0)] public InterpolationState Interpolation;
 }
 
 [StructLayout(LayoutKind.Explicit, Size = 0x76F0)]

@@ -84,4 +84,15 @@ class P5WickedWheel(BossModule module) : WickedWheel(module)
         if (NumCasts == 0 && Sources.Count > 0)
             hints.AddForbiddenZone(new SDInvertedCircle(Sources[0].source.Position, 10), Sources[0].activation);
     }
+
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        base.OnEventCast(caster, spell);
+
+        if ((AID)spell.Action.ID == AID.WickedWheel && Module.FindComponent<P5ViscousAetheroplasmTriple>() is { } stack)
+        {
+            stack.Destination = (new(100, 93.3f), 1.5f);
+            stack.EnableHints = true;
+        }
+    }
 }

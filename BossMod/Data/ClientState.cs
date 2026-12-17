@@ -186,6 +186,8 @@ public sealed class ClientState
     public Companion ActiveCompanion;
     public ulong FocusTargetId;
     public Angle ForcedMovementDirection; // used for temporary misdirection and spinning states
+    public bool BallistaMode;
+
     public uint[] ContentKeyValueData = new uint[6]; // used for content-specific persistent player attributes, like bozja resistance rank
     public HateInfo CurrentTargetHate = new(default, new Hate[NumHateTargets]);
 
@@ -224,9 +226,35 @@ public sealed class ClientState
     public uint ElementalLevelSynced => GetContentValue(2);
     public uint ResistanceRank => GetContentValue(5);
 
+    private static readonly sbyte[] _classExpArrayIndices = InitClassExpArrayIndices();
+
+    private static sbyte[] InitClassExpArrayIndices()
+    {
+        var arr = new sbyte[64];
+        Array.Fill(arr, sbyte.MinValue);
+        return arr;
+    }
+
     public int ClassJobLevel(Class c)
     {
-        var index = Service.LuminaRow<Lumina.Excel.Sheets.ClassJob>((uint)c)?.ExpArrayIndex ?? -1;
+        var id = (uint)c;
+        sbyte index;
+        if (id < (uint)_classExpArrayIndices.Length)
+        {
+            index = _classExpArrayIndices[id];
+            if (index == sbyte.MinValue)
+            {
+                index = Service.LuminaRow<Lumina.Excel.Sheets.ClassJob>(id)?.ExpArrayIndex ?? -1;
+                if (Service.LuminaGameData != null)
+                {
+                    _classExpArrayIndices[id] = index;
+                }
+            }
+        }
+        else
+        {
+            index = Service.LuminaRow<Lumina.Excel.Sheets.ClassJob>(id)?.ExpArrayIndex ?? -1;
+        }
         return ClassJobLevels.BoundSafeAt(index, (short)-1);
     }
 
@@ -396,6 +424,9 @@ public sealed class ClientState
                 }
             }
         }
+        if (BallistaMode)
+            ops.Add(new OpBallistaModeChange(true));
+
         foreach (var (id, quantity) in Inventory)
         {
             if (quantity > 0u)
@@ -428,10 +459,13 @@ public sealed class ClientState
         // TODO: update cooldowns only if 'timestop' status is not active...
         foreach (ref var cd in Cooldowns.AsSpan())
         {
-            cd.Elapsed += dt;
-            if (cd.Elapsed >= cd.Total)
+            if (cd.Total > 0f)
             {
-                cd.Elapsed = cd.Total = default;
+                cd.Elapsed += dt;
+                if (cd.Elapsed >= cd.Total)
+                {
+                    cd.Elapsed = cd.Total = default;
+                }
             }
         }
     }
@@ -827,6 +861,19 @@ public sealed class ClientState
                 output.EmitActor(Targets[i].InstanceID).Emit(Targets[i].Enmity);
             }
         }
+    }
+
+    public Event<OpBallistaModeChange> BallistaModeChanged = new();
+    public sealed class OpBallistaModeChange(bool value) : WorldState.Operation
+    {
+        public readonly bool Value = value;
+        protected override void Exec(WorldState ws)
+        {
+            ws.Client.BallistaMode = Value;
+            ws.Client.BallistaModeChanged.Fire(this);
+        }
+
+        public override void Write(ReplayRecorder.Output output) => output.EmitFourCC("BALL"u8).Emit(Value);
     }
 
     public Event<OpProcTimersChange> ProcTimersChanged = new();

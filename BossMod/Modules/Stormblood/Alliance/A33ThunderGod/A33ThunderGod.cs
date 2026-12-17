@@ -326,3 +326,5 @@ class Burst(BossModule module) : Components.RaidwideCast(module, (uint)AID.Burst
 class CleansingStrike(BossModule module) : Components.RaidwideCast(module, (uint)AID.CleansingStrike, "Raidwide (1 HP + Doom - heal to full!)");
 
 class EphemeralDivineRuination(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(70f, 3f), (uint)TetherID.Tether50, (uint)AID.DivineRuination3, (uint)OID.EphemeralKnight, 5.1d);
+
+sealed class CrushHelmVuln(BossModule module) : Components.CleanseHint(module, (uint)SID.PhysicalVulnerabilityUp1, hint: "Cleanse tank(s)!", minStacks: 4);

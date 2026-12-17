@@ -158,7 +158,7 @@ internal sealed unsafe class DebugInput : IDisposable
         var pobj = GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
         if (pobj != null)
         {
-            var pm = ((PlayerMove*)pobj)->Move;
+            ref var pm = ref ClientStructsEx.MovementController((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)pobj);
             ImGui.TextUnformatted($"Turn {(nint)pobj:X}");
             ImGui.TextUnformatted($"Desired={pm.Interpolation.DesiredRotation}");
             ImGui.TextUnformatted($"Original={pm.Interpolation.OriginalRotation}");

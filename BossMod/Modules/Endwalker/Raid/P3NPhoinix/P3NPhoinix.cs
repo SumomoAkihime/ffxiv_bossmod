@@ -247,7 +247,18 @@ sealed class BrightenedFire(BossModule module) : Components.CastCounter(module, 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (Pending(slot))
-            hints.GoalZones.Add(pos => NumHit(pos)); // the more darkened fires in the circle, the better
+        {
+            // The enemy list and its actors can change before the navigation worker scores a tile.
+            var fires = _fires.Where(f => !f.IsDead).Select(f => (f.Position, Reach: Radius + f.HitboxRadius)).ToArray();
+            hints.GoalZones.Add(pos =>
+            {
+                var hits = 0;
+                foreach (var fire in fires)
+                    if (fire.Position.InCircle(pos, fire.Reach))
+                        ++hits;
+                return hits;
+            });
+        }
         var party = Raid.WithSlot();
         for (var i = 0; i < party.Length; ++i)
         {

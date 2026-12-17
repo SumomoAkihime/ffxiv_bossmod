@@ -115,7 +115,7 @@ public sealed class StateMachine(List<StateMachine.Phase> phases)
     public void Draw()
     {
         (var activeName, var next) = ActiveState != null ? BuildComplexStateNameAndDuration(ActiveState, TimeSinceTransition, true) : ("Inactive", null);
-        ImGui.TextUnformatted($"Cur: {activeName}");
+        UIText.DrawHint($"Cur: {activeName}", BossModule.WindowConfig);
 
         var future = BuildStateChain(next, " ---> ");
         if (future.Length == 0)
@@ -124,7 +124,7 @@ public sealed class StateMachine(List<StateMachine.Phase> phases)
         }
         else
         {
-            ImGui.TextUnformatted($"Then: {future}");
+            UIText.DrawHint($"Then: {future}", BossModule.WindowConfig);
         }
     }
 

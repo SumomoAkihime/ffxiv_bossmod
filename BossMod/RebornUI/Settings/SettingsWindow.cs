@@ -236,6 +236,10 @@ internal sealed partial class SettingsWindow : RebornFoldWindow
 
         AddNodePage(typeof(AI.AIConfig), SectionAutomation);
         AddNodePage(typeof(AutorotationConfig), SectionAutomation);
+        AddNodePage(typeof(ActionTweaks.CustomCombos.CustomComboConfig), SectionAutomation);
+        if (Service.CustomCombos != null)
+            AddPage(new("custom-combos", Loc.Tr("Custom combos"), FontAwesomeIcon.Keyboard, SectionAutomation,
+                Loc.Tr("Bind rotation presets to hotbar slots"), Service.CustomCombos.Draw, scrolls: false));
         if (_presets != null)
         {
             AddPage(new(PresetsPage, Loc.Tr("Autorotation presets"), FontAwesomeIcon.LayerGroup, SectionAutomation, Loc.Tr("Presets choose rotation modules and configure their strategies"), _presets.Draw));

@@ -84,6 +84,7 @@ sealed class IncendiaryBombingBait : Components.GenericBaitAway
             if (!polygonInit)
             {
                 polygon = A22SuperiorFlightUnits.ArenaShape.Polygon.Offset(-1.5f);
+                polygon.InitPolygonIndex();
                 polygonInit = true;
             }
 

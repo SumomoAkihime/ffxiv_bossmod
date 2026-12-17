@@ -1,9 +1,10 @@
 ﻿namespace BossMod.Stormblood.Ultimate.UWU;
 
 // casts are 3s long and 2s apart (overlapping)
-class P2Eruption(BossModule module, int numTargets) : Components.SimpleAOEs(module, (uint)AID.EruptionAOE, 8)
+class P2Eruption(BossModule module, int numTargets, int? numBaits = null) : Components.SimpleAOEs(module, (uint)AID.EruptionAOE, 8)
 {
     public int NumCastsStarted { get; private set; }
+    public readonly int NumCastsExpected = numBaits ?? numTargets * 4;
     public BitMask Targets;
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
@@ -26,7 +27,7 @@ class P2Eruption(BossModule module, int numTargets) : Components.SimpleAOEs(modu
                     Targets.Set(baiterSlot);
             }
             ++NumCastsStarted;
-            if (NumCastsStarted >= numTargets * 4)
+            if (NumCastsStarted >= NumCastsExpected)
                 Targets.Reset();
         }
     }
@@ -155,14 +156,15 @@ class P4Eruption(BossModule module) : P2Eruption(module, 2)
     {
         base.AddAIHints(slot, actor, assignment, hints);
 
-        if (NumCastsStarted == 0 && assignment is PartyRolesConfig.Assignment.H2 or PartyRolesConfig.Assignment.R1)
+        if (NumCastsStarted < 8 && assignment is PartyRolesConfig.Assignment.H2 or PartyRolesConfig.Assignment.R1)
             hints.AddForbiddenZone(new SDCircle(new(100, 80.5f), 20));
     }
 }
 
-class P5Eruption(BossModule module) : P2Eruption(module, 3)
+class P5Eruption(BossModule module) : P2Eruption(module, 3, 10)
 {
     bool MistralSongDone;
+    BitMask SavedTargets;
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
@@ -172,13 +174,26 @@ class P5Eruption(BossModule module) : P2Eruption(module, 3)
             MistralSongDone = true;
     }
 
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        base.OnCastStarted(caster, spell);
+
+        if (spell.Action.ID == WatchedAction && !SavedTargets.Any() && Targets.NumSetBits() == 3)
+            SavedTargets |= Targets;
+    }
+
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);
 
         // avoid the future laser from the boss, otherwise gaol'd player might get freed and then die instantly
-        if (MistralSongDone && Targets[slot])
+        if (MistralSongDone && SavedTargets[slot])
+        {
             hints.AddForbiddenZone(new SDRect(new(113.7f, 86.3f), new(113.7f, 120), 4), DateTime.MaxValue);
+            // everyone dodge south
+            if (Casters.Count > 0)
+                hints.AddForbiddenZone(new SDPrecisePosition(new(109.5f, 105.5f), new(0, 1), 0.5f, actor.Position, 0.1f));
+        }
 
         if (MistralSongDone || actor.Role == Role.Tank || NumCastsStarted == 0)
             return;
@@ -189,8 +204,8 @@ class P5Eruption(BossModule module) : P2Eruption(module, 3)
             {
                 <= 3 => new(94, 94),
                 <= 6 => new(101, 96.5f),
-                <= 9 => new(109.5f, 96.5f),
-                _ => new(109.5f, 105.5f)
+                <= 8 => new(109.5f, 96.5f),
+                _ => default
             };
 
             hints.AddForbiddenZone(new SDPrecisePosition(dest, new(0, 1), 0.5f, actor.Position, 0.1f));
@@ -203,4 +218,27 @@ class P5Eruption(BossModule module) : P2Eruption(module, 3)
     }
 }
 
-class P5Eruption2(BossModule module) : P2Eruption(module, 2);
+class P5Eruption2(BossModule module) : P2Eruption(module, 2)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (NumCastsStarted == 0)
+        {
+            var p1 = Module.FindComponent<P1FeatherRain>();
+            if (p1 != null && (p1.CastsActive || p1.CastsPredicted))
+                return;
+            hints.AddForbiddenZone(new SDPrecisePosition(new(100, 82), new(0, 1), 0.5f, actor.Position, 0.1f));
+        }
+    }
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        base.OnCastStarted(caster, spell);
+
+        if (spell.Action.ID == WatchedAction && Module.FindComponent<P5ViscousAetheroplasmTriple>() is { } stack)
+        {
+            stack.Destination = (new(90, 84.5f), 1.5f);
+            stack.EnableHints = true;
+        }
+    }
+}

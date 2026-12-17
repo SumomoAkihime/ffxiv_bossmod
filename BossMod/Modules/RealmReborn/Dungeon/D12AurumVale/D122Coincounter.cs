@@ -22,32 +22,23 @@ public enum SID : uint
     Paralysis = 3463 // Coincounter->player, extra=0x0
 }
 
-[SkipLocalsInit]
-sealed class TenHundredTonzeSwipe(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.HundredTonzeSwipe, (uint)AID.HundredTonzeSwipe], new AOEShapeCone(10f, 60f.Degrees()));
+class TenHundredTonzeSwipe(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.TenTonzeSwipe, (uint)AID.HundredTonzeSwipe], new AOEShapeCone(10f, 60f.Degrees()));
 
-[SkipLocalsInit]
-sealed class HundredTonzeSwing(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HundredTonzeSwing, 12f);
+class HundredTonzeSwing(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HundredTonzeSwing, 12f);
 
-[SkipLocalsInit]
-sealed class Glower(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Glower, new AOEShapeRect(21f, 3.5f));
+class Glower(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Glower, new AOEShapeRect(21f, 3.5f));
 
-[SkipLocalsInit]
-sealed class EyeOfTheBeholder(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EyeOfTheBeholder, new AOEShapeDonutSector(8f, 19f, 135f.Degrees()));
+class EyeOfTheBeholder(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EyeOfTheBeholder, new AOEShapeDonutSector(8f, 19f, 135f.Degrees()));
 
-[SkipLocalsInit]
-sealed class Paralysis(BossModule module) : Components.CleansableDebuff(module, (uint)SID.Paralysis, "Paralysis", "paralyzed");
+// TODO: Paralysis was a BMR CleansableDebuff; vbm has no such component
 
-[SkipLocalsInit]
-sealed class Electrocution(BossModule module) : Components.CleansableDebuff(module, (uint)SID.Electrocution, "Electrocution", "electrocuted");
+// TODO: Electrocution was a BMR CleansableDebuff; vbm has no such component
 
-[SkipLocalsInit]
-sealed class D122CoincounterStates : StateMachineBuilder
+class D122CoincounterStates : StateMachineBuilder
 {
     public D122CoincounterStates(BossModule module) : base(module)
     {
         TrivialPhase()
-            .ActivateOnEnter<Paralysis>()
-            .ActivateOnEnter<Electrocution>()
             .ActivateOnEnter<TenHundredTonzeSwipe>()
             .ActivateOnEnter<HundredTonzeSwing>()
             .ActivateOnEnter<Glower>()
@@ -55,100 +46,9 @@ sealed class D122CoincounterStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.AISupport,
-StatesType = typeof(D122CoincounterStates),
-ConfigType = null,
-ObjectIDType = typeof(OID),
-ActionIDType = typeof(AID),
-StatusIDType = typeof(SID),
-TetherIDType = null,
-IconIDType = null,
-PrimaryActorOID = (uint)OID.Coincounter,
-Contributors = "The Combat Reborn Team (Malediktus)",
-Expansion = BossModuleInfo.Expansion.RealmReborn,
-Category = BossModuleInfo.Category.Dungeon,
-GroupType = BossModuleInfo.GroupType.CFC,
-GroupID = 5u,
-NameID = 1533u,
-SortOrder = 2,
-PlanLevel = 0)]
-[SkipLocalsInit]
-public sealed class D122Coincounter : BossModule
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "The Combat Reborn Team (Malediktus) & Nonu", PrimaryActorOID = (uint)OID.Coincounter, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 5, NameID = 1533)]
+public class D122Coincounter(WorldState ws, Actor primary) : BossModule(ws, primary, ArenaCenter, ArenaShape)
 {
-    public D122Coincounter(WorldState ws, Actor primary) : this(ws, primary, BuildArena()) { }
-
-    private D122Coincounter(WorldState ws, Actor primary, (WPos center, ArenaBoundsCustom arena) a) : base(ws, primary, a.center, a.arena) { }
-
-    private static (WPos center, ArenaBoundsCustom arena) BuildArena()
-    {
-        WPos[] vertices = [new(-139.18f, -177.68f), new(-138.68f, -177.28f), new(-138.39f, -176.65f), new(-138.6f, -176.02f), new(-138.38f, -175.49f),
-        new(-138.46f, -174.96f), new(-139.64f, -175.02f), new(-140.22f, -174.91f), new(-140.77f, -174.53f), new(-141.72f, -173.62f),
-        new(-141.96f, -173.12f), new(-141.49f, -171.96f), new(-140.81f, -170.8f), new(-140.64f, -169.4f), new(-140.46f, -168.69f),
-        new(-140.11f, -168.23f), new(-139.51f, -168.35f), new(-139.01f, -168.66f), new(-137.99f, -169.54f), new(-137.59f, -169.94f),
-        new(-136.93f, -171.75f), new(-136.6f, -172.3f), new(-136.14f, -172.76f), new(-135.59f, -173f), new(-135.07f, -173.32f),
-        new(-134.91f, -173.88f), new(-134.93f, -174.54f), new(-134.53f, -175.08f), new(-133.99f, -175.49f), new(-133.34f, -175.58f),
-        new(-132.7f, -175.31f), new(-132.26f, -174.76f), new(-132.05f, -173.6f), new(-131.81f, -173.07f), new(-130.27f, -171.13f),
-        new(-129.68f, -170.96f), new(-129.08f, -170.64f), new(-128.73f, -170.1f), new(-128.18f, -169.89f), new(-127.54f, -169.59f),
-        new(-126.62f, -168.58f), new(-124.77f, -168.17f), new(-124.18f, -168.12f), new(-122.91f, -168.26f), new(-122.32f, -167.93f),
-        new(-121.94f, -167.36f), new(-121.39f, -166.94f), new(-121.01f, -166.56f), new(-122.2f, -164.92f), new(-122.37f, -164.35f),
-        new(-122.46f, -163.68f), new(-122.75f, -163.09f), new(-125.1f, -162.06f), new(-125.62f, -161.73f), new(-126.6f, -160.85f),
-        new(-126.95f, -160.34f), new(-127.56f, -159.24f), new(-127.39f, -158f), new(-127.37f, -157.34f), new(-127.74f, -156.73f),
-        new(-128.03f, -156.11f), new(-128.25f, -155.46f), new(-128.26f, -154.89f), new(-127.64f, -153.68f), new(-127.05f, -153.66f),
-        new(-126.58f, -153.48f), new(-126.68f, -152.32f), new(-126.49f, -151.72f), new(-126.25f, -151.17f), new(-125.74f, -150.84f),
-        new(-125.54f, -150.19f), new(-125.87f, -148.91f), new(-125.61f, -147.57f), new(-126.22f, -145.87f), new(-126.35f, -145.18f),
-        new(-126.35f, -144.57f), new(-126.25f, -143.91f), new(-126.01f, -143.34f), new(-125.07f, -141.57f), new(-124.9f, -140.86f),
-        new(-125.15f, -139.61f), new(-124.85f, -139.2f), new(-123.91f, -138.33f), new(-123.81f, -130.92f), new(-124.27f, -130.37f),
-        new(-124.78f, -129.96f), new(-125.46f, -129.65f), new(-126.1f, -129.47f), new(-127.16f, -128.7f), new(-127.61f, -128.27f),
-        new(-128.26f, -127.08f), new(-128.59f, -125.75f), new(-128.6f, -125.19f), new(-128.24f, -123.86f), new(-128.75f, -123.39f),
-        new(-130.05f, -123.03f), new(-130.56f, -122.68f), new(-130.84f, -122.13f), new(-130.7f, -120.76f), new(-131.26f, -120.77f),
-        new(-131.9f, -120.62f), new(-132.58f, -120.56f), new(-133.03f, -120.14f), new(-133.47f, -118.89f), new(-133.95f, -118.7f),
-        new(-134.58f, -118.61f), new(-136.27f, -117.8f), new(-137.69f, -117.53f), new(-137.55f, -117f), new(-136.43f, -114.6f),
-        new(-135.55f, -112.07f), new(-135.21f, -111.59f), new(-134.13f, -110.91f), new(-133.83f, -110.47f), new(-134.64f, -109.85f),
-        new(-136.31f, -110.7f), new(-136.95f, -110.92f), new(-137.62f, -111.04f), new(-138.21f, -111.02f), new(-140.03f, -109.16f),
-        new(-141.27f, -108.65f), new(-142.68f, -107.24f), new(-143.36f, -107.06f), new(-144.01f, -106.99f), new(-145.18f, -106.6f),
-        new(-145.94f, -105.62f), new(-147.26f, -105.32f), new(-147.85f, -105f), new(-148.53f, -104.88f), new(-149.47f, -105.76f),
-        new(-150f, -106.08f), new(-150.54f, -106.26f), new(-151.14f, -106.08f), new(-151.8f, -106f), new(-152.38f, -106.27f),
-        new(-153.59f, -106.99f), new(-154.19f, -107.16f), new(-154.86f, -107.11f), new(-155.4f, -106.91f), new(-156.05f, -106.6f),
-        new(-156.64f, -107.03f), new(-156.81f, -107.69f), new(-156.37f, -108.19f), new(-155.78f, -108.47f), new(-154.5f, -108.73f),
-        new(-153.93f, -109f), new(-153.44f, -109.39f), new(-153.02f, -109.87f), new(-152.02f, -111.49f), new(-151.9f, -112.05f),
-        new(-153.87f, -114.71f), new(-154.3f, -115.12f), new(-156.5f, -116.36f), new(-159f, -116.17f), new(-159.56f, -115.96f),
-        new(-160.23f, -116.16f), new(-161.4f, -116.91f), new(-161.98f, -117.14f), new(-162.55f, -116.98f), new(-164.3f, -116.29f),
-        new(-165.82f, -115.13f), new(-166.13f, -114.69f), new(-166.2f, -113.45f), new(-166.46f, -112.84f), new(-167.09f, -113.14f),
-        new(-167.56f, -113.6f), new(-168.09f, -113.87f), new(-168.77f, -113.93f), new(-169.33f, -114.26f), new(-169.92f, -114.49f),
-        new(-170.47f, -114.35f), new(-171.06f, -114.12f), new(-171.57f, -113.86f), new(-171.95f, -113.34f), new(-172.31f, -112.99f),
-        new(-173.03f, -113f), new(-174.21f, -112.62f), new(-174.63f, -112.22f), new(-175.28f, -111.86f), new(-175.6f, -112.3f),
-        new(-175.89f, -112.92f), new(-176.06f, -113.56f), new(-176.47f, -113.92f), new(-176.8f, -114.44f), new(-177.3f, -114.82f),
-        new(-178.72f, -116.94f), new(-178.76f, -117.45f), new(-178.37f, -118.77f), new(-177.79f, -120.03f), new(-178.11f, -120.51f),
-        new(-178.45f, -120.88f), new(-178.16f, -121.31f), new(-177.71f, -121.74f), new(-177.42f, -122.28f), new(-176.8f, -122.48f),
-        new(-174.94f, -122.23f), new(-173.81f, -122.78f), new(-172.53f, -122.66f), new(-172.09f, -122.89f), new(-171.4f, -122.87f),
-        new(-170.9f, -123.11f), new(-170.42f, -123.52f), new(-169.27f, -124.21f), new(-169.14f, -124.87f), new(-168.49f, -125.95f),
-        new(-168.59f, -127.26f), new(-168.72f, -127.87f), new(-169.1f, -129.07f), new(-169.45f, -129.55f), new(-170.38f, -130.65f),
-        new(-169.89f, -130.85f), new(-169.32f, -132.06f), new(-169.13f, -132.73f), new(-169.1f, -133.35f), new(-169.98f, -134.35f),
-        new(-170.32f, -135.01f), new(-170.52f, -136.37f), new(-170.73f, -136.97f), new(-171.66f, -137.77f), new(-173.5f, -137.99f),
-        new(-174.13f, -138.14f), new(-174.56f, -138.67f), new(-174.78f, -139.28f), new(-175.64f, -140.13f), new(-176.18f, -140.42f),
-        new(-176.49f, -141f), new(-176.67f, -141.56f), new(-177.13f, -141.92f), new(-177.16f, -142.59f), new(-176.89f, -143.25f),
-        new(-176.34f, -145.23f), new(-176.36f, -145.83f), new(-176.62f, -146.36f), new(-177.11f, -146.76f), new(-177.46f, -147.25f),
-        new(-177.53f, -148.97f), new(-177.08f, -149.52f), new(-176.57f, -149.58f), new(-175.94f, -149.39f), new(-175.38f, -149.69f),
-        new(-174.96f, -149.38f), new(-175f, -148.17f), new(-174.78f, -147.6f), new(-174.4f, -147.05f), new(-173.85f, -146.66f),
-        new(-173.48f, -146.17f), new(-172.99f, -146.08f), new(-172.41f, -146.37f), new(-171.79f, -146.57f), new(-171.25f, -146.94f),
-        new(-170.6f, -147.15f), new(-169.99f, -147.15f), new(-169.39f, -147.26f), new(-168.81f, -147.45f), new(-168.31f, -147.74f),
-        new(-168.25f, -148.27f), new(-168.5f, -148.8f), new(-168.89f, -149.27f), new(-169.39f, -149.75f), new(-169.7f, -150.27f),
-        new(-170.22f, -150.52f), new(-170.8f, -150.73f), new(-171.44f, -150.84f), new(-172.11f, -151.01f), new(-172.71f, -151.33f),
-        new(-173.4f, -152.41f), new(-173.92f, -152.75f), new(-174.53f, -153.07f), new(-175.1f, -153.48f), new(-175.49f, -154.02f),
-        new(-175.21f, -154.61f), new(-170.62f, -157.06f), new(-170.43f, -157.63f), new(-170.55f, -158.2f), new(-171.06f, -158.51f),
-        new(-171.18f, -159.17f), new(-170.97f, -160.44f), new(-171.82f, -161.66f), new(-172.38f, -162.02f), new(-172.99f, -162.24f),
-        new(-173.44f, -162.7f), new(-173.57f, -163.35f), new(-173.8f, -164.02f), new(-174.93f, -165.55f), new(-175.25f, -166.16f),
-        new(-175.21f, -166.81f), new(-175.83f, -168f), new(-175.96f, -168.49f), new(-170.9f, -173.54f), new(-169.63f, -173.54f),
-        new(-168.99f, -173.28f), new(-168.5f, -172.79f), new(-167.31f, -172.29f), new(-166.81f, -171.8f), new(-166.1f, -170.81f),
-        new(-165.06f, -170.09f), new(-163.84f, -169.66f), new(-163.15f, -169.51f), new(-162.6f, -169.48f), new(-162.02f, -169.79f),
-        new(-160.77f, -170.09f), new(-160.34f, -170.61f), new(-159.97f, -170.95f), new(-158.38f, -170.07f), new(-155.83f, -170.1f),
-        new(-155.35f, -170.37f), new(-154.77f, -170.59f), new(-153.18f, -172.01f), new(-152.79f, -172.44f), new(-152.69f, -173.09f),
-        new(-152.33f, -173.66f), new(-152.1f, -174.17f), new(-151.93f, -174.78f), new(-151.56f, -175.43f), new(-151.1f, -175.18f),
-        new(-150.17f, -174.37f), new(-149.62f, -174.45f), new(-149.03f, -174.66f), new(-148.51f, -174.97f), new(-147.29f, -176.41f),
-        new(-146.65f, -176.59f), new(-146.21f, -176.95f), new(-145.81f, -177.54f), new(-145.32f, -177.31f), new(-144.8f, -176.9f),
-        new(-144.21f, -176.74f), new(-143.58f, -176.73f), new(-142.97f, -176.41f), new(-142.38f, -176.29f), new(-141.8f, -176.49f),
-        new(-140.92f, -177.39f), new(-139.18f, -177.68f)];
-        var arena = new ArenaBoundsCustom([new PolygonCustom(vertices)]);
-        return (arena.Center, arena);
-    }
+    private static readonly WPos ArenaCenter = new(-149.88f, -141.28f);
+    private static readonly ArenaBoundsCustom ArenaShape = new(43, new([new RelPolygonWithHoles([new(5.11f, -35.68f), new(7.71f, -35.25f), new(8.89f, -36.44f), new(10.8f, -36.76f), new(11.63f, -35.93f), new(11.63f, -33.47f), new(9.58f, -33.47f), new(8.19f, -32.08f), new(9.73f, -27.27f), new(10.89f, -27.43f), new(12.19f, -28.73f), new(13.23f, -31.58f), new(14.63f, -32.28f), new(14.63f, -33.43f), new(15.74f, -34.54f), new(17.83f, -33.85f), new(18.1f, -31.93f), new(20.28f, -29.53f), new(20.94f, -28.41f), new(22.09f, -28.19f), new(23.05f, -27.46f), new(27.4f, -27.21f), new(29.03f, -24.92f), new(27.86f, -23.75f), new(27.59f, -21.6f), new(24.44f, -20.55f), new(23.63f, -19.47f), new(22.22f, -19.47f), new(21.96f, -18.83f), new(22.33f, -18.48f), new(22.65f, -17.2f), new(22.3f, -16.14f), new(21.22f, -15.49f), new(23.16f, -15.47f), new(24.35f, -13.49f), new(21.72f, -12.36f), new(20.93f, -13.4f), new(20.71f, -13.34f), new(20.82f, -12.8f), new(22f, -12.22f), new(23.31f, -12.22f), new(23.59f, -10.24f), new(24.74f, -9.38f), new(23.89f, -7.39f), new(24.14f, -5.66f), new(23.64f, -4.41f), new(23.86f, -2.62f), new(25.13f, -0.35f), new(25.13f, 2.08f), new(25.92f, 2.87f), new(26.02f, 10.71f), new(25.91f, 10.73f), new(25.17f, 11.73f), new(22.91f, 12.23f), new(22.32f, 13.02f), new(21.38f, 15.59f), new(21.38f, 18.13f), new(19.38f, 18.88f), new(19.38f, 20.72f), new(17.22f, 20.99f), new(16.48f, 22.72f), new(13.64f, 23.23f), new(12.36f, 24.78f), new(10.4f, 24.78f), new(10.23f, 25.03f), new(10.46f, 25.36f), new(11.65f, 25.76f), new(13.45f, 25.41f), new(13.18f, 27.88f), new(14.38f, 28.12f), new(14.38f, 29.16f), new(14.94f, 30.28f), new(13.69f, 30.28f), new(13.42f, 30.83f), new(11.53f, 30.55f), new(7.1f, 34.51f), new(5.1f, 34.75f), new(3.84f, 36.03f), new(2.55f, 36.03f), new(1.33f, 36.94f), new(-0.29f, 35.3f), new(-2.27f, 35.55f), new(-3.77f, 34.29f), new(-7f, 34.56f), new(-7.21f, 33.74f), new(-4.77f, 32.65f), new(-4.51f, 31.87f), new(-1.92f, 31.16f), new(-2.33f, 28.51f), new(-2.78f, 28.08f), new(-4.49f, 24.88f), new(-5.53f, 24.19f), new(-4.18f, 21.76f), new(-4.34f, 21.45f), new(-4.67f, 21.61f), new(-4.94f, 22.93f), new(-6.77f, 23.45f), new(-7.25f, 24.4f), new(-9.61f, 25.58f), new(-11.98f, 24.53f), new(-12.99f, 24.53f), new(-14.82f, 25.58f), new(-16.37f, 25.09f), new(-16.37f, 25.72f), new(-15.83f, 25.99f), new(-16.22f, 29.09f), new(-19.68f, 27.06f), new(-21.33f, 27.47f), new(-22.12f, 28.53f), new(-23.75f, 28.53f), new(-25.7f, 29.51f), new(-26.3f, 27.12f), new(-27.2f, 26.68f), new(-29.14f, 24.17f), new(-28.85f, 22.08f), new(-28.18f, 21.2f), new(-28.69f, 19.95f), new(-27.62f, 18.53f), new(-22.04f, 18.53f), new(-21.08f, 17.82f), new(-19.12f, 17.37f), new(-19.69f, 15.42f), new(-18.85f, 15.75f), new(-19.32f, 12.05f), new(-20.79f, 10.88f), new(-19.58f, 9.07f), new(-19.39f, 7.91f), new(-19.96f, 7.15f), new(-20.84f, 6.57f), new(-21.1f, 4.24f), new(-21.82f, 3.53f), new(-24.46f, 3.53f), new(-25.02f, 2.1f), new(-26.87f, 0.79f), new(-26.87f, -0.16f), new(-28.21f, -0.83f), new(-27.08f, -1.95f), new(-26.65f, -4.55f), new(-27.83f, -5.72f), new(-28.15f, -7.33f), new(-27.39f, -8.47f), new(-24.87f, -8.47f), new(-24.87f, -6.42f), new(-23.49f, -5.04f), new(-18.62f, -6.59f), new(-18.62f, -7.31f), new(-19.88f, -8.99f), new(-22.12f, -9.24f), new(-23.7f, -11.08f), new(-26.34f, -12.59f), new(-23.3f, -13.59f), new(-23.18f, -14.24f), new(-25.02f, -15.47f), new(-23.32f, -15.47f), new(-21.62f, -17.17f), new(-21.62f, -21.68f), new(-20.83f, -22.47f), new(-19.26f, -22.47f), new(-19.18f, -22.77f), new(-19.79f, -23.22f), new(-21.68f, -23.22f), new(-21.93f, -23.72f), new(-22.45f, -23.72f), new(-24.18f, -22.33f), new(-24.83f, -25.26f), new(-25.47f, -26.11f), new(-26.34f, -26.88f), new(-20.68f, -32.53f), new(-20.53f, -32.47f), new(-19.15f, -32.47f), new(-16.8f, -29.86f), new(-15.24f, -28.97f), new(-11.07f, -28.97f), new(-10.51f, -29.54f), new(-8.8f, -28.97f), new(-3.82f, -28.97f), new(-3.08f, -29.71f), new(-2.82f, -31.3f), new(-1.45f, -31.98f), new(-1.52f, -32.22f), new(-2.51f, -32.22f), new(-1.89f, -34.7f), new(-0.42f, -33.22f), new(0.26f, -33.22f), new(1.04f, -33.61f), new(2.37f, -35.47f), new(3.32f, -35.47f), new(3.99f, -36.81f)])]));
 }

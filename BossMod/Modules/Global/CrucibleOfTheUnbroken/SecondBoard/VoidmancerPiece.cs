@@ -87,8 +87,9 @@ sealed class DeathDriveBait(BossModule module) : Components.BaitAwayIcon(module,
         for (var i = 0; i < count; i++)
         {
             var zombie = zombies[i];
+            var position = zombie.Position;
             var reach = baitRadius + zombie.HitboxRadius;
-            hints.GoalZones.Add(p => (p - zombie.Position).LengthSq() > reach * reach ? 5.0f : 0.0f);
+            hints.GoalZones.Add(p => (p - position).LengthSq() > reach * reach ? 5.0f : 0.0f);
         }
     }
 

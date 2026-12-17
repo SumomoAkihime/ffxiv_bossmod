@@ -11,7 +11,7 @@ class P3Earthshaker(BossModule module) : Components.GenericAOEs(module, (uint)AI
     private readonly List<AOEInstance> _aoesBuffer = [];
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
-        var origin = Module.Enemies((uint)OID.BossP3).FirstOrDefault();
+        var origin = Module.Enemies((uint)OID.BossP3) is [var boss, ..] ? boss : null;
         if (origin == null)
             return [];
 
