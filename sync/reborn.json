@@ -1,12 +1,12 @@
 ﻿{
   "schemaVersion": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-17",
   "source": {
     "repository": "https://github.com/FFXIV-CombatReborn/BossmodReborn",
-    "commit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
-    "releaseTag": "7.5.8.14",
-    "releaseCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
-    "status": "Reborn 7.5.8.14基点的IPC兼容与多职业DoT热修复已随7.5.8.1402完成双仓发布，正式Release及完整离线回归通过。"
+    "commit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "releaseTag": "7.5.8.15",
+    "releaseCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "status": "Reborn 7.5.8.15 与 awgil v7.5.8.26 已选择性整合并发布 7.5.8.1501。保留工作区阶段的历史验证记录。"
   },
   "forkBaseline": "787148f34",
   "purpose": "以 Reborn 雷达与共享支撑为主体，融合 awgil 职业循环及移动、保留多预设与外部插件联动、自建雷达和已验证修复。",
@@ -137,6 +137,10 @@
       "scope": "WrathCombo查询接口兼容与多职业DoT目标、优先级和贤者均衡衔接修复。",
       "audit": "hotfix-20261205.json",
       "releasedInVersion": "7.5.8.1402"
+    },
+    {
+      "commit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+      "scope": "Reborn 7.5.8.15、awgil v7.5.8.26、预设移动与异步寻路、AutoDuty 距离策略及 VBM Default 调停手动保留"
     }
   ],
   "requiredPatches": [
@@ -526,8 +530,8 @@
     "lastValidationDate": "2026-11-05",
     "registeredIPCInterfaces": 71,
     "configurationIPCSourceCommit": "be8ff771cc545f8f8b5b548b5dd7271d80460f89",
-    "awgilCheckedCommit": "6e410ef8bb912fc70e3c1f97eedfb77a7dc4dfc0",
-    "awgilStableTag": "v7.5.7.20",
+    "awgilCheckedCommit": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+    "awgilStableTag": "v7.5.8.26",
     "awgilIntegrationStatus": "按固定最终树选择性功能适配，保留本地多预设、首个移动模块负责权、总停止、旧异步路径失效及vnavmesh让出；不表示整树追平。"
   },
   "supportJobs": {
@@ -1257,429 +1261,423 @@
       },
       "sourceRepositoryCommit": "ccfe73b65565b27d63d05a16b35b3facb5fae47e",
       "distributionRepositoryCommit": "31dc7022986335d45e0f206238277b512ec05786"
+    },
+    {
+      "date": "2026-12-17",
+      "version": "7.5.8.1501",
+      "localCommit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+      "sourceCodeCommit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+      "buildGitHead": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+      "sourceCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+      "sourceTag": "7.5.8.15",
+      "awgilCommit": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "awgilTag": "v7.5.8.26",
+      "releaseBuild": "零警告、零错误",
+      "compiled": true,
+      "offlineTestsRun": true,
+      "validationLevel": "Release 构建及完整离线回归通过，实机待验证",
+      "releaseDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd",
+      "runtimeDependencies": {
+        "BossMod.dll": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd",
+        "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+        "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+      },
+      "testHarnesses": {
+        "RotationMovement": "e8915052ea84cf2fdff67563c07416f7d2297c11a0d56aa07289c80442d6d7d4",
+        "SupportJobs": "cc7a85645f904596a2ba78ec953db5b4a3a5805b52cb703fe75a6f4582adf4dd",
+        "PolygonQueries": "84e59a4d8327477898c122545c1a3efcf33c5d6c57f3129015d5a511d09b3c6c"
+      },
+      "checks": [
+        {
+          "name": "rotation",
+          "assertions": 2968,
+          "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-rotation.log",
+          "exitCode": 0,
+          "logSHA256": "5ca8cbb41486bd900252ff637acfeca9e2300503af08bc421400b266c76e9aea",
+          "command": "dotnet run --project Tests/RotationMovement -c Release --no-restore -- --sqpack $sq --autoduty $ad",
+          "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
+        },
+        {
+          "name": "support",
+          "assertions": 331,
+          "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-support.log",
+          "exitCode": 0,
+          "logSHA256": "620440e07435c30d6050db4440414b35a1b382491488ada958b0158f4eaad23a",
+          "command": "dotnet run --project Tests/SupportJobs -c Release --no-restore -- --sqpack $sq",
+          "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
+        },
+        {
+          "name": "polygon",
+          "assertions": 33959,
+          "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-polygon.log",
+          "exitCode": 0,
+          "logSHA256": "2546ed745ca259ce8948a51e1cd5f07059720e08901dda4588e4fb7756ad1d48",
+          "command": "dotnet run --project Tests/PolygonQueries -c Release --no-restore",
+          "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
+        },
+        {
+          "name": "distance",
+          "assertions": 33963,
+          "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-distance.log",
+          "exitCode": 0,
+          "logSHA256": "a7f081b0d82fa184c25bef11d88b1cfcd5fb97cc7e099d5d52b4b99e1a2a31d2",
+          "command": "dotnet run --project Tests/PolygonQueries -c Release --no-build -- --distance-first",
+          "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
+        }
+      ],
+      "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1501\\正式源码清单.json",
+      "sourceManifestSHA256": "4033519d05d853d64ee6d7d0c0cdca9b464d45476a80d68e76dae85d17d54c36",
+      "sourceCommitMatchesManifest": true,
+      "zipSHA256": "68e5852e182dfa9cc55dd7375fe47579e708a2f10be658f2afdd3d76b4fdebca",
+      "package": {
+        "Author": "veyn&Sumomo",
+        "Name": "Boss Mod",
+        "InternalName": "BossMod",
+        "AssemblyVersion": "7.5.8.1501",
+        "Description": "Integrated Boss encounter toolkit with radar, mechanic hints, and combat assistance.",
+        "ApplicableVersion": "any",
+        "RepoUrl": "https://github.com/SumomoAkihime/ffxiv_bossmod",
+        "Tags": [
+          "combat",
+          "boss",
+          "dodge",
+          "mechanics",
+          "pve",
+          "raids",
+          "trials"
+        ],
+        "DalamudApiLevel": 15,
+        "LoadRequiredState": 0,
+        "LoadSync": false,
+        "CanUnloadAsync": false,
+        "LoadPriority": 0,
+        "ImageUrls": [
+          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image1.png",
+          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image2.png",
+          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image3.png"
+        ],
+        "IconUrl": "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/icon.png",
+        "Punchline": "Boss encounter helper with radar and mechanic hints",
+        "AcceptsFeedback": true
+      },
+      "movementAndIPCAssertions": 2968,
+      "registeredIPCInterfaces": 78,
+      "supportJobsRun": true,
+      "supportJobsAssertions": 331,
+      "polygonDefaultAssertions": 33959,
+      "polygonDistanceFirstAssertions": 33963,
+      "totalOfflineAssertions": 71221,
+      "environment": {
+        "DALAMUD_HOME": "D:\\mod-source\\_dalamud_tmp",
+        "sqpack": "D:/最终幻想XIV/game/sqpack",
+        "sdk": "10.0.203",
+        "autoDuty": "53f4e7400f9791f4534f803a2ec2d2ff709375ba"
+      },
+      "gameTestRun": false,
+      "replayTestRun": false,
+      "visualTestRun": false,
+      "actualPluginIntegrationTestRun": false,
+      "gameTest": "实机循环与移动、AutoDuty 和 vnavmesh 联动、热键栏及雷达表现待验证。",
+      "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1501",
+      "staticChecks": {
+        "projectRules": 0,
+        "protectedSourceFilesUnchanged": 40,
+        "gitDiffCheck": 0,
+        "sourceCommitMatchesManifest": true,
+        "testCopiesMatch": true
+      },
+      "sourceRepositoryCommit": "011b401c1810ce84e521f2ce73f7022c68ffe7bd",
+      "distributionRepositoryCommit": "7da80179fc88482672cb4a7d9b52f2470948ec69",
+      "published": true
     }
   ],
   "lastValidation": {
-    "date": "2026-12-05",
-    "version": "7.5.8.1402",
-    "localCommit": "6233e954e307e792f6eaf5558a57b9fa2fd3a4c1",
-    "sourceCodeCommit": "6233e954e307e792f6eaf5558a57b9fa2fd3a4c1",
-    "buildGitHead": "6233e954e307e792f6eaf5558a57b9fa2fd3a4c1",
-    "sourceCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
-    "sourceTag": "7.5.8.14",
-    "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
-    "awgilTag": "v7.5.8.14",
+    "date": "2026-12-17",
+    "version": "7.5.8.1501",
+    "localCommit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+    "sourceCodeCommit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+    "buildGitHead": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+    "sourceCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "sourceTag": "7.5.8.15",
+    "awgilCommit": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+    "awgilTag": "v7.5.8.26",
     "releaseBuild": "零警告、零错误",
     "compiled": true,
     "offlineTestsRun": true,
-    "validationLevel": "Release构建与完整离线回归，实机待验证",
-    "releaseDLLSHA256": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
+    "validationLevel": "Release 构建及完整离线回归通过，实机待验证",
+    "releaseDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd",
     "runtimeDependencies": {
-      "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
+      "BossMod.dll": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd",
       "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
       "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
     },
     "testHarnesses": {
-      "RotationMovement": "46e3032c9239de11d54cd93650b52bac4fc1d50bf051b2de63211d380bfdb545",
-      "SupportJobs": "4b1838d15086581f4a20131e834c549ec877571d05ad3e0a41e1b59eed747cfa",
-      "PolygonQueries": "8f63fd24b2f59b8a332bca35380b9a117584ca2f888b8ae3e655539158b5c953"
+      "RotationMovement": "e8915052ea84cf2fdff67563c07416f7d2297c11a0d56aa07289c80442d6d7d4",
+      "SupportJobs": "cc7a85645f904596a2ba78ec953db5b4a3a5805b52cb703fe75a6f4582adf4dd",
+      "PolygonQueries": "84e59a4d8327477898c122545c1a3efcf33c5d6c57f3129015d5a511d09b3c6c"
     },
     "checks": [
       {
-        "command": [
-          "dotnet",
-          "run",
-          "--project",
-          "Tests/RotationMovement",
-          "-c",
-          "Release",
-          "--",
-          "--sqpack",
-          "D:/最终幻想XIV/game/sqpack"
-        ],
+        "name": "rotation",
+        "assertions": 2968,
+        "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-rotation.log",
         "exitCode": 0,
-        "assertions": 2522,
-        "log": "D:\\mod-source\\outputs\\release-7.5.8.1402\\rotation.log",
-        "logSHA256": "d368f6db122e873a6521d12b58c0c0af148b2853dbf988924e5bd26b483149f6",
-        "runtimeDependencies": {
-          "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-        }
+        "logSHA256": "5ca8cbb41486bd900252ff637acfeca9e2300503af08bc421400b266c76e9aea",
+        "command": "dotnet run --project Tests/RotationMovement -c Release --no-restore -- --sqpack $sq --autoduty $ad",
+        "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
       },
       {
-        "command": [
-          "dotnet",
-          "run",
-          "--project",
-          "Tests/SupportJobs",
-          "-c",
-          "Release",
-          "--",
-          "--sqpack",
-          "D:/最终幻想XIV/game/sqpack"
-        ],
-        "exitCode": 0,
+        "name": "support",
         "assertions": 331,
-        "log": "D:\\mod-source\\outputs\\release-7.5.8.1402\\support.log",
+        "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-support.log",
+        "exitCode": 0,
         "logSHA256": "620440e07435c30d6050db4440414b35a1b382491488ada958b0158f4eaad23a",
-        "runtimeDependencies": {
-          "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-        }
+        "command": "dotnet run --project Tests/SupportJobs -c Release --no-restore -- --sqpack $sq",
+        "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
       },
       {
-        "command": [
-          "dotnet",
-          "run",
-          "--project",
-          "Tests/PolygonQueries",
-          "-c",
-          "Release"
-        ],
-        "exitCode": 0,
+        "name": "polygon",
         "assertions": 33959,
-        "log": "D:\\mod-source\\outputs\\release-7.5.8.1402\\polygon.log",
+        "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-polygon.log",
+        "exitCode": 0,
         "logSHA256": "2546ed745ca259ce8948a51e1cd5f07059720e08901dda4588e4fb7756ad1d48",
-        "runtimeDependencies": {
-          "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-        }
+        "command": "dotnet run --project Tests/PolygonQueries -c Release --no-restore",
+        "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
       },
       {
-        "command": [
-          "dotnet",
-          "run",
-          "--project",
-          "Tests/PolygonQueries",
-          "-c",
-          "Release",
-          "--no-build",
-          "--",
-          "--distance-first"
-        ],
-        "exitCode": 0,
+        "name": "distance",
         "assertions": 33963,
-        "log": "D:\\mod-source\\outputs\\release-7.5.8.1402\\polygon-distance.log",
+        "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-distance.log",
+        "exitCode": 0,
         "logSHA256": "a7f081b0d82fa184c25bef11d88b1cfcd5fb97cc7e099d5d52b4b99e1a2a31d2",
-        "runtimeDependencies": {
-          "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-        }
+        "command": "dotnet run --project Tests/PolygonQueries -c Release --no-build -- --distance-first",
+        "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
       }
     ],
-    "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1402\\源码清单.json",
-    "sourceManifestSHA256": "b6985eb8491482ef540ba121e4e0ad8489f54ef0df0fa69c1ad1c0b6e5256eea",
-    "testManifestSHA256": "b89c1d7d758cd8397f4a7e81821b3961c8f0256b11beaafa044694bedd7407f1",
+    "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1501\\正式源码清单.json",
+    "sourceManifestSHA256": "4033519d05d853d64ee6d7d0c0cdca9b464d45476a80d68e76dae85d17d54c36",
     "sourceCommitMatchesManifest": true,
-    "zipSHA256": "baf16e01c8c80d147ddb926feb0c6aff6c8e60b691d0da4fa6f14f796aa891d9",
+    "zipSHA256": "68e5852e182dfa9cc55dd7375fe47579e708a2f10be658f2afdd3d76b4fdebca",
     "package": {
-      "files": {
-        "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-        "BossMod.json": "fc0bb24adbe182e9c4b9fcd54f13807efc5445460d26dc111df45c5734322a4e",
-        "BossMod.pdb": "a4d34ed3dd9db580d04e7ee67db5442004ba199d43e6a5bb9d243b34bc181692",
-        "DefaultRotationPresets.json": "57068b5eebe229221e45a72168ad82c4cf175885d6d08756bba2ee78830988b6",
-        "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-        "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-      },
-      "metadata": {
-        "Author": "veyn&Sumomo",
-        "Name": "Boss Mod",
-        "InternalName": "BossMod",
-        "AssemblyVersion": "7.5.8.1402",
-        "Description": "Integrated Boss encounter toolkit with radar, mechanic hints, and combat assistance.",
-        "ApplicableVersion": "any",
-        "RepoUrl": "https://github.com/SumomoAkihime/ffxiv_bossmod",
-        "Tags": [
-          "combat",
-          "boss",
-          "dodge",
-          "mechanics",
-          "pve",
-          "raids",
-          "trials"
-        ],
-        "DalamudApiLevel": 15,
-        "LoadRequiredState": 0,
-        "LoadSync": false,
-        "CanUnloadAsync": false,
-        "LoadPriority": 0,
-        "ImageUrls": [
-          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image1.png",
-          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image2.png",
-          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image3.png"
-        ],
-        "IconUrl": "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/icon.png",
-        "Punchline": "Boss encounter helper with radar and mechanic hints",
-        "AcceptsFeedback": true
-      },
-      "assemblyName": "BossMod",
-      "assemblyVersion": "7.5.8.1402"
+      "Author": "veyn&Sumomo",
+      "Name": "Boss Mod",
+      "InternalName": "BossMod",
+      "AssemblyVersion": "7.5.8.1501",
+      "Description": "Integrated Boss encounter toolkit with radar, mechanic hints, and combat assistance.",
+      "ApplicableVersion": "any",
+      "RepoUrl": "https://github.com/SumomoAkihime/ffxiv_bossmod",
+      "Tags": [
+        "combat",
+        "boss",
+        "dodge",
+        "mechanics",
+        "pve",
+        "raids",
+        "trials"
+      ],
+      "DalamudApiLevel": 15,
+      "LoadRequiredState": 0,
+      "LoadSync": false,
+      "CanUnloadAsync": false,
+      "LoadPriority": 0,
+      "ImageUrls": [
+        "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image1.png",
+        "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image2.png",
+        "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image3.png"
+      ],
+      "IconUrl": "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/icon.png",
+      "Punchline": "Boss encounter helper with radar and mechanic hints",
+      "AcceptsFeedback": true
     },
-    "movementAndIPCAssertions": 2522,
-    "newDotAssertions": 91,
+    "movementAndIPCAssertions": 2968,
     "registeredIPCInterfaces": 78,
     "supportJobsRun": true,
     "supportJobsAssertions": 331,
     "polygonDefaultAssertions": 33959,
     "polygonDistanceFirstAssertions": 33963,
-    "totalOfflineAssertions": 70775,
-    "sdkAssemblies": {
-      "Dalamud.dll": "7a4504ca78557b0cbd073e44ef6a4d81ccb15043795c17e9e9dea50be3a761cc",
-      "Dalamud.Bindings.ImGui.dll": "e6d48cb249152c9667df16da5c0e0b7b652437422bd52f9de23853b57ccb398a",
-      "FFXIVClientStructs.dll": "4c90a20c30556df993e2383a4926f0c91f70519fa70021b0dd23fab8fceb9005",
-      "Lumina.dll": "576fb020c87598753f2a460f15fe47dd81921ffc90978169048707761f04cf28",
-      "Lumina.Excel.dll": "5be5c95f6d6f5887ba7ef9913e99728f029629673a6cc5c21fc44cef2e3523cd"
-    },
+    "totalOfflineAssertions": 71221,
     "environment": {
-      "DALAMUD_HOME": "D:/mod-source/_dalamud_tmp",
-      "sqpack": "D:/最终幻想XIV/game/sqpack"
+      "DALAMUD_HOME": "D:\\mod-source\\_dalamud_tmp",
+      "sqpack": "D:/最终幻想XIV/game/sqpack",
+      "sdk": "10.0.203",
+      "autoDuty": "53f4e7400f9791f4534f803a2ec2d2ff709375ba"
     },
     "gameTestRun": false,
     "replayTestRun": false,
     "visualTestRun": false,
     "actualPluginIntegrationTestRun": false,
-    "gameTest": "贤者目标变化后的均衡恢复、多职业实机循环、WrathCombo联动及既有界面/QTE待实测。",
-    "published": true,
-    "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1402",
+    "gameTest": "实机循环与移动、AutoDuty 和 vnavmesh 联动、热键栏及雷达表现待验证。",
+    "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1501",
     "staticChecks": {
       "projectRules": 0,
-      "changedCSharpFilesChecked": 49,
       "protectedSourceFilesUnchanged": 40,
       "gitDiffCheck": 0,
       "sourceCommitMatchesManifest": true,
-      "testCopiesMatch": true,
-      "priorWorktreeFilesPreserved": 33,
-      "towerAndMapFilesPreserved": 433
+      "testCopiesMatch": true
     },
-    "sourceRepositoryCommit": "ccfe73b65565b27d63d05a16b35b3facb5fae47e",
-    "distributionRepositoryCommit": "31dc7022986335d45e0f206238277b512ec05786"
+    "sourceRepositoryCommit": "011b401c1810ce84e521f2ce73f7022c68ffe7bd",
+    "distributionRepositoryCommit": "7da80179fc88482672cb4a7d9b52f2470948ec69",
+    "published": true
   },
   "lastRelease": {
-    "date": "2026-12-05",
-    "version": "7.5.8.1402",
-    "localCommit": "6233e954e307e792f6eaf5558a57b9fa2fd3a4c1",
-    "sourceCodeCommit": "6233e954e307e792f6eaf5558a57b9fa2fd3a4c1",
-    "buildGitHead": "6233e954e307e792f6eaf5558a57b9fa2fd3a4c1",
-    "sourceCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
-    "sourceTag": "7.5.8.14",
-    "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
-    "awgilTag": "v7.5.8.14",
+    "date": "2026-12-17",
+    "version": "7.5.8.1501",
+    "localCommit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+    "sourceCodeCommit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+    "buildGitHead": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+    "sourceCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "sourceTag": "7.5.8.15",
+    "awgilCommit": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+    "awgilTag": "v7.5.8.26",
     "releaseBuild": "零警告、零错误",
     "compiled": true,
     "offlineTestsRun": true,
-    "validationLevel": "Release构建与完整离线回归，实机待验证",
-    "releaseDLLSHA256": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
+    "validationLevel": "Release 构建及完整离线回归通过，实机待验证",
+    "releaseDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd",
     "runtimeDependencies": {
-      "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
+      "BossMod.dll": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd",
       "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
       "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
     },
     "testHarnesses": {
-      "RotationMovement": "46e3032c9239de11d54cd93650b52bac4fc1d50bf051b2de63211d380bfdb545",
-      "SupportJobs": "4b1838d15086581f4a20131e834c549ec877571d05ad3e0a41e1b59eed747cfa",
-      "PolygonQueries": "8f63fd24b2f59b8a332bca35380b9a117584ca2f888b8ae3e655539158b5c953"
+      "RotationMovement": "e8915052ea84cf2fdff67563c07416f7d2297c11a0d56aa07289c80442d6d7d4",
+      "SupportJobs": "cc7a85645f904596a2ba78ec953db5b4a3a5805b52cb703fe75a6f4582adf4dd",
+      "PolygonQueries": "84e59a4d8327477898c122545c1a3efcf33c5d6c57f3129015d5a511d09b3c6c"
     },
     "checks": [
       {
-        "command": [
-          "dotnet",
-          "run",
-          "--project",
-          "Tests/RotationMovement",
-          "-c",
-          "Release",
-          "--",
-          "--sqpack",
-          "D:/最终幻想XIV/game/sqpack"
-        ],
+        "name": "rotation",
+        "assertions": 2968,
+        "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-rotation.log",
         "exitCode": 0,
-        "assertions": 2522,
-        "log": "D:\\mod-source\\outputs\\release-7.5.8.1402\\rotation.log",
-        "logSHA256": "d368f6db122e873a6521d12b58c0c0af148b2853dbf988924e5bd26b483149f6",
-        "runtimeDependencies": {
-          "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-        }
+        "logSHA256": "5ca8cbb41486bd900252ff637acfeca9e2300503af08bc421400b266c76e9aea",
+        "command": "dotnet run --project Tests/RotationMovement -c Release --no-restore -- --sqpack $sq --autoduty $ad",
+        "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
       },
       {
-        "command": [
-          "dotnet",
-          "run",
-          "--project",
-          "Tests/SupportJobs",
-          "-c",
-          "Release",
-          "--",
-          "--sqpack",
-          "D:/最终幻想XIV/game/sqpack"
-        ],
-        "exitCode": 0,
+        "name": "support",
         "assertions": 331,
-        "log": "D:\\mod-source\\outputs\\release-7.5.8.1402\\support.log",
+        "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-support.log",
+        "exitCode": 0,
         "logSHA256": "620440e07435c30d6050db4440414b35a1b382491488ada958b0158f4eaad23a",
-        "runtimeDependencies": {
-          "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-        }
+        "command": "dotnet run --project Tests/SupportJobs -c Release --no-restore -- --sqpack $sq",
+        "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
       },
       {
-        "command": [
-          "dotnet",
-          "run",
-          "--project",
-          "Tests/PolygonQueries",
-          "-c",
-          "Release"
-        ],
-        "exitCode": 0,
+        "name": "polygon",
         "assertions": 33959,
-        "log": "D:\\mod-source\\outputs\\release-7.5.8.1402\\polygon.log",
+        "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-polygon.log",
+        "exitCode": 0,
         "logSHA256": "2546ed745ca259ce8948a51e1cd5f07059720e08901dda4588e4fb7756ad1d48",
-        "runtimeDependencies": {
-          "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-        }
+        "command": "dotnet run --project Tests/PolygonQueries -c Release --no-restore",
+        "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
       },
       {
-        "command": [
-          "dotnet",
-          "run",
-          "--project",
-          "Tests/PolygonQueries",
-          "-c",
-          "Release",
-          "--no-build",
-          "--",
-          "--distance-first"
-        ],
-        "exitCode": 0,
+        "name": "distance",
         "assertions": 33963,
-        "log": "D:\\mod-source\\outputs\\release-7.5.8.1402\\polygon-distance.log",
+        "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-distance.log",
+        "exitCode": 0,
         "logSHA256": "a7f081b0d82fa184c25bef11d88b1cfcd5fb97cc7e099d5d52b4b99e1a2a31d2",
-        "runtimeDependencies": {
-          "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-          "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-          "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-        }
+        "command": "dotnet run --project Tests/PolygonQueries -c Release --no-build -- --distance-first",
+        "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
       }
     ],
-    "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1402\\源码清单.json",
-    "sourceManifestSHA256": "b6985eb8491482ef540ba121e4e0ad8489f54ef0df0fa69c1ad1c0b6e5256eea",
-    "testManifestSHA256": "b89c1d7d758cd8397f4a7e81821b3961c8f0256b11beaafa044694bedd7407f1",
+    "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1501\\正式源码清单.json",
+    "sourceManifestSHA256": "4033519d05d853d64ee6d7d0c0cdca9b464d45476a80d68e76dae85d17d54c36",
     "sourceCommitMatchesManifest": true,
-    "zipSHA256": "baf16e01c8c80d147ddb926feb0c6aff6c8e60b691d0da4fa6f14f796aa891d9",
+    "zipSHA256": "68e5852e182dfa9cc55dd7375fe47579e708a2f10be658f2afdd3d76b4fdebca",
     "package": {
-      "files": {
-        "BossMod.dll": "112dd6abe3f71cb33337284ae29c1019add4ad996ec692c7b553c7ae76658add",
-        "BossMod.json": "fc0bb24adbe182e9c4b9fcd54f13807efc5445460d26dc111df45c5734322a4e",
-        "BossMod.pdb": "a4d34ed3dd9db580d04e7ee67db5442004ba199d43e6a5bb9d243b34bc181692",
-        "DefaultRotationPresets.json": "57068b5eebe229221e45a72168ad82c4cf175885d6d08756bba2ee78830988b6",
-        "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
-        "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
-      },
-      "metadata": {
-        "Author": "veyn&Sumomo",
-        "Name": "Boss Mod",
-        "InternalName": "BossMod",
-        "AssemblyVersion": "7.5.8.1402",
-        "Description": "Integrated Boss encounter toolkit with radar, mechanic hints, and combat assistance.",
-        "ApplicableVersion": "any",
-        "RepoUrl": "https://github.com/SumomoAkihime/ffxiv_bossmod",
-        "Tags": [
-          "combat",
-          "boss",
-          "dodge",
-          "mechanics",
-          "pve",
-          "raids",
-          "trials"
-        ],
-        "DalamudApiLevel": 15,
-        "LoadRequiredState": 0,
-        "LoadSync": false,
-        "CanUnloadAsync": false,
-        "LoadPriority": 0,
-        "ImageUrls": [
-          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image1.png",
-          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image2.png",
-          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image3.png"
-        ],
-        "IconUrl": "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/icon.png",
-        "Punchline": "Boss encounter helper with radar and mechanic hints",
-        "AcceptsFeedback": true
-      },
-      "assemblyName": "BossMod",
-      "assemblyVersion": "7.5.8.1402"
+      "Author": "veyn&Sumomo",
+      "Name": "Boss Mod",
+      "InternalName": "BossMod",
+      "AssemblyVersion": "7.5.8.1501",
+      "Description": "Integrated Boss encounter toolkit with radar, mechanic hints, and combat assistance.",
+      "ApplicableVersion": "any",
+      "RepoUrl": "https://github.com/SumomoAkihime/ffxiv_bossmod",
+      "Tags": [
+        "combat",
+        "boss",
+        "dodge",
+        "mechanics",
+        "pve",
+        "raids",
+        "trials"
+      ],
+      "DalamudApiLevel": 15,
+      "LoadRequiredState": 0,
+      "LoadSync": false,
+      "CanUnloadAsync": false,
+      "LoadPriority": 0,
+      "ImageUrls": [
+        "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image1.png",
+        "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image2.png",
+        "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image3.png"
+      ],
+      "IconUrl": "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/icon.png",
+      "Punchline": "Boss encounter helper with radar and mechanic hints",
+      "AcceptsFeedback": true
     },
-    "movementAndIPCAssertions": 2522,
-    "newDotAssertions": 91,
+    "movementAndIPCAssertions": 2968,
     "registeredIPCInterfaces": 78,
     "supportJobsRun": true,
     "supportJobsAssertions": 331,
     "polygonDefaultAssertions": 33959,
     "polygonDistanceFirstAssertions": 33963,
-    "totalOfflineAssertions": 70775,
-    "sdkAssemblies": {
-      "Dalamud.dll": "7a4504ca78557b0cbd073e44ef6a4d81ccb15043795c17e9e9dea50be3a761cc",
-      "Dalamud.Bindings.ImGui.dll": "e6d48cb249152c9667df16da5c0e0b7b652437422bd52f9de23853b57ccb398a",
-      "FFXIVClientStructs.dll": "4c90a20c30556df993e2383a4926f0c91f70519fa70021b0dd23fab8fceb9005",
-      "Lumina.dll": "576fb020c87598753f2a460f15fe47dd81921ffc90978169048707761f04cf28",
-      "Lumina.Excel.dll": "5be5c95f6d6f5887ba7ef9913e99728f029629673a6cc5c21fc44cef2e3523cd"
-    },
+    "totalOfflineAssertions": 71221,
     "environment": {
-      "DALAMUD_HOME": "D:/mod-source/_dalamud_tmp",
-      "sqpack": "D:/最终幻想XIV/game/sqpack"
+      "DALAMUD_HOME": "D:\\mod-source\\_dalamud_tmp",
+      "sqpack": "D:/最终幻想XIV/game/sqpack",
+      "sdk": "10.0.203",
+      "autoDuty": "53f4e7400f9791f4534f803a2ec2d2ff709375ba"
     },
     "gameTestRun": false,
     "replayTestRun": false,
     "visualTestRun": false,
     "actualPluginIntegrationTestRun": false,
-    "gameTest": "贤者目标变化后的均衡恢复、多职业实机循环、WrathCombo联动及既有界面/QTE待实测。",
-    "published": true,
-    "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1402",
+    "gameTest": "实机循环与移动、AutoDuty 和 vnavmesh 联动、热键栏及雷达表现待验证。",
+    "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1501",
     "staticChecks": {
       "projectRules": 0,
-      "changedCSharpFilesChecked": 49,
       "protectedSourceFilesUnchanged": 40,
       "gitDiffCheck": 0,
       "sourceCommitMatchesManifest": true,
-      "testCopiesMatch": true,
-      "priorWorktreeFilesPreserved": 33,
-      "towerAndMapFilesPreserved": 433
+      "testCopiesMatch": true
     },
-    "sourceRepositoryCommit": "ccfe73b65565b27d63d05a16b35b3facb5fae47e",
-    "distributionRepositoryCommit": "31dc7022986335d45e0f206238277b512ec05786",
-    "author": "veyn&Sumomo",
-    "rebornTag": "7.5.8.14",
-    "rebornCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
-    "rebornReleaseCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
-    "pushed": true,
+    "sourceRepositoryCommit": "011b401c1810ce84e521f2ce73f7022c68ffe7bd",
+    "distributionRepositoryCommit": "7da80179fc88482672cb4a7d9b52f2470948ec69",
+    "published": true,
     "rawIndexVersion": "7.5.8.1402",
-    "committedZipHashesVerified": true,
     "rawIndexLastUpdate": 1796480209,
-    "rawCheckedUTC": "2026-12-05T14:19:42.269560+00:00",
-    "versionRule": "Reborn 7.5.8.14派生7.5.8.1401，本地热修复递增至7.5.8.1402",
-    "sourceCommitMeaning": "sourceCodeCommit为正式DLL构建源码，sourceRepositoryCommit包含相同源码和ZIP，发布证明提交另行记录元数据。"
+    "rawCheckedUTC": "2026-12-17T13:14:14.080694+00:00",
+    "author": "veyn&Sumomo",
+    "url": "https://raw.githubusercontent.com/SumomoAkihime/dalamud-plugin-repo/master/plugin-repo/repo.json?release=7.5.8.1501&t=1797513252990072300",
+    "githubMasterIndex": {
+      "indexBlob": "514d79272d45b652f191e324d02e951adad57912",
+      "version": "7.5.8.1501",
+      "lastUpdate": 1797512858
+    },
+    "rawIndexMatchesRelease": false,
+    "rawIndexStatus": "发布后按约定只查询一次，Raw 当时仍返回 7.5.8.1402。GitHub API 验证 master 索引已为 7.5.8.1501，Raw 更新尚未确认。",
+    "rebornTag": "7.5.8.15",
+    "rebornCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "rebornReleaseCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "pushed": true,
+    "committedZipHashesVerified": true,
+    "versionRule": "Reborn 7.5.8.15 派生 7.5.8.1501",
+    "sourceCommitMeaning": "sourceCodeCommit 为正式构建源码，sourceRepositoryCommit 包含同一源码和已验证的发布包。"
   },
   "lastIntegration": {
-    "date": "2026-12-05",
-    "commit": "6233e954e307e792f6eaf5558a57b9fa2fd3a4c1",
-    "sourceCommit": "3014155f0cd118ad3ba30028bf768f142b5c2232",
-    "awgilCommit": "6e74941cb3ad427f04422e98bb1eb348433d8098",
-    "validationLevel": "Release构建与完整离线回归，实机待验证",
-    "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1402",
-    "audit": "hotfix-20261205.json",
+    "date": "2026-12-17",
+    "commit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+    "sourceCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+    "awgilCommit": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+    "validationLevel": "Release 构建及完整离线回归通过，实机待验证",
+    "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1501",
+    "audit": "upstream-20261217.json",
     "published": true,
     "pushed": true,
-    "releaseVersion": "7.5.8.1402",
-    "publicationCommit": "ccfe73b65565b27d63d05a16b35b3facb5fae47e"
+    "releaseVersion": "7.5.8.1501",
+    "publicationCommit": "011b401c1810ce84e521f2ce73f7022c68ffe7bd"
   },
   "worktreeRepair": {
     "date": "2026-10-24",
@@ -2089,6 +2087,153 @@
       "rawCheckedUTC": "2026-12-05T14:19:42.269560+00:00",
       "versionRule": "Reborn 7.5.8.14派生7.5.8.1401，本地热修复递增至7.5.8.1402",
       "sourceCommitMeaning": "sourceCodeCommit为正式DLL构建源码，sourceRepositoryCommit包含相同源码和ZIP，发布证明提交另行记录元数据。"
+    },
+    {
+      "date": "2026-12-17",
+      "version": "7.5.8.1501",
+      "localCommit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+      "sourceCodeCommit": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+      "buildGitHead": "915e23ed4feaa13a7b2cc7a0d1e1bc24b5303b54",
+      "sourceCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+      "sourceTag": "7.5.8.15",
+      "awgilCommit": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "awgilTag": "v7.5.8.26",
+      "releaseBuild": "零警告、零错误",
+      "compiled": true,
+      "offlineTestsRun": true,
+      "validationLevel": "Release 构建及完整离线回归通过，实机待验证",
+      "releaseDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd",
+      "runtimeDependencies": {
+        "BossMod.dll": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd",
+        "RebornMaterial.dll": "378be0c22ada2c2c9b0ee188666b472ab81a482722b88a356ccb4edd7cb13ab5",
+        "TerraFX.Interop.Windows.dll": "150847982bdbd0c673951462a441f7bd3dba0623a729e06084c1699c9c81d7fe"
+      },
+      "testHarnesses": {
+        "RotationMovement": "e8915052ea84cf2fdff67563c07416f7d2297c11a0d56aa07289c80442d6d7d4",
+        "SupportJobs": "cc7a85645f904596a2ba78ec953db5b4a3a5805b52cb703fe75a6f4582adf4dd",
+        "PolygonQueries": "84e59a4d8327477898c122545c1a3efcf33c5d6c57f3129015d5a511d09b3c6c"
+      },
+      "checks": [
+        {
+          "name": "rotation",
+          "assertions": 2968,
+          "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-rotation.log",
+          "exitCode": 0,
+          "logSHA256": "5ca8cbb41486bd900252ff637acfeca9e2300503af08bc421400b266c76e9aea",
+          "command": "dotnet run --project Tests/RotationMovement -c Release --no-restore -- --sqpack $sq --autoduty $ad",
+          "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
+        },
+        {
+          "name": "support",
+          "assertions": 331,
+          "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-support.log",
+          "exitCode": 0,
+          "logSHA256": "620440e07435c30d6050db4440414b35a1b382491488ada958b0158f4eaad23a",
+          "command": "dotnet run --project Tests/SupportJobs -c Release --no-restore -- --sqpack $sq",
+          "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
+        },
+        {
+          "name": "polygon",
+          "assertions": 33959,
+          "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-polygon.log",
+          "exitCode": 0,
+          "logSHA256": "2546ed745ca259ce8948a51e1cd5f07059720e08901dda4588e4fb7756ad1d48",
+          "command": "dotnet run --project Tests/PolygonQueries -c Release --no-restore",
+          "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
+        },
+        {
+          "name": "distance",
+          "assertions": 33963,
+          "log": "D:\\mod-source\\outputs\\release-7.5.8.1501\\release-distance.log",
+          "exitCode": 0,
+          "logSHA256": "a7f081b0d82fa184c25bef11d88b1cfcd5fb97cc7e099d5d52b4b99e1a2a31d2",
+          "command": "dotnet run --project Tests/PolygonQueries -c Release --no-build -- --distance-first",
+          "runtimeDLLSHA256": "284d7b7fb3bda7fe168e1f903071417e1cf207fbe67af09c2e5fad970932cbcd"
+        }
+      ],
+      "sourceManifest": "D:\\mod-source\\outputs\\release-7.5.8.1501\\正式源码清单.json",
+      "sourceManifestSHA256": "4033519d05d853d64ee6d7d0c0cdca9b464d45476a80d68e76dae85d17d54c36",
+      "sourceCommitMatchesManifest": true,
+      "zipSHA256": "68e5852e182dfa9cc55dd7375fe47579e708a2f10be658f2afdd3d76b4fdebca",
+      "package": {
+        "Author": "veyn&Sumomo",
+        "Name": "Boss Mod",
+        "InternalName": "BossMod",
+        "AssemblyVersion": "7.5.8.1501",
+        "Description": "Integrated Boss encounter toolkit with radar, mechanic hints, and combat assistance.",
+        "ApplicableVersion": "any",
+        "RepoUrl": "https://github.com/SumomoAkihime/ffxiv_bossmod",
+        "Tags": [
+          "combat",
+          "boss",
+          "dodge",
+          "mechanics",
+          "pve",
+          "raids",
+          "trials"
+        ],
+        "DalamudApiLevel": 15,
+        "LoadRequiredState": 0,
+        "LoadSync": false,
+        "CanUnloadAsync": false,
+        "LoadPriority": 0,
+        "ImageUrls": [
+          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image1.png",
+          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image2.png",
+          "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/image3.png"
+        ],
+        "IconUrl": "https://raw.githubusercontent.com/SumomoAkihime/ffxiv_bossmod/master/Data/icon.png",
+        "Punchline": "Boss encounter helper with radar and mechanic hints",
+        "AcceptsFeedback": true
+      },
+      "movementAndIPCAssertions": 2968,
+      "registeredIPCInterfaces": 78,
+      "supportJobsRun": true,
+      "supportJobsAssertions": 331,
+      "polygonDefaultAssertions": 33959,
+      "polygonDistanceFirstAssertions": 33963,
+      "totalOfflineAssertions": 71221,
+      "environment": {
+        "DALAMUD_HOME": "D:\\mod-source\\_dalamud_tmp",
+        "sqpack": "D:/最终幻想XIV/game/sqpack",
+        "sdk": "10.0.203",
+        "autoDuty": "53f4e7400f9791f4534f803a2ec2d2ff709375ba"
+      },
+      "gameTestRun": false,
+      "replayTestRun": false,
+      "visualTestRun": false,
+      "actualPluginIntegrationTestRun": false,
+      "gameTest": "实机循环与移动、AutoDuty 和 vnavmesh 联动、热键栏及雷达表现待验证。",
+      "validationEvidence": "D:\\mod-source\\outputs\\release-7.5.8.1501",
+      "staticChecks": {
+        "projectRules": 0,
+        "protectedSourceFilesUnchanged": 40,
+        "gitDiffCheck": 0,
+        "sourceCommitMatchesManifest": true,
+        "testCopiesMatch": true
+      },
+      "sourceRepositoryCommit": "011b401c1810ce84e521f2ce73f7022c68ffe7bd",
+      "distributionRepositoryCommit": "7da80179fc88482672cb4a7d9b52f2470948ec69",
+      "published": true,
+      "rawIndexVersion": "7.5.8.1402",
+      "rawIndexLastUpdate": 1796480209,
+      "rawCheckedUTC": "2026-12-17T13:14:14.080694+00:00",
+      "author": "veyn&Sumomo",
+      "url": "https://raw.githubusercontent.com/SumomoAkihime/dalamud-plugin-repo/master/plugin-repo/repo.json?release=7.5.8.1501&t=1797513252990072300",
+      "githubMasterIndex": {
+        "indexBlob": "514d79272d45b652f191e324d02e951adad57912",
+        "version": "7.5.8.1501",
+        "lastUpdate": 1797512858
+      },
+      "rawIndexMatchesRelease": false,
+      "rawIndexStatus": "发布后按约定只查询一次，Raw 当时仍返回 7.5.8.1402。GitHub API 验证 master 索引已为 7.5.8.1501，Raw 更新尚未确认。",
+      "rebornTag": "7.5.8.15",
+      "rebornCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+      "rebornReleaseCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+      "pushed": true,
+      "committedZipHashesVerified": true,
+      "versionRule": "Reborn 7.5.8.15 派生 7.5.8.1501",
+      "sourceCommitMeaning": "sourceCodeCommit 为正式构建源码，sourceRepositoryCommit 包含同一源码和已验证的发布包。"
     }
   ],
   "stateMeaning": "source固定已检查上游目标；integrated与lastIntegration记录已提交整合；lastValidation绑定正式构建源码和DLL；lastRelease记录双仓制品发布。workingTreeIntegrationHistory与workingTreeValidationHistory保留提交前各阶段证据。",
@@ -2831,6 +2976,159 @@
       "published": false,
       "buildLog": "D:\\mod-source\\outputs\\dot-fix-20261205\\build-acceptance.log",
       "testHarnessSHA256": "4db57e7190c3a83f11a6276d112976ec34ce97bad506ac54ac04d186b9c61df6"
+    },
+    {
+      "date": "2026-12-09",
+      "baseCommit": "fabd2a132baa37bfabfa3b8e748cba8c15982016",
+      "sourceState": "未提交工作区",
+      "sourceManifestSHA256": "0c003953d8d37cbcf298bb06c3b3bbacf19ac8e5104f759aa88edac00850eff8",
+      "releaseDLLSHA256": "e737bf1286b6bca9ab9ebfa7be688321d61665902aa098864c436b77371cefc4",
+      "releaseBuild": {
+        "exitCode": 0,
+        "warnings": 0,
+        "errors": 0,
+        "log": "D:\\mod-source\\outputs\\sync-20261209\\build.log",
+        "logSHA256": "3398426d28caa3b182e728b631b5667f5b1d86617e953fa7038f52bdcd14f194"
+      },
+      "checks": [
+        {
+          "name": "rotation",
+          "exitCode": 0,
+          "assertions": 2739,
+          "log": "D:\\mod-source\\outputs\\sync-20261209\\rotation.log",
+          "logSHA256": "1f300dbedc5c580a49ffafb1f48917c4a7d51b478cee0ed8b864ebb25e06545b",
+          "runtimeDLLSHA256": "e737bf1286b6bca9ab9ebfa7be688321d61665902aa098864c436b77371cefc4"
+        },
+        {
+          "name": "support",
+          "exitCode": 0,
+          "assertions": 331,
+          "log": "D:\\mod-source\\outputs\\sync-20261209\\support.log",
+          "logSHA256": "620440e07435c30d6050db4440414b35a1b382491488ada958b0158f4eaad23a",
+          "runtimeDLLSHA256": "e737bf1286b6bca9ab9ebfa7be688321d61665902aa098864c436b77371cefc4"
+        },
+        {
+          "name": "polygon",
+          "exitCode": 0,
+          "assertions": 33959,
+          "log": "D:\\mod-source\\outputs\\sync-20261209\\polygon.log",
+          "logSHA256": "2546ed745ca259ce8948a51e1cd5f07059720e08901dda4588e4fb7756ad1d48",
+          "runtimeDLLSHA256": "e737bf1286b6bca9ab9ebfa7be688321d61665902aa098864c436b77371cefc4"
+        },
+        {
+          "name": "polygon-distance-first",
+          "exitCode": 0,
+          "assertions": 33963,
+          "log": "D:\\mod-source\\outputs\\sync-20261209\\polygon-distance-first.log",
+          "logSHA256": "a7f081b0d82fa184c25bef11d88b1cfcd5fb97cc7e099d5d52b4b99e1a2a31d2",
+          "runtimeDLLSHA256": "e737bf1286b6bca9ab9ebfa7be688321d61665902aa098864c436b77371cefc4"
+        }
+      ],
+      "totalAssertions": 70992,
+      "gameTestRun": false,
+      "actualPluginIntegrationTestRun": false,
+      "environment": {
+        "dotnetSDK": "10.0.203",
+        "DALAMUD_HOME": "D:/mod-source/_dalamud_tmp",
+        "sqpack": "D:/最终幻想XIV/game/sqpack"
+      },
+      "originalWorktreeFilesPreserved": 8,
+      "reviewedProtectedChanges": [
+        "BossMod/Modules/Dawntrail/Foray/ForkedTowerMagic/Normal/FTMN1TwoHeadedAevis/Buffet.cs",
+        "BossMod/Modules/Stormblood/Alliance/A33ThunderGod/A33ThunderGod.cs",
+        "BossMod/Modules/Stormblood/Alliance/A33ThunderGod/A33ThunderGodStates.cs",
+        "BossMod/Pathfinding/NavigationDecision.cs"
+      ],
+      "unchangedProtectedSources": 36,
+      "towerAndMapGitDiffEmpty": true,
+      "committed": false,
+      "pushed": false,
+      "published": false,
+      "staticChecks": {
+        "gitDiffCheck": 0,
+        "projectRules": 0,
+        "projectRulesLog": "D:\\mod-source\\outputs\\sync-20261209\\project-rules.log",
+        "projectRulesLogSHA256": "97d3e746004615eb8bd56913c7473404f8bc0cb1ff02e509a01fdd2105e431e6",
+        "protectedComparator": 1,
+        "reviewedProtectedChanges": 4
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "baseCommit": "fabd2a132baa37bfabfa3b8e748cba8c15982016",
+      "sourceState": "未提交工作区",
+      "sourceManifestSHA256": "7c301e4755f79f14793ef25b4927d163e465316e55b1c76cba927a3dc198fca4",
+      "releaseDLLSHA256": "a8461cb1647060934ab7bcac431f806af23f4055fc86eb9fe42c89ab1d025a86",
+      "releaseBuild": {
+        "exitCode": 0,
+        "warnings": 0,
+        "errors": 0,
+        "log": "D:\\mod-source\\outputs\\sync-20261217\\build.log",
+        "logSHA256": "890ea0c9a3b7c56e9f34bf9805633f63c1528a3b6272992fd002339c48657650"
+      },
+      "checks": [
+        {
+          "name": "rotation",
+          "exitCode": 0,
+          "assertions": 2822,
+          "log": "D:\\mod-source\\outputs\\sync-20261217\\rotation.log",
+          "logSHA256": "da556cc19d32f29eda53e6c37fb4bccb6bd9b2e414fdd7698c976823fafeec80",
+          "runtimeDLLSHA256": "a8461cb1647060934ab7bcac431f806af23f4055fc86eb9fe42c89ab1d025a86"
+        },
+        {
+          "name": "support",
+          "exitCode": 0,
+          "assertions": 331,
+          "log": "D:\\mod-source\\outputs\\sync-20261217\\support.log",
+          "logSHA256": "620440e07435c30d6050db4440414b35a1b382491488ada958b0158f4eaad23a",
+          "runtimeDLLSHA256": "a8461cb1647060934ab7bcac431f806af23f4055fc86eb9fe42c89ab1d025a86"
+        },
+        {
+          "name": "polygon",
+          "exitCode": 0,
+          "assertions": 33959,
+          "log": "D:\\mod-source\\outputs\\sync-20261217\\polygon.log",
+          "logSHA256": "2546ed745ca259ce8948a51e1cd5f07059720e08901dda4588e4fb7756ad1d48",
+          "runtimeDLLSHA256": "a8461cb1647060934ab7bcac431f806af23f4055fc86eb9fe42c89ab1d025a86"
+        },
+        {
+          "name": "polygon-distance-first",
+          "exitCode": 0,
+          "assertions": 33963,
+          "log": "D:\\mod-source\\outputs\\sync-20261217\\polygon-distance-first.log",
+          "logSHA256": "a7f081b0d82fa184c25bef11d88b1cfcd5fb97cc7e099d5d52b4b99e1a2a31d2",
+          "runtimeDLLSHA256": "a8461cb1647060934ab7bcac431f806af23f4055fc86eb9fe42c89ab1d025a86"
+        }
+      ],
+      "totalAssertions": 71075,
+      "newSpecializedAssertions": 83,
+      "projectRules": {
+        "exitCode": 0,
+        "log": "D:\\mod-source\\outputs\\sync-20261217\\project-rules.log",
+        "logSHA256": "0419b842d3be7e1b9b24cbedd8a7ed0f3cfcedf1848a012b4255fbe019378d71"
+      },
+      "protectedComparator": {
+        "exitCode": 0,
+        "files": 40,
+        "unchanged": true
+      },
+      "originalUserFiles": {
+        "count": 8,
+        "unchanged": true
+      },
+      "environment": {
+        "dalamudHome": "D:/mod-source/_dalamud_tmp",
+        "sqpack": "D:/最终幻想XIV/game/sqpack",
+        "powerShell": "7.7.0",
+        "sdk": "10.0.203"
+      },
+      "unverified": [
+        "实机热键栏图标、工具提示、执行目标与原布局恢复",
+        "按住连发和客户端Hook签名",
+        "中文界面布局与实际点击",
+        "雷达随机分支、时间轴及新增死宣/击退实机结算",
+        "外部插件和vnavmesh实际联动"
+      ]
     }
   ],
   "workingTreeIntegrationHistory": [
@@ -2863,6 +3161,32 @@
       "sourceManifestSHA256": "35e1966761e2e976555313beb5820571e6a3bc623c87a8f19b415246ab0bb807",
       "audit": "upstream-20261203.json",
       "validationEvidence": "D:\\mod-source\\outputs\\sync-20261203",
+      "committed": false,
+      "pushed": false,
+      "published": false
+    },
+    {
+      "date": "2026-12-09",
+      "baseCommit": "fabd2a132baa37bfabfa3b8e748cba8c15982016",
+      "rebornCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+      "awgilCommit": "e1da3f58d13b0da1ebfe8b4d96495bf40f382e26",
+      "sourceState": "未提交工作区",
+      "sourceManifestSHA256": "0c003953d8d37cbcf298bb06c3b3bbacf19ac8e5104f759aa88edac00850eff8",
+      "audit": "upstream-20261209.json",
+      "validationEvidence": "D:\\mod-source\\outputs\\sync-20261209",
+      "committed": false,
+      "pushed": false,
+      "published": false
+    },
+    {
+      "date": "2026-12-17",
+      "baseCommit": "fabd2a132baa37bfabfa3b8e748cba8c15982016",
+      "rebornCommit": "30dea8fa2589a7c1a0fcc6ee1a3a640ac5d9959f",
+      "awgilCommit": "6af9776696d121cc294f46dba3c96b5027b82b5a",
+      "sourceState": "未提交工作区",
+      "sourceManifestSHA256": "7c301e4755f79f14793ef25b4927d163e465316e55b1c76cba927a3dc198fca4",
+      "audit": "upstream-20261217.json",
+      "validationEvidence": "D:\\mod-source\\outputs\\sync-20261217",
       "committed": false,
       "pushed": false,
       "published": false
