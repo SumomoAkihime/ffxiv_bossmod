@@ -97,8 +97,13 @@ internal sealed class FoldHost : RebornPanelWindow
         }
     }
 
+    private bool _disposed;
+
     protected override void Dispose(bool disposing)
     {
+        if (_disposed)
+            return;
+        _disposed = true;
         base.Dispose(disposing);
         var system = Service.WindowSystem;
         if (system != null && !IsRegistered(system, _inner))

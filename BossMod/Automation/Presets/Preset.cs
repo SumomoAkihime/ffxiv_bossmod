@@ -8,6 +8,8 @@ namespace BossMod.Autorotation;
 [JsonConverter(typeof(JsonPresetConverter))]
 public sealed record class Preset(string Name)
 {
+    internal bool IncompleteImport;
+
     public enum Modifier
     {
         None = 0,
@@ -38,6 +40,28 @@ public sealed record class Preset(string Name)
 
     public string Name = Name;
     public List<ModuleSettings> Modules = [];
+
+    public static Preset? Compose(IReadOnlyList<Preset> selection)
+    {
+        if (selection.Count < 2)
+            return selection.Count == 0 ? null : selection[0];
+
+        // Keep the original module settings, including IPC overrides received after activation.
+        var combined = new Preset(string.Join(", ", selection.Select(p => p.Name)));
+        var hasMovement = false;
+        foreach (var p in selection)
+            foreach (var m in p.Modules)
+            {
+                if (m.Type == typeof(MiscAI.NormalMovement))
+                {
+                    if (hasMovement)
+                        continue;
+                    hasMovement = true;
+                }
+                combined.Modules.Add(m);
+            }
+        return combined;
+    }
 
     public Preset MakeClone(bool includeTransient)
     {
@@ -140,6 +164,7 @@ public class JsonPresetConverter : JsonConverter<Preset>
             var mt = RotationModuleRegistry.FindType(jm.Name);
             if (mt == null || !RotationModuleRegistry.Modules.TryGetValue(mt, out var md))
             {
+                res.IncompleteImport = true;
                 Service.Log($"Error while deserializing preset {res.Name}: failed to find module {jm.Name}");
                 continue;
             }
@@ -154,6 +179,7 @@ public class JsonPresetConverter : JsonConverter<Preset>
                 s.Track = md.Definition.Configs.FindIndex(s => s.InternalName == trackName);
                 if (s.Track < 0)
                 {
+                    res.IncompleteImport = true;
                     Service.Log($"Error while deserializing preset {res.Name}: failed to find track {trackName} in module {jm.Name}");
                     continue;
                 }
@@ -161,15 +187,18 @@ public class JsonPresetConverter : JsonConverter<Preset>
                 switch (md.Definition.Configs[s.Track])
                 {
                     case StrategyConfigTrack cfgTrack:
-                        var optionName = js.GetProperty(nameof(StrategyValueTrack.Option)).GetString() ?? "";
+                        var optionName = PlanPresetConverter.RenameLegacyOption(jm.Name, trackName, js.GetProperty(nameof(StrategyValueTrack.Option)).GetString() ?? "");
                         var t = new StrategyValueTrack
                         {
                             Option = cfgTrack.Options.FindIndex(o => o.InternalName == optionName)
                         };
+                        if (t.Option < 0 && MiscAI.ProximityRange.IsModule(mt) && trackName == "range")
+                            t.Option = MiscAI.ProximityRange.Parse(optionName);
                         s.Value = t;
 
                         if (t.Option < 0)
                         {
+                            res.IncompleteImport = true;
                             Service.Log($"Error while deserializing preset {res.Name}: failed to find option {optionName} in track {trackName} in module {jm.Name}");
                             continue;
                         }

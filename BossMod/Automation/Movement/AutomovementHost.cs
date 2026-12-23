@@ -16,8 +16,13 @@ sealed class AutomovementHost : IRotationModuleHost, IDisposable
     public DateTime CombatStart { get; private set; }
     public LineOfSightFix? LoSFix => _los.Fix;
 
-    public AutomovementHost(WorldState ws, AIHints hints, BossModuleManager bmm, Func<bool> wantsLoSFix)
+    private readonly PlanManager _planner;
+    public PlanExecution? Planner => _planner.PlanSuspended ? null : _planner.Planner;
+    public (DateTime Time, ActorCastEvent? Data) LastCast => _planner.LastCast;
+
+    public AutomovementHost(PlanManager planner, WorldState ws, AIHints hints, BossModuleManager bmm, Func<bool> wantsLoSFix)
     {
+        _planner = planner;
         WorldState = ws;
         Bossmods = bmm;
         Hints = hints;

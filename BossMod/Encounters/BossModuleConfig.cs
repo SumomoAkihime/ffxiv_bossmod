@@ -199,7 +199,12 @@ public sealed class BossModuleConfig : ConfigNode
         _suppressedPrePullHintOIDs = null;
     }
 
-    public bool IsModuleEnabled(uint primaryActorOID) => !DisabledModuleOIDSet().Contains(primaryActorOID);
+    // IPC disables are independent of the persistent OID selection.
+    [JsonIgnore] internal HashSet<string> DisabledByIPC { get; } = new(StringComparer.Ordinal);
+
+    public bool IsModuleEnabled(uint primaryActorOID)
+        => !DisabledModuleOIDSet().Contains(primaryActorOID)
+            && (BossModuleRegistry.FindByOID(primaryActorOID) is not { } info || !DisabledByIPC.Contains(info.ModuleType.ToString()));
 
     public bool IncludeInSupportedFightControls(BossModuleRegistry.Info info)
         => info.Maturity != BossModuleInfo.Maturity.Dummy || MinMaturity == BossModuleInfo.Maturity.Dummy;

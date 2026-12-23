@@ -33,8 +33,16 @@ sealed class BeyondLimits : Components.GenericAOEs
         {
             return [];
         }
-        _aoe[0] = slot == _soaker ? new(_shapeSoak, pos, color: Colors.SafeFromAOE) : new(_shapeAvoid, pos);
+        _aoe[0] = slot == _soaker ? new(_shapeSoak, pos, color: Colors.SafeFromAOE, risky: false) : new(_shapeAvoid, pos);
         return _aoe;
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (_position is { } pos && _numBlockingCasts == 0 && slot >= 0 && slot == _soaker)
+            hints.AddForbiddenZone(new SDInvertedCircle(pos, 1f));
+        else
+            base.AddAIHints(slot, actor, assignment, hints);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)

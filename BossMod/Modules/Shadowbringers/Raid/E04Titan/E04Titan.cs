@@ -47,41 +47,55 @@ public enum AID : uint
     RightwardLandslide = 16640, // Boss->self, 3.0s cast, range 21 width 77 rect
 }
 
-sealed class VoiceOfTheLand(BossModule module) : Components.RaidwideCast(module, (uint)AID.VoiceOfTheLand);
-sealed class EarthenFury(BossModule module) : Components.RaidwideCast(module, (uint)AID.EarthenFuryAOE);
+class VoiceOfTheLand(BossModule module) : Components.RaidwideCast(module, (uint)AID.VoiceOfTheLand);
+class EarthenFury(BossModule module) : Components.RaidwideCast(module, (uint)AID.EarthenFuryAOE);
 
-sealed class EvilEarth(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.EvilEarthAOE, (uint)AID.Aftershock], new AOEShapeRect(10, 5));
+class EvilEarth(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.EvilEarthAOE, (uint)AID.Aftershock], new AOEShapeRect(10, 5))
+{
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        base.OnCastStarted(caster, spell);
+        SortHelpers.SortAOEByActivation(Casters);
+    }
 
-sealed class WeightOfTheLand(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WeightOfTheLandAOE, new AOEShapeRect(10, 5));
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        var aoes = CollectionsMarshal.AsSpan(Casters);
+        if (aoes.Length > 0)
+        {
+            var next = aoes[0].Activation.AddSeconds(0.5);
+            foreach (ref var aoe in aoes)
+                aoe.Color = aoe.Activation < next ? Colors.Danger : default;
+        }
+        return aoes;
+    }
+}
 
-sealed class Stonecrusher(BossModule module) : Components.BaitAwayCast(module, (uint)AID.Stonecrusher, new AOEShapeCircle(5), centerAtTarget: true);
+class WeightOfTheLand(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WeightOfTheLandAOE, new AOEShapeRect(10, 5));
 
-sealed class CrumblingDown(BossModule module) : Components.ProximityAOEs(module, (uint)AID.CrumblingDownAOE, 20);
+class Stonecrusher(BossModule module) : Components.BaitAwayCast(module, (uint)AID.Stonecrusher, new AOEShapeCircle(5), centerAtTarget: true);
 
-sealed class SeismicWave(BossModule module) : Components.GenericLineOfSightAOE(module, (uint)AID.SeismicWave, 100, false)
+class CrumblingDown(BossModule module) : Components.ProximityAOEs(module, (uint)AID.CrumblingDownAOE, 60);
+
+class SeismicWave(BossModule module) : Components.GenericLineOfSightAOE(module, (uint)AID.SeismicWave, 100, false)
 {
     private DateTime _activation;
 
+    private IEnumerable<Actor> IntactBoulders() => Module.Enemies((uint)OID.MassiveBoulder).Where(b => !b.IsDeadOrDestroyed && b.ModelState.AnimState2 == 0);
+
     private void Refresh()
     {
-        // intact boulders block the wave
-        var boulders = Module.Enemies((uint)OID.MassiveBoulder);
-        var blockers = new List<(WPos, float)>(boulders.Count);
-        for (var i = 0; i < boulders.Count; ++i)
-        {
-            var b = boulders[i];
-            if (!b.IsDeadOrDestroyed && b.ModelState.AnimState2 == 0)
-            {
-                blockers.Add((b.Position, 1.5f));
-            }
-        }
+        var blockers = IntactBoulders().Select(b => (b.Position, 1.5f)).ToList();
         if (blockers.Count == 0)
         {
             Modify(null, []);
+            Safezones.Clear();
             return;
         }
         var activation = Module.PrimaryActor.CastInfo?.Action.ID == (uint)AID.SeismicWave ? Module.CastFinishAt(Module.PrimaryActor.CastInfo) : _activation;
         Modify(Module.PrimaryActor.Position, blockers, activation);
+        Safezones.Clear();
+        AddSafezone(activation);
     }
 
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
@@ -97,6 +111,7 @@ sealed class SeismicWave(BossModule module) : Components.GenericLineOfSightAOE(m
     {
         if (spell.Action.ID == WatchedAction)
         {
+            _activation = Module.CastFinishAt(spell);
             Refresh();
         }
     }
@@ -108,39 +123,104 @@ sealed class SeismicWave(BossModule module) : Components.GenericLineOfSightAOE(m
             NumCasts++;
             _activation = default;
             Modify(null, []);
+            Safezones.Clear();
         }
     }
 
     public override void OnActorModelStateChange(Actor actor, byte modelState, byte animState1, byte animState2)
     {
         if (actor.OID == (uint)OID.MassiveBoulder)
-        {
             Refresh();
-        }
     }
 
     public override void OnActorDestroyed(Actor actor)
     {
         if (actor.OID == (uint)OID.MassiveBoulder)
-        {
             Refresh();
+    }
+}
+
+class Geocrush(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.Geocrush, 20)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var s in ActiveKnockbacks(slot, actor))
+        {
+            if (IsImmune(slot, s.Activation))
+                continue;
+            var origin = s.Origin;
+            var dist = s.Distance;
+            var center = Arena.Center;
+            var toCenter = (center - origin).LengthSq() > 0.01f ? (center - origin).Normalized() : new WDir(0, -1);
+            hints.AddForbiddenZone(new SDInvertedCircle(origin + 2.5f * toCenter, 4), s.Activation);
+            hints.AddForbiddenZone(new PredictedDanger(p =>
+            {
+                var dest = AwayFromSource(p, origin, dist);
+                return dest.X is < 80 or > 120 || dest.Z is < 80 or > 120;
+            }), s.Activation);
         }
     }
 }
 
-sealed class Geocrush(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.Geocrush, 20);
+class MassiveLandslide(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.MassiveLandslideAOE1, (uint)AID.MassiveLandslideAOE2], new AOEShapeRect(42, 11));
+class AftershockLandslide(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AftershockLandslide, new AOEShapeRect(10, 5))
+{
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        base.OnCastStarted(caster, spell);
+        SortHelpers.SortAOEByActivation(Casters);
+    }
 
-sealed class MassiveLandslide(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.MassiveLandslideAOE1, (uint)AID.MassiveLandslideAOE2], new AOEShapeRect(42, 11));
-sealed class AftershockLandslide(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AftershockLandslide, new AOEShapeRect(10, 5));
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        var aoes = CollectionsMarshal.AsSpan(Casters);
+        if (aoes.Length > 0)
+        {
+            var next = aoes[0].Activation.AddSeconds(0.5);
+            foreach (ref var aoe in aoes)
+                aoe.Color = aoe.Activation < next ? Colors.Danger : default;
+        }
+        return aoes;
+    }
+}
 
-sealed class Landslide(BossModule module) : Components.SimpleAOEs(module, (uint)AID.LandslideAOE, new AOEShapeCross(32, 10));
-sealed class SideLandslide(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.LeftwardLandslide, (uint)AID.RightwardLandslide], new AOEShapeRect(21, 38.5f));
+class Landslide(BossModule module) : Components.SimpleAOEs(module, (uint)AID.LandslideAOE, new AOEShapeCross(32, 10));
+class SideLandslide(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.LeftwardLandslide, (uint)AID.RightwardLandslide], new AOEShapeRect(21, 38.5f));
 
-sealed class Explosion(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Explosion, 10);
-sealed class CobaltExplosion(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CobaltExplosion, 22);
+class Explosion(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Explosion, 10)
+{
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        base.OnCastStarted(caster, spell);
+        SortHelpers.SortAOEByActivation(Casters);
+    }
 
-sealed class FaultZoneCharge(BossModule module) : Components.ChargeAOEs(module, (uint)AID.FaultZone, 5f);
-sealed class FaultZoneKnockback(BossModule module) : Components.GenericKnockback(module, (uint)AID.FaultZoneAOE)
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        var aoes = CollectionsMarshal.AsSpan(Casters);
+        if (aoes.Length > 0)
+        {
+            var next = aoes[0].Activation.AddSeconds(0.5);
+            foreach (ref var aoe in aoes)
+                aoe.Color = aoe.Activation < next ? Colors.Danger : default;
+        }
+        return aoes;
+    }
+}
+class CobaltExplosion(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CobaltExplosion, 22);
+
+class FaultZoneCharge(BossModule module) : Components.ChargeAOEs(module, (uint)AID.FaultZone, 5)
+{
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == WatchedAction)
+        {
+            var dir = spell.LocXZ - caster.Position;
+            Casters.Add(new(new AOEShapeRect(dir.Length(), HalfWidth, caster.HitboxRadius), caster.Position, Angle.FromDirection(dir), Module.CastFinishAt(spell), actorID: caster.InstanceID));
+        }
+    }
+}
+class FaultZoneKnockback(BossModule module) : Components.GenericKnockback(module, (uint)AID.FaultZoneAOE)
 {
     private WPos _from;
     private WPos _to;
@@ -151,38 +231,19 @@ sealed class FaultZoneKnockback(BossModule module) : Components.GenericKnockback
         var ab = b - a;
         var lenSq = ab.LengthSq();
         if (lenSq < 0.01f)
-        {
             return a;
-        }
-
         var t = Math.Clamp((p - a).Dot(ab) / lenSq, 0, 1);
         return a + t * ab;
     }
 
-    // knocked away from the nearest point of the charge line
-    private readonly Knockback[] _oneKnockback = new Knockback[1];
+    private readonly Knockback[] _knockbacks = new Knockback[1];
+
     public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
-        => _activation == default ? [] : _oneKnockback.Single(new(NearestOnSegment(actor.Position, _from, _to), 15f, _activation));
-
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_activation != default && !IsImmune(slot, _activation))
-        {
-            hints.AddForbiddenZone(new SDKnockbackAwayFromSegmentInAABBRect(_from, _to, 15f, Arena.Center, 19.5f, 19.5f), _activation);
-        }
-    }
-
-    private sealed class SDKnockbackAwayFromSegmentInAABBRect(WPos from, WPos to, float distance, WPos center, float halfWidth, float halfHeight) : ShapeDistance
-    {
-        public override bool Contains(in WPos p)
-        {
-            var nearest = NearestOnSegment(p, from, to);
-            return p == nearest || !(p + distance * (p - nearest).Normalized()).InRect(center, halfWidth, halfHeight);
-        }
-
-        public override float Distance(in WPos p) => Contains(p) ? 0f : 1f;
-
-        public override bool RowIntersectsShape(WPos rowStart, WDir dx, float width, float cushion = default) => true;
+        if (_activation == default)
+            return [];
+        _knockbacks[0] = new(NearestOnSegment(actor.Position, _from, _to), 15, _activation, kind: Kind.AwayFromOrigin);
+        return _knockbacks;
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
@@ -198,7 +259,7 @@ sealed class FaultZoneKnockback(BossModule module) : Components.GenericKnockback
                 if (_from == default)
                 {
                     _from = Module.PrimaryActor.Position;
-                    _to = Module.PrimaryActor.Position + 40f * spell.Rotation.ToDirection();
+                    _to = Module.PrimaryActor.Position + 40 * spell.Rotation.ToDirection();
                 }
                 break;
         }
@@ -214,11 +275,28 @@ sealed class FaultZoneKnockback(BossModule module) : Components.GenericKnockback
             ++NumCasts;
         }
     }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var s in ActiveKnockbacks(slot, actor))
+        {
+            if (IsImmune(slot, s.Activation))
+                continue;
+            var from = _from;
+            var to = _to;
+            var dist = s.Distance;
+            hints.AddForbiddenZone(new PredictedDanger(p =>
+            {
+                var origin = NearestOnSegment(p, from, to);
+                return !Arena.InBounds(AwayFromSource(p, origin, dist));
+            }), s.Activation);
+        }
+    }
 }
 
-sealed class Magnitude50(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Magnitude50, new AOEShapeDonut(5, 40));
+class Magnitude50(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Magnitude50, new AOEShapeDonut(5, 40));
 
-sealed class E04TitanStates : StateMachineBuilder
+class E04TitanStates : StateMachineBuilder
 {
     public E04TitanStates(BossModule module) : base(module)
     {
@@ -243,5 +321,11 @@ sealed class E04TitanStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat (ported from upstream and modified by The Combat Reborn Team - LTS)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 689, NameID = 8350)]
-public sealed class E04Titan(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsRect(20, 20));
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 689, NameID = 8350)]
+public class E04Titan(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsRect(20, 20));
+
+sealed class PredictedDanger(Func<WPos, bool> forbidden) : ShapeDistance
+{
+    public override float Distance(in WPos p) => forbidden(p) ? 0 : 1;
+    public override bool Contains(in WPos p) => forbidden(p);
+}

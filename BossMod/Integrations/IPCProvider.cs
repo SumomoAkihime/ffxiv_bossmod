@@ -21,7 +21,20 @@ sealed partial class IPCProvider : IDisposable
         RegisterPlans(bossmod, autorotation);
     }
 
-    public void Dispose() => _disposeActions?.Invoke();
+    private readonly object _configurationGate = new();
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        lock (_configurationGate)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            Service.Config.ClearTransient();
+        }
+        _disposeActions?.Invoke();
+    }
 
     private void Register<TRet>(string name, Func<TRet> func)
     {

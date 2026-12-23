@@ -8,6 +8,40 @@ sealed class Adds(BossModule module) : Components.AddsMulti(module, [(uint)OID.D
 
 class FeintParticleBeam(BossModule module) : Components.StandardChasingAOEs(module, 3f, (uint)AID.FeintParticleBeam1, (uint)AID.FeintParticleBeam2, 3f, 0.5d, 17, true, (uint)IconID.FeintParticleBeam)
 {
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID != ActionFirst)
+            return;
+
+        // A replay can start after the icons. Never assign both beams to the same player.
+        var pos = spell.TargetID == caster.InstanceID ? caster.Position : WorldState.Actors.Find(spell.TargetID)?.Position ?? spell.LocXZ;
+        var target = Raid.WithoutSlot().Where(p => !p.IsDeadOrDestroyed && !Chasers.Exists(c => c.Target == p))
+            .MinBy(p => (p.Position - pos).LengthSq());
+        if (target == null)
+            return;
+
+        Targets.Remove(target);
+        TargetsMask.Clear(Raid.FindSlot(target.InstanceID));
+        Chasers.Add(new(Shape, target, pos, 0, MaxCasts, Module.CastFinishAt(spell), SecondsBetweenActivations,
+            arenaProjectionLayer: ArenaProjectionLayer, restrictToArenaProjectionLayer: RestrictToArenaProjectionLayer));
+    }
+
+    public override void Update()
+    {
+        for (var i = Chasers.Count - 1; i >= 0; --i)
+        {
+            var c = Chasers[i];
+            if (c.NumRemaining <= 0 || c.Target.IsDeadOrDestroyed)
+            {
+                var slot = Raid.FindSlot(c.Target.InstanceID);
+                if (slot >= 0)
+                    TargetsMask.Clear(slot);
+                Chasers.RemoveAt(i);
+            }
+        }
+        base.Update();
+    }
+
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         base.AddAIHints(slot, actor, assignment, hints);

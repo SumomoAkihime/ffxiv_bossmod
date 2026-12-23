@@ -9,6 +9,9 @@ namespace BossMod.Global.DeepDungeon;
 [ConfigDisplay(Name = "Auto-DeepDungeon (Experimental)", Parent = typeof(ModuleConfig))]
 public sealed class AutoDDConfig : ConfigNode
 {
+    [PropertyDisplay("禁止对深层迷宫目标施加持续伤害")]
+    public bool ForbidDOTs = false;
+
     public enum ClearBehavior
     {
         [PropertyDisplay("Do not auto target")]

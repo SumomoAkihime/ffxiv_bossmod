@@ -117,6 +117,7 @@ public sealed class DD40ForgivenNaivety : BossModule
                 (uint)OID.ForgivenAdulation => 1,
                 _ => 0
             };
+            e.ForbidDOTs |= e.Priority == 1;
         }
     }
 }

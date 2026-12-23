@@ -14,6 +14,7 @@ public sealed class AIHints
     public uint Version;
     public class Enemy(Actor actor, int priority, bool shouldBeTanked)
     {
+        public bool ForbidDOTs;
         public const int PriorityPointless = -1; // attacking enemy won't improve your parse, but will give gauge and advance combo (e.g. boss locked to 1 HP, useless add in raid, etc)
         public const int PriorityInvincible = -2; // attacking enemy will have no effect at all besides breaking your combo, but hitting it with AOEs is fine
         public const int PriorityUndesirable = -3; // enemy can be attacked if targeted manually by a player, but should be considered forbidden for AOE actions (i.e. mobs that are not in combat, or are in combat with someone else's party)
@@ -38,7 +39,7 @@ public sealed class AIHints
         public bool CanMove = true;
         public WPos? DesiredPosition; // tank AI will try to move enemy to this position
         public Angle? DesiredRotation; // tank AI will try to rotate enemy to this angle
-        public float TankDistance = 2f; // enemy will start moving if distance between hitboxes is bigger than this
+        public float TankDistance = Data.PullDistance.TryGet(actor.OID, out var pullDistance) ? pullDistance : 2f; // enemy will start moving if distance between hitboxes is bigger than this
         public bool ShouldBeTanked = shouldBeTanked; // tank AI will try to tank this enemy
         public bool PreferProvoking; // tank AI will provoke enemy if not targeted
         public bool PreferShirking; // crucible AI will make the familiar take this enemy's enmity
@@ -65,12 +66,13 @@ public sealed class AIHints
 
         public void Reset(Actor actor, int priority, bool shouldBeTanked)
         {
+            ForbidDOTs = false;
             Actor = actor;
             AttackStrength = 0.05f;
             CanMove = true;
             DesiredPosition = null;
             DesiredRotation = null;
-            TankDistance = 2f;
+            TankDistance = Data.PullDistance.TryGet(actor.OID, out var pullDistance) ? pullDistance : 2f;
             ShouldBeTanked = shouldBeTanked;
             PreferProvoking = false;
             PreferShirking = false;
@@ -108,8 +110,10 @@ public sealed class AIHints
         Disable // unsync from fate
     }
 
-    public readonly struct DamagePrediction(BitMask players, DateTime activation, PredictedDamageType type = PredictedDamageType.None)
+    public readonly struct DamagePrediction(BitMask players, DateTime activation, PredictedDamageType type = PredictedDamageType.None, int hits = 1, DateTime lastHit = default)
     {
+        public readonly int Hits = hits;
+        public readonly DateTime LastHit = lastHit == default ? activation : lastHit;
         public readonly BitMask Players = players;
         public readonly DateTime Activation = activation;
         public readonly PredictedDamageType Type = type;
@@ -286,6 +290,7 @@ public sealed class AIHints
     // misc stuff to execute
     public bool WantJump;
     public bool WantDismount;
+    public bool ScriptedDeath;
     public bool ForbidDashes; // if set, gap closers/dashes will be prevented
     public FateSync WantFateSync;
     public bool ShouldLeaveDuty;
@@ -332,6 +337,7 @@ public sealed class AIHints
         WantDismount = false;
         WantFateSync = FateSync.None;
         ShouldLeaveDuty = false;
+        ScriptedDeath = false;
         ForbidDashes = false;
     }
 
@@ -434,7 +440,7 @@ public sealed class AIHints
     public void AddForbiddenZone(AOEShape shape, WPos origin, Angle rot = default, DateTime activation = default, ulong source = default, int? arenaProjectionLayer = null)
         => ForbiddenZones.Add((ClipToArenaProjectionLayer(shape.Distance(origin, rot), arenaProjectionLayer), activation, source));
 
-    public void AddPredictedDamage(BitMask players, DateTime activation, PredictedDamageType type = PredictedDamageType.Raidwide) => PredictedDamage.Add(new(players, activation, type));
+    public void AddPredictedDamage(BitMask players, DateTime activation, PredictedDamageType type = PredictedDamageType.Raidwide, int hits = 1, DateTime lastHit = default) => PredictedDamage.Add(new(players, activation, type, hits, lastHit));
 
     public void AddSpecialMode(SpecialMode mode, DateTime activation, DateTime finish = default)
     {
@@ -577,6 +583,10 @@ public sealed class AIHints
     }
 
     // Allocation-free views used by consumers. These remain valid only until PotentialTargets is modified; in normal use that means until the next hints update.
+    public IEnumerable<Enemy> PriorityTargets => PotentialTargets.Take(PriorityTargetsSpan.Length);
+    public IEnumerable<Enemy> ForbiddenTargets => PotentialTargets.Skip(PotentialTargets.Count - ForbiddenTargetsSpan.Length);
+    public float EffectiveMaxCastTime => Math.Max(0, MaxCastTime - 0.1f);
+
     public ReadOnlySpan<Enemy> PriorityTargetsSpan
     {
         get
@@ -805,7 +815,8 @@ public sealed class AIHints
     public static Func<WPos, float> GoalSingleTarget(Actor target, float radius, float weight = 1f)
     {
         var effRsq = radius * radius;
-        return p => (p - target.Position).LengthSq() <= effRsq ? weight : default;
+        var center = target.Position;
+        return p => (p - center).LengthSq() <= effRsq ? weight : default;
     }
 
     public Func<WPos, float> GoalSingleTarget(Actor target, Actor player, ActorState actorState, float range, float weight = 1f)

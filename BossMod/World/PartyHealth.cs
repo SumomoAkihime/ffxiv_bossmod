@@ -26,6 +26,7 @@ public sealed class TrackPartyHealth(WorldState World)
 
     public record struct PartyHealthState
     {
+        public PartyHealthState() { }
         public int LowestHPSlotCurrent;
         public int LowestHPSlotPredicted;
         public int Count;
@@ -33,6 +34,8 @@ public sealed class TrackPartyHealth(WorldState World)
         public float StdDevCurrent;
         public float AvgPredicted;
         public float StdDevPredicted;
+        public int LowestNPCSlotCurrent = -1;
+        public int LowestNPCSlotPredicted = -1;
     }
 
     public const float AOEBreakpointHPVariance = 0.25f;
@@ -74,7 +77,11 @@ public sealed class TrackPartyHealth(WorldState World)
         var meanCur2 = 0f;
         var minCur = float.MaxValue;
         var minSlotCur = -1;
-        var invCount = 0f;
+        var minNPCPred = float.MaxValue;
+        var minNPCSlotPred = -1;
+        var minNPCCur = float.MaxValue;
+        var minNPCSlotCur = -1;
+
         var bits = _trackedActors.Raw;
         while (bits != 0)
         {
@@ -83,59 +90,43 @@ public sealed class TrackPartyHealth(WorldState World)
             var p = PartyMemberStates[slot];
             var act = World.Party[p.Slot];
             if (act == null || filterArea && !act.Position.InCircle(center, radius))
-            {
                 continue;
-            }
 
             // player has tank invuln/excog/etc, skip them
             if (p.NoHealStatusRemaining > 1.5f && p.DoomRemaining == 0)
-            {
                 continue;
-            }
 
             // no amount of healing can save player, skip them
-            var diffs = CollectionsMarshal.AsSpan(act.PendingHPDifferences);
-            var lenD = diffs.Length;
-            for (var j = 0; j < lenD; ++j)
+            if (act.PendingHPDifferences.Any(p => -p.Value >= act.HPMP.MaxHP))
+                continue;
+
+            var valCurrent = CurrentRatio(p);
+            var valPredicted = p.PredictedHPRatio;
+
+            if (p.Slot >= PartyState.MaxPartySize)
             {
-                if (-diffs[j].Value >= act.HPMP.MaxHP)
-                {
-                    goto skip;
-                }
+                Lowest(valCurrent, p.Slot, ref minNPCCur, ref minNPCSlotCur);
+                Lowest(valPredicted, p.Slot, ref minNPCPred, ref minNPCSlotPred);
+                continue;
             }
 
             ++count;
 
-            var valCurrent = p.DoomRemaining > 0f ? 0.01f : p.CurrentHPRatio;
-            if (valCurrent < minCur)
-            {
-                minCur = valCurrent;
-                minSlotCur = p.Slot;
-            }
-
-            invCount = 1f / count;
+            Lowest(valCurrent, p.Slot, ref minCur, ref minSlotCur);
             var deltaCur = valCurrent - meanCur;
-            meanCur += deltaCur * invCount;
+            meanCur += deltaCur / count;
             var deltaCur2 = valCurrent - meanCur;
             meanCur2 += deltaCur * deltaCur2;
 
-            var valPredicted = p.PredictedHPRatio;
-            if (valPredicted < minPred)
-            {
-                minPred = valPredicted;
-                minSlotPred = p.Slot;
-            }
+            Lowest(valPredicted, p.Slot, ref minPred, ref minSlotPred);
             var deltaPred = valPredicted - meanPred;
-            meanPred += deltaPred * invCount;
+            meanPred += deltaPred / count;
             var deltaPred2 = valPredicted - meanPred;
             meanPred2 += deltaPred * deltaPred2;
-
-        skip:
-            ;
         }
 
-        var variancePred = meanPred2 * invCount;
-        var varianceCur = meanCur2 * invCount;
+        var variancePred = count > 0 ? meanPred2 / count : 0f;
+        var varianceCur = count > 0 ? meanCur2 / count : 0f;
         return new PartyHealthState()
         {
             LowestHPSlotCurrent = minSlotCur,
@@ -144,15 +135,36 @@ public sealed class TrackPartyHealth(WorldState World)
             AvgPredicted = meanPred,
             StdDevCurrent = MathF.Sqrt(varianceCur),
             StdDevPredicted = MathF.Sqrt(variancePred),
-            Count = count
+            Count = count,
+            LowestNPCSlotCurrent = minNPCSlotCur,
+            LowestNPCSlotPredicted = minNPCSlotPred
         };
+
+        static void Lowest(float val, int slot, ref float min, ref int minSlot)
+        {
+            if (val < min)
+            {
+                min = val;
+                minSlot = slot;
+            }
+        }
+    }
+
+    private static float CurrentRatio(PartyMemberState p) => p.DoomRemaining > 0 ? 0.01f : p.CurrentHPRatio;
+
+    private (Actor Target, PartyMemberState State)? BestSTTarget(bool partyQualifies, int partySlot, int npcSlot, Func<PartyMemberState, float> ratio)
+    {
+        var slot = partyQualifies ? partySlot : -1;
+        if (npcSlot >= 0 && (slot < 0 || ratio(PartyMemberStates[npcSlot]) < ratio(PartyMemberStates[slot])))
+            slot = npcSlot;
+        return slot >= 0 ? (World.Party[slot]!, PartyMemberStates[slot]) : null;
     }
 
     private PartyHealthState CalcPartyHealthInArea(WPos center, float radius) => CalculatePartyHealthState(true, center, radius);
 
-    public (Actor Target, PartyMemberState State)? BestSTHealTarget => PartyHealth.StdDevCurrent > AOEBreakpointHPVariance || PartyHealth.Count == 1 ? (World.Party[PartyHealth.LowestHPSlotCurrent]!, PartyMemberStates[PartyHealth.LowestHPSlotCurrent]) : null;
+    public (Actor Target, PartyMemberState State)? BestSTHealTarget => BestSTTarget(PartyHealth.StdDevCurrent > AOEBreakpointHPVariance || PartyHealth.Count == 1, PartyHealth.LowestHPSlotCurrent, PartyHealth.LowestNPCSlotCurrent, CurrentRatio);
 
-    public (Actor Target, PartyMemberState State)? BestSTHealTargetPredicted => PartyHealth.StdDevPredicted > AOEBreakpointHPVariance || PartyHealth.Count == 1 ? (World.Party[PartyHealth.LowestHPSlotPredicted]!, PartyMemberStates[PartyHealth.LowestHPSlotPredicted]) : null;
+    public (Actor Target, PartyMemberState State)? BestSTHealTargetPredicted => BestSTTarget(PartyHealth.StdDevPredicted > AOEBreakpointHPVariance || PartyHealth.Count == 1, PartyHealth.LowestHPSlotPredicted, PartyHealth.LowestNPCSlotPredicted, p => p.PredictedHPRatio);
 
     public bool ShouldHealInArea(WPos center, float radius, float hpThreshold)
     {

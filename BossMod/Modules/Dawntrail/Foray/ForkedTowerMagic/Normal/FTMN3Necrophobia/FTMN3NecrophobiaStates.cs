@@ -1,8 +1,9 @@
 ﻿namespace BossMod.Dawntrail.Foray.ForkedTowerMagic.Normal.FTMN3Necrophobia;
 
-sealed class FTMN3NecrophobiaStates : StateMachineBuilder
+[SkipLocalsInit]
+sealed class NecrophobiaStates : StateMachineBuilder
 {
-    public FTMN3NecrophobiaStates(BossModule module) : base(module)
+    public NecrophobiaStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<HailOfHellflares>()
@@ -10,6 +11,8 @@ sealed class FTMN3NecrophobiaStates : StateMachineBuilder
             .ActivateOnEnter<AncientBlizzard>()
             .ActivateOnEnter<CorpseMangler>()
             .ActivateOnEnter<AncientThunder>()
+            //.ActivateOnEnter<DarkCurrent1>()
+            //.ActivateOnEnter<DarkCurrent2>()
             .ActivateOnEnter<DarkCurrent>()
             .ActivateOnEnter<DeathlyRay>()
             .ActivateOnEnter<VacuumWave>();

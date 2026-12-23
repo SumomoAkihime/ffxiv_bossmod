@@ -2,9 +2,9 @@
 
 public enum OID : uint
 {
-    Boss = 0x296B, // R=18.000
-    Helper = 0x233C, // R=0.500
-    MaelstromVoidZone = 0x1EAC2B, // R=0.500
+    Boss = 0x296B,
+    Helper = 0x233C,
+    MaelstromVoidZone = 0x1EAC2B,
 }
 public enum AID : uint
 {
@@ -70,7 +70,23 @@ sealed class Tsunami(BossModule module) : Components.RaidwideCast(module, (uint)
 
 sealed class MonsterWave(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MonsterWave, 6f);
 
-sealed class TidalWave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.TidalWave, 18f, kind: Kind.DirForward);
+class TidalWave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.TidalWave, 20, kind: Kind.DirForward)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var s in ActiveKnockbacks(slot, actor))
+        {
+            if (s.Origin.X > 100)
+            {
+                hints.AddForbiddenZone(new AOEShapeRect(20, 15, 20), Arena.Center - new WDir(10, 0), default, s.Activation);
+            }
+            else
+            {
+                hints.AddForbiddenZone(new AOEShapeRect(20, 15, 20), Arena.Center + new WDir(10, 0), default, s.Activation);
+            }
+        }
+    }
+}
 
 sealed class UnderseaQuakeSides(BossModule module) : Components.SimpleAOEs(module, (uint)AID.UnderseaQuakeSides, new AOEShapeRect(40f, 5f));
 sealed class UnderseaQuakeMid(BossModule module) : Components.SimpleAOEs(module, (uint)AID.UnderseaQuakeMid, new AOEShapeRect(40f, 10f))
@@ -177,9 +193,7 @@ sealed class MaelstromVoidZones(BossModule module) : Components.GenericAOEs(modu
         for (var i = _aoes.Count - 1; i >= 0; --i)
         {
             if (_aoes[i].ActorID == id)
-            {
                 _aoes.RemoveAt(i);
-            }
         }
     }
 }
@@ -229,9 +243,7 @@ sealed class TsunamiDonut(BossModule module) : Components.GenericBaitAway(module
                 for (var i = CurrentBaits.Count - 1; i >= 0; --i)
                 {
                     if (CurrentBaits[i].Target.InstanceID == spell.MainTargetID)
-                    {
                         CurrentBaits.RemoveAt(i);
-                    }
                 }
                 break;
         }
@@ -273,9 +285,7 @@ sealed class SurgingWaters(BossModule module) : Components.GenericKnockback(modu
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
         if (status.ID == (uint)SID.SurgingWaters)
-        {
             _sources.Add((actor, status.ExpireAt));
-        }
     }
     public override void OnStatusLose(Actor actor, ref ActorStatus status)
     {
@@ -284,9 +294,7 @@ sealed class SurgingWaters(BossModule module) : Components.GenericKnockback(modu
             for (var i = _sources.Count - 1; i >= 0; --i)
             {
                 if (_sources[i].Source == actor)
-                {
                     _sources.RemoveAt(i);
-                }
             }
         }
     }
@@ -374,5 +382,5 @@ sealed class E03LeviathanStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "AndMyAxe (ported from upstream and modified by The Combat Reborn Team - LTS)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 682, NameID = 8486)]
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 682, NameID = 8486)]
 public sealed class E03Leviathan(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsRect(20, 20));

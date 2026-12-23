@@ -142,11 +142,11 @@ sealed class PluginCommands : IDisposable
             case "CLEAR":
                 Service.Log($"Console: clearing preset '{ai.Preset?.Name ?? "<n/a>"}' and resuming plan");
                 planner.PlanSuspended = false;
-                ai.SetPreset(null, true);
+                ai.Clear();
                 break;
             case "DISABLE":
-                Service.Log("Console: suspending plan");
-                planner.PlanSuspended = true;
+                Service.Log("Console: disabling automation");
+                ai.SetForceDisabled();
                 break;
             case "SET":
                 if (cmd.Length <= 2)
@@ -179,7 +179,7 @@ sealed class PluginCommands : IDisposable
         var userInput = string.Join(" ", presetName, 1, presetName.Length - 1).Trim();
         if (userInput == "null" || string.IsNullOrWhiteSpace(userInput))
         {
-            ai.SetPreset(null, true);
+            ai.Clear();
             Service.Log("Cleared the preset.");
             return;
         }
@@ -197,7 +197,7 @@ sealed class PluginCommands : IDisposable
         {
             planner.PlanSuspended = false;
         }
-        ai.SetPreset(newPreset, true);
+        ai.SetAIPreset(newPreset);
     }
 
     private static bool ToggleRadar(string[] messageData)

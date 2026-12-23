@@ -298,7 +298,7 @@ public static partial class Utils
         return v;
     }
 
-    [GeneratedRegex("[^a-zA-Z0-9]")]
+    [GeneratedRegex(@"[^\p{L}\p{Nd}]")]
     private static partial Regex NonAlphaNumRegex();
 
     public static IEnumerable<(string, T)> DedupKeys<T>(IEnumerable<(string, T)> items)

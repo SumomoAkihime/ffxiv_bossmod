@@ -2,67 +2,80 @@
 
 sealed class P3Geocrush1(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Geocrush1, 18f);
 
-// TODO: add prediction after PATE xxx - need non-interpolated actor rotation for that...
 sealed class P3Geocrush2(BossModule module) : Components.GenericAOEs(module, (uint)AID.Geocrush2)
 {
-    private Actor? _caster;
+    private static readonly AOEShapeCircle _shape = new(24f);
+    private readonly AOEInstance[] _aoe = new AOEInstance[1];
+    private Actor? _titan;
+    private WPos _start;
+    private DateTime _timeline;
+    private bool _casting;
+    private bool _visible;
 
-    //private static WDir[] _possibleOffsets = { new(14, 0), new(0, 14), new(-14, 0), new(0, -14) };
-    private readonly AOEShapeCircle _shapeCrush = new(24f);
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _visible ? _aoe : [];
 
-    private readonly AOEInstance[] _oneAOEInstance = new AOEInstance[1];
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
     {
-        if (_caster != null)
+        if (actor.OID != (uint)OID.Titan || id != 0x1E39 || _casting || _titan != null)
+            return;
+        _titan = actor;
+        _start = actor.Position;
+        _timeline = WorldState.CurrentTime;
+    }
+
+    public override void Update()
+    {
+        if (_casting || _titan == null)
+            return;
+        var activation = _timeline.AddSeconds(5.1d);
+        if (_titan.IsDeadOrDestroyed || WorldState.CurrentTime > activation)
         {
-            _oneAOEInstance[0] = new(_shapeCrush, _caster.Position, _caster.CastInfo!.Rotation, Module.CastFinishAt(_caster.CastInfo));
-            return _oneAOEInstance;
+            ClearPrediction();
+            return;
         }
-        return [];
+        // The turn is still settling when the animation starts. Snapshot its intended direction after 400 ms.
+        if (_visible || WorldState.CurrentTime < _timeline.AddSeconds(0.4d))
+            return;
+        var dir = _titan.ActualRotation.ToDirection();
+        var distance = Intersect.RayCircle(_start, dir, Arena.Center, 14f);
+        if (distance < float.MaxValue)
+        {
+            _aoe[0] = new(_shape, _start + dir * distance, default, activation);
+            _visible = true;
+        }
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == WatchedAction)
         {
-            _caster = caster;
+            _titan = caster;
+            _casting = _visible = true;
+            var origin = spell.LocXZ == default ? caster.Position : spell.LocXZ;
+            _aoe[0] = new(_shape, origin, spell.Rotation, Module.CastFinishAt(spell));
             Arena.Bounds = new ArenaBoundsCircle(NumCasts == 0 ? 16f : 12f);
         }
     }
 
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
     {
-        if (spell.Action.ID == WatchedAction)
-        {
-            _caster = null;
-        }
+        if (spell.Action.ID == WatchedAction && caster == _titan)
+            ClearPrediction();
     }
 
-    //public override void Update()
-    //{
-    //    if (_caster == null || _caster.CastInfo != null)
-    //        return;
+    public override void OnActorDestroyed(Actor actor)
+    {
+        if (_titan == actor)
+            ClearPrediction();
+    }
 
-    //    // TODO: find a way to get non-interpolated actor rotation...
-    //    if (_prevPredictedAngle == _caster.Rotation && ++_numFramesStill > 2)
-    //    {
-    //        var dir = _caster.Rotation.ToDirection();
-    //        _predictedPos = Arena.Center + _possibleOffsets.MinBy(o =>
-    //        {
-    //            var off = Arena.Center + o - _caster.Position;
-    //            var proj = off.Dot(dir);
-    //            return proj > 0 ? (off - proj * dir).LengthSq() : float.MaxValue;
-    //        });
-    //    }
-    //    else
-    //    {
-    //        _prevPredictedAngle = _caster.Rotation; // retry on next frame
-    //        _numFramesStill = 0;
-    //    }
-    //}
+    private void ClearPrediction()
+    {
+        _titan = null;
+        _casting = _visible = false;
+    }
 }
 
-// boulders bury on spawn around the arena after proximity; the last remaining one becomes a bomb that is soaked later
 sealed class P3GeocrushBury(BossModule module) : Components.GenericAOEs(module, (uint)AID.Bury)
 {
     private readonly List<AOEInstance> _predicted = new(6);

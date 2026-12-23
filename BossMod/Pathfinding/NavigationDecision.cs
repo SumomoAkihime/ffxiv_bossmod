@@ -36,13 +36,31 @@ public struct NavigationDecision
 
     public static NavigationDecision Build(Context ctx, DateTime currentTime, AIHints hints, Actor player, float playerSpeed = 6f, float forbiddenZoneCushion = default)
     {
+        // Callers can edit goal and obstacle lists without incrementing hints.Version.
+        ctx.Invalidate();
+        var input = Prepare(ctx, currentTime, hints, player, playerSpeed, forbiddenZoneCushion);
+        return Search(ctx, input);
+    }
+
+    // No actor, callback, shared obstacle bitmap or mutable hint list crosses the frame boundary.
+    internal readonly record struct SearchInput(WPos Position, float Speed, long RasterizeTicks);
+
+    internal static Task<NavigationDecision> BuildAsync(Context ctx, DateTime currentTime, AIHints hints, Actor player, float playerSpeed, float forbiddenZoneCushion)
+    {
+        // A context belongs to one outstanding search until its result is taken or discarded.
+        ctx.Invalidate();
+        var input = Prepare(ctx, currentTime, hints, player, playerSpeed, forbiddenZoneCushion);
+        return Task.Run(() => Search(ctx, input));
+    }
+
+    private static SearchInput Prepare(Context ctx, DateTime currentTime, AIHints hints, Actor player, float playerSpeed, float forbiddenZoneCushion)
+    {
         var startTime = Stopwatch.GetTimestamp();
 
         var pos = player.Position;
         if (ctx.LastProcessedVersion != hints.Version || ctx.LastCushion != forbiddenZoneCushion)
         {
             hints.InitPathfindMap(ctx.Map);
-            // make local copies of forbidden zones and goals to ensure no race conditions during async pathfinding
             if (hints.TemporaryObstacles.Count != 0)
             {
                 RasterizeVoidzones(ctx.Map, hints.TemporaryObstacles.ToArray());
@@ -76,6 +94,12 @@ public struct NavigationDecision
             ctx.Map.BuildTeleporterEdges([.. hints.Teleporters]);
         }
 
+        return new(pos, playerSpeed, Stopwatch.GetTimestamp() - startTime);
+    }
+
+    private static NavigationDecision Search(Context ctx, SearchInput input)
+    {
+        var (pos, playerSpeed, rasterizeTicks) = input;
         var rasterFinish = Stopwatch.GetTimestamp();
 
         var startGrid = ctx.Map.WorldToGrid(pos);
@@ -85,7 +109,7 @@ public struct NavigationDecision
             if (ctx.Map.PixelMaxG[startIdx] == float.MaxValue && ctx.Map.PixelPriority[startIdx] == ctx.Map.MaxPriority)
             {
                 ctx.ThetaStar.StartNodeIndex = startIdx;
-                return new NavigationDecision() { LeewaySeconds = float.MaxValue, TimeToGoal = 0f, PathfindTime = Stopwatch.GetTimestamp() - rasterFinish, RasterizeTime = rasterFinish - startTime };
+                return new NavigationDecision() { LeewaySeconds = float.MaxValue, TimeToGoal = 0f, PathfindTime = Stopwatch.GetTimestamp() - rasterFinish, RasterizeTime = rasterizeTicks };
             }
         }
         else
@@ -99,7 +123,7 @@ public struct NavigationDecision
         ref var bestNode = ref ctx.ThetaStar.NodeByIndex(bestNodeIndex);
         var waypoints = GetFirstWaypoints(ctx.ThetaStar, ctx.Map, bestNodeIndex, pos);
         var finishTime = Stopwatch.GetTimestamp();
-        return new NavigationDecision() { Destination = waypoints.first, NextWaypoint = waypoints.second, LeewaySeconds = bestNode.PathLeeway, TimeToGoal = bestNode.GScore, PathfindTime = finishTime - rasterFinish, RasterizeTime = rasterFinish - startTime };
+        return new NavigationDecision() { Destination = waypoints.first, NextWaypoint = waypoints.second, LeewaySeconds = bestNode.PathLeeway, TimeToGoal = bestNode.GScore, PathfindTime = finishTime - rasterFinish, RasterizeTime = rasterizeTicks };
     }
 
     private static void AvoidForbiddenZone(Map map, float forbiddenZoneCushion)
@@ -203,7 +227,12 @@ public struct NavigationDecision
     private static void RasterizeForbiddenZones(Map map, (ShapeDistance shapeDistance, DateTime activation, ulong source)[] zones, DateTime current)
     {
         // very slight difference in activation times cause issues for pathfinding - cluster them together
-        var lenZones = zones.Length;
+        var lenZones = 0;
+        foreach (var zone in zones)
+            if (zone.shapeDistance != null)
+                zones[lenZones++] = zone;
+        if (lenZones == 0)
+            return;
         var zonesFixed = new ShapeDistance[lenZones];
         var gFixed = new float[lenZones];
         DateTime clusterEnd = default, globalStart = current, globalEnd = current.AddSeconds(120d);

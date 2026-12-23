@@ -1,8 +1,10 @@
-﻿namespace BossMod.Dawntrail.Unreal.Un5Shinryu;
+﻿using ExtremeDragon = BossMod.Stormblood.Extreme.Ex3Shinryu;
+
+namespace BossMod.Dawntrail.Unreal.Un5Shinryu;
 
 // raidwides: the boss cast is a visual, the helper cast carries the aoe
 class EarthenFury(BossModule module) : Components.RaidwideCast(module, (uint)AID.EarthenFury, "Raidwide, tiles crack");
-class EarthenFurySmash(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EarthenFurySmash, new AOEShapeRect(20f, 10f));
+class EarthenFurySmash(BossModule module) : ExtremeDragon.EarthenFuryTiles(module, (uint)AID.EarthenFurySmash, (uint)OID.Platform);
 class Hellfire(BossModule module) : Components.RaidwideCast(module, (uint)AID.Hellfire, "Raidwide, stand in water");
 class JudgmentBolt(BossModule module) : Components.RaidwideCast(module, (uint)AID.JudgmentBolt, "Raidwide, get out of water");
 class DiamondDust(BossModule module) : Components.RaidwideCast(module, (uint)AID.DiamondDust, "Raidwide, thin ice after");
@@ -520,37 +522,37 @@ sealed class TouchdownSpot(BossModule module) : BossComponent(module)
 {
     private static readonly WPos spot = new(default, -28f);
     private bool _done;
+    private bool _casting;
+    private bool Active => !_done && (_casting || Module.FindComponent<ArenaChanges>()?.FloorDropped == true);
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.TouchdownAOE)
+            _casting = true;
+    }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == (uint)AID.TouchdownAOE)
-        {
             _done = true;
-        }
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (!_done)
-        {
+        if (Active)
             hints.AddForbiddenZone(new SDInvertedCircle(spot, 2f));
-        }
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (!_done && !actor.Position.InCircle(spot, 2f))
-        {
+        if (Active && !actor.Position.InCircle(spot, 2f))
             hints.Add("Go to the north edge, Touchdown throws you onto the platform!");
-        }
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        if (!_done)
-        {
+        if (Active)
             Arena.AddCircleUnfilled(spot, 2f, Colors.Safe, 2f);
-        }
     }
 }
 
@@ -851,37 +853,55 @@ sealed class DoomPuddle(BossModule module) : BossComponent(module)
 // the 80 square after shatter (y=620, centered). edges measured from the 2026-10-18 replay. the boss y tells the first apart, shatter/dark matter the other two.
 class ArenaChanges(BossModule module) : BossComponent(module)
 {
-    private int _arena = -1;
-    private bool _p3, _touchdown;
+    private int _arena;
+    private bool _p3;
+    private bool _dropping;
+    private readonly bool[] _broken = new bool[9];
+    public bool FloorDropped { get; private set; }
+    public override bool KeepOnPhaseChange => true;
+
+    public override void OnActorEAnim(Actor actor, uint state)
+    {
+        if (actor.OID != (uint)OID.Platform || FloorDropped || _p3)
+            return;
+        if (_dropping)
+        {
+            if (state is 0x00028000 or 0x00024000)
+            {
+                FloorDropped = true;
+                if (_arena == 0)
+                    Arena.Bounds = new ArenaBoundsSquare(30f, mapResolution: 0.3f);
+            }
+            return;
+        }
+        if ((state >> 16) != 2 || (state & 0xFFFF) == 0x8000)
+            return;
+        var tile = ExtremeDragon.ShinryuTiles.Center(actor.Position);
+        var index = Math.Clamp((int)(tile.X / 20 + 1), 0, 2) + 3 * Math.Clamp((int)(tile.Z / 20 + 1), 0, 2);
+        if (!_broken[index])
+        {
+            _broken[index] = true;
+            Arena.Bounds = ExtremeDragon.ShinryuTiles.BuildTileBounds(_broken);
+        }
+    }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == (uint)AID.DarkMatter)
-        {
-            _p3 = false;
-        }
+            _dropping = true;
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == (uint)AID.Shatter)
-        {
             _p3 = true;
-        }
-        else if (spell.Action.ID == (uint)AID.TouchdownAOE)
-        {
-            _touchdown = true;
-        }
     }
 
     public override void Update()
     {
-        var arena = _p3 ? 2 : _touchdown && Module.PrimaryActor.PosRot.Y >= 0f ? 1 : 0;
+        var arena = _p3 ? 2 : !_dropping || Module.PrimaryActor.PosRot.Y < 0f ? 0 : 1;
         if (arena == _arena)
-        {
             return;
-        }
-
         _arena = arena;
         switch (arena)
         {
@@ -890,6 +910,7 @@ class ArenaChanges(BossModule module) : BossComponent(module)
                 Arena.Bounds = new ArenaBoundsSquare(30f, mapResolution: 0.3f);
                 break;
             case 1:
+                FloorDropped = true;
                 Arena.Center = new(0f, -70f);
                 Arena.Bounds = new ArenaBoundsSquare(30f);
                 break;

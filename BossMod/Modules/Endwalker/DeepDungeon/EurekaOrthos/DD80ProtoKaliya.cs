@@ -51,7 +51,7 @@ sealed class Magnetism(BossModule module) : Components.GenericKnockback(module, 
 
     public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
     {
-        if (_kbs[slot] != null)
+        if ((uint)slot < _kbs.Length && _kbs[slot] != null)
         {
             var count = _aoe.AOEs.Count;
             var aoes = CollectionsMarshal.AsSpan(_aoe.AOEs);
@@ -92,7 +92,9 @@ sealed class Magnetism(BossModule module) : Components.GenericKnockback(module, 
 
         if (tether.ID == (uint)TetherID.Magnetism)
         {
-            var target = WorldState.Actors.Find(tether.Target)!;
+            var slot = Raid.FindSlot(tether.Target);
+            if ((uint)slot >= _kbs.Length || WorldState.Actors.Find(tether.Target) is not { } target)
+                return;
             if (IsPull(target))
             {
                 AddSource(false);
@@ -102,7 +104,7 @@ sealed class Magnetism(BossModule module) : Components.GenericKnockback(module, 
                 AddSource(true);
             }
 
-            void AddSource(bool isKnockback) => _kbs[Raid.FindSlot(target.InstanceID)] = [new(source.Position, 10f, WorldState.FutureTime(10d), kind: isKnockback ? Kind.AwayFromOrigin : Kind.TowardsOrigin, ignoreImmunes: true)];
+            void AddSource(bool isKnockback) => _kbs[slot] = [new(source.Position, 10f, WorldState.FutureTime(10d), kind: isKnockback ? Kind.AwayFromOrigin : Kind.TowardsOrigin, ignoreImmunes: true)];
         }
     }
 
@@ -110,13 +112,15 @@ sealed class Magnetism(BossModule module) : Components.GenericKnockback(module, 
     {
         if (tether.ID == (uint)TetherID.Magnetism)
         {
-            _kbs[Raid.FindSlot(tether.Target)] = [];
+            var slot = Raid.FindSlot(tether.Target);
+            if ((uint)slot < _kbs.Length)
+                _kbs[slot] = [];
         }
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_kbs[slot] is var kbs && kbs != null && kbs.Length != 0)
+        if ((uint)slot < _kbs.Length && _kbs[slot] is var kbs && kbs != null && kbs.Length != 0)
         {
             ref var kb = ref _kbs[slot][0];
             var attract = kb.Kind == Kind.TowardsOrigin;

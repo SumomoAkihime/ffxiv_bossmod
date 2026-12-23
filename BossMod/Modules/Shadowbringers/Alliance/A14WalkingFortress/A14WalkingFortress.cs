@@ -29,24 +29,14 @@ sealed class GoliathTankLaserTurret(BossModule module) : Components.GenericBaitA
 
         var tanks = Module.Enemies((uint)OID.GoliathTank);
         var count = tanks.Count;
-        Actor? closest = null;
-        var bestDistSq = float.MaxValue;
         for (var i = 0; i < count; ++i)
         {
-            var t = tanks[i];
-            if (!t.IsDead && t.IsTargetable)
+            var tank = tanks[i];
+            if (!tank.IsDeadOrDestroyed && tank.IsTargetable && tank.TargetID == actor.InstanceID)
             {
-                var distSq = (t.Position - actor.Position).LengthSq();
-                if (distSq < bestDistSq)
-                {
-                    bestDistSq = distSq;
-                    closest = t;
-                }
+                CurrentBaits.RemoveAll(b => b.Source == tank);
+                CurrentBaits.Add(new(tank, actor, rect, WorldState.FutureTime(3.3d)));
             }
-        }
-        if (closest != null)
-        {
-            CurrentBaits.Add(new(closest, actor, rect, WorldState.FutureTime(3.3d)));
         }
     }
 

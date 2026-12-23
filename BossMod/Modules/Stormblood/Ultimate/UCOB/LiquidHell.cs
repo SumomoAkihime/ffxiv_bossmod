@@ -45,15 +45,25 @@ abstract class LiquidHellBase(BossModule module) : Components.VoidzoneAtCastTarg
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        // we only add hints for spawned fireballs since the activation is so delayed
-        // this helps party not kill themselves during blackfire trio, and gives ranged lots of extra room in p1
+        foreach (var prediction in _predictedByEvent)
+        {
+            if (prediction.time < WorldState.FutureTime(2.8d))
+            {
+                hints.AddForbiddenZone(new SDCircle(prediction.pos, 6f), prediction.time);
+            }
+        }
         var count = _voidzones.Count;
         for (var i = 0; i < count; ++i)
         {
             var z = _voidzones[i];
             if (z.EventState != 7)
             {
-                hints.AddForbiddenZone(Shape, z.Position); // activation: spawn.AddSeconds(ActivationDelay)
+                var circle = new SDCircle(z.Position, 6f);
+                if (!actor.Position.InCircle(z.Position, 6f))
+                {
+                    hints.TemporaryObstacles.Add(circle);
+                }
+                hints.AddForbiddenZone(circle);
             }
         }
     }

@@ -53,7 +53,7 @@ internal sealed class DTRProvider : IDisposable
         }
         if (show)
         {
-            var (icon, name) = _mgr.PlanSuspended ? (BitmapFontIcon.SwordSheathed, "Disabled") : _ai.Preset == null ? (BitmapFontIcon.SwordSheathed, "Idle") : (BitmapFontIcon.SwordUnsheathed, _ai.Preset.Name);
+            var (icon, name) = (_ai.IsForceDisabled || _mgr.PlanSuspended && _ai.Preset == null) ? (BitmapFontIcon.SwordSheathed, "Disabled") : _ai.Preset == null ? (BitmapFontIcon.SwordSheathed, "Idle") : (BitmapFontIcon.SwordUnsheathed, _ai.Preset.Name);
             if (!_autoInitialized || dtrMode != _lastDtrMode || icon != _lastAutoIcon || name != _lastAutoName)
             {
                 Payload prefix = dtrMode == PlannerConfig.DtrStatus.TextOnly ? new TextPayload("bmr: ") : new IconPayload(icon);

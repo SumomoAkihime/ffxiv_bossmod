@@ -141,6 +141,13 @@ sealed class P2HeavensfallDalamudDive(BossModule module) : Components.GenericBai
         }
     }
 
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        base.OnEventCast(caster, spell);
+        if (spell.Action.ID == WatchedAction)
+            CurrentBaits.Clear();
+    }
+
     public override void AddAIHints(int slot, Actor actor, Assignment assignment, AIHints hints)
     {
         var baits = CollectionsMarshal.AsSpan(CurrentBaits);
@@ -171,5 +178,8 @@ sealed class P2HeavensfallDalamudDive(BossModule module) : Components.GenericBai
                 }
             }
         }
+
+        if (NumCasts > 0 && Module.Enemies((uint)OID.NaelDeusDarnus).FirstOrDefault() is { IsTargetable: false } nael)
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(nael.Position, nael.HitboxRadius));
     }
 }

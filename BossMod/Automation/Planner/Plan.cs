@@ -17,6 +17,8 @@ public enum PlanExecutor
 [JsonConverter(typeof(JsonPlanConverter))]
 public sealed record class Plan(string Name, Type Encounter)
 {
+    internal bool IncompleteImport;
+
     public record struct Entry(StrategyValue Value)
     {
         public uint StateID;
@@ -131,6 +133,7 @@ public class JsonPlanConverter : JsonConverter<Plan>
             var mt = RotationModuleRegistry.FindType(jm.Name);
             if (mt == null || !RotationModuleRegistry.Modules.TryGetValue(mt, out var md))
             {
+                res.IncompleteImport = true;
                 Service.Log($"Error while deserializing plan {name} for L{res.Level} {res.Class} encounter {encName}: failed to find module {jm.Name}");
                 continue;
             }
@@ -146,6 +149,7 @@ public class JsonPlanConverter : JsonConverter<Plan>
                         var dTrack = md.Definition.Configs.FindIndex(s => s.InternalName == jd.Name);
                         if (dTrack < 0)
                         {
+                            res.IncompleteImport = true;
                             Service.Log($"Error while deserializing plan {name} for L{res.Level} {res.Class} encounter {encName}: failed to find track {jd.Name} in module {jm.Name}");
                             continue;
                         }
@@ -153,13 +157,14 @@ public class JsonPlanConverter : JsonConverter<Plan>
                         switch (md.Definition.Configs[dTrack])
                         {
                             case StrategyConfigTrack sct:
-                                var optionName = jd.Value.GetString() ?? "";
+                                var optionName = PlanPresetConverter.RenameLegacyOption(jm.Name, jd.Name, jd.Value.GetString() ?? "");
                                 var s = new StrategyValueTrack()
                                 {
                                     Option = sct.Options.FindIndex(o => o.InternalName == optionName)
                                 };
                                 if (s.Option < 0)
                                 {
+                                    res.IncompleteImport = true;
                                     Service.Log($"Error while deserializing plan {name} for L{res.Level} {res.Class} encounter {encName}: failed to find option {optionName} in track {jd.Name} in module {jm.Name}");
                                     continue;
                                 }
@@ -179,6 +184,7 @@ public class JsonPlanConverter : JsonConverter<Plan>
                 var iTrack = md.Definition.Configs.FindIndex(s => s.InternalName == jt.Name);
                 if (iTrack < 0)
                 {
+                    res.IncompleteImport = true;
                     Service.Log($"Error while deserializing plan {name} for L{res.Level} {res.Class} encounter {encName}: failed to find track {jt.Name} in module {jm.Name}");
                     continue;
                 }
@@ -190,13 +196,14 @@ public class JsonPlanConverter : JsonConverter<Plan>
                     switch (md.Definition.Configs[iTrack])
                     {
                         case StrategyConfigTrack cfgTrack:
-                            var optionName = js.GetProperty(nameof(StrategyValueTrack.Option)).GetString() ?? "";
+                            var optionName = PlanPresetConverter.RenameLegacyOption(jm.Name, jt.Name, js.GetProperty(nameof(StrategyValueTrack.Option)).GetString() ?? "");
                             var t = new StrategyValueTrack
                             {
                                 Option = cfgTrack.Options.FindIndex(o => o.InternalName == optionName)
                             };
                             if (t.Option < 0)
                             {
+                                res.IncompleteImport = true;
                                 Service.Log($"Error while deserializing plan {name} for L{res.Level} {res.Class} encounter {encName}: failed to find option {optionName} in track {jt.Name} in module {jm.Name}");
                                 continue;
                             }

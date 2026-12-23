@@ -1,8 +1,9 @@
 ﻿namespace BossMod.Dawntrail.Foray.ForkedTowerMagic.Normal.FTMN1TwoHeadedAevis;
 
-sealed class FTMN1TwoHeadedAevisStates : StateMachineBuilder
+[SkipLocalsInit]
+sealed class TwoHeadedAevisStates : StateMachineBuilder
 {
-    public FTMN1TwoHeadedAevisStates(BossModule module) : base(module)
+    public TwoHeadedAevisStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<Buffet>()

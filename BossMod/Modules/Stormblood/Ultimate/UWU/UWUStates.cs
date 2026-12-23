@@ -42,6 +42,7 @@ sealed class UWUStates : StateMachineBuilder
             .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .Raw.Update = () => module.PrimaryActor.IsDestroyed || (_module.Ultima()?.CastInfo?.Action.ID ?? 0u) == (uint)AID.UltimateSuppression;
         SimplePhase(4u, Phase5Ultima, "P4: Ultima - suppression to enrage")
+            .ActivateOnEnter<P1EyeOfTheStorm>()
             .Raw.Update = () => module.PrimaryActor.IsDestroyed || (_module.Ultima()?.IsDead ?? false);
     }
 
@@ -312,10 +313,10 @@ sealed class UWUStates : StateMachineBuilder
         // +1.7s: searing wind 5 (1st target) / 2 (2nd target)
 
         ActorTargetable(id + 0x2000u, _module.Ifrit, false, 4.1f, "Disappear")
-            .SetHint(StateMachine.StateHint.DowntimeStart);
-        ComponentCondition<P2CrimsonCyclone>(id + 0x2001u, 2.3f, static comp => comp.CastsPredicted)
             .ActivateOnEnter<P2CrimsonCyclone>()
-            .ActivateOnEnter<P2AwakenedCharges>();
+            .ActivateOnEnter<P2AwakenedCharges>()
+            .SetHint(StateMachine.StateHint.DowntimeStart);
+        ComponentCondition<P2CrimsonCyclone>(id + 0x2001u, 2.3f, static comp => comp.CastsPredicted);
         // +2.2s: PATE 1E43 on 4 ifrits
         // +3.6s: searing wind 3 (2nd target)
         // +4.4s: first charge start (others are staggered by 1.4s); 3s cast duration, ~2.2s after awakened charge we get 2 'cross' charges

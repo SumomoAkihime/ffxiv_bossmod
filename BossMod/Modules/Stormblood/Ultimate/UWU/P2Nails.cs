@@ -5,7 +5,8 @@ sealed class P2Nails(BossModule module) : BossComponent(module)
 {
     private readonly List<Actor> _nails = new(4);
     private readonly List<Actor> _killOrder = new(4);
-    private readonly List<WPos> _killed = new(4);
+    private readonly HashSet<ulong> _deadNails = [];
+    public readonly List<WPos> KilledOrder = new(4);
     private readonly UWUConfig _config = Service.Config.Get<UWUConfig>();
 
     public Angle RelativeNorth;
@@ -26,7 +27,7 @@ sealed class P2Nails(BossModule module) : BossComponent(module)
         }
     }
 
-    public WPos? LastNailPosition => _killOrder.Count == 4 ? _killOrder[3].Position : _killed.Count == 4 ? _killed[3] : null;
+    public WPos? LastNailPosition => _killOrder.Count == 4 ? _killOrder[3].Position : KilledOrder.Count == 4 ? KilledOrder[3] : null;
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
@@ -44,7 +45,7 @@ sealed class P2Nails(BossModule module) : BossComponent(module)
 
     public override void AddGlobalHints(Actor actor, GlobalHints hints)
     {
-        if (_killOrder.Count == 4 && _killed.Count < 4)
+        if (_killOrder.Count == 4 && KilledOrder.Count < 4)
         {
             var sb = new StringBuilder("Nail order: ");
             for (var i = 0; i < 4; ++i)
@@ -145,6 +146,7 @@ sealed class P2Nails(BossModule module) : BossComponent(module)
             var n = _nails[i];
             if (hints.FindEnemy(n) is { } e)
             {
+                e.ForbidDOTs = true;
                 var stacked = n.FindStatus(1544u)?.Extra >= 2;
                 if (countOrder == 0)
                 {
@@ -162,12 +164,22 @@ sealed class P2Nails(BossModule module) : BossComponent(module)
         }
     }
 
+    private void RecordDeath(Actor actor)
+    {
+        if (actor.OID == (uint)OID.InfernalNail && _deadNails.Add(actor.InstanceID))
+            KilledOrder.Add(actor.Position);
+    }
+
+    public override void OnActorDeath(Actor actor)
+    {
+        if (actor.IsDead)
+            RecordDeath(actor);
+    }
+
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == (uint)AID.InfernalSurge)
-        {
-            _killed.Add(caster.Position);
-        }
+            RecordDeath(caster);
     }
 
     public override void OnActorDestroyed(Actor actor)

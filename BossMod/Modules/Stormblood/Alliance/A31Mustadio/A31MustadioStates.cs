@@ -10,11 +10,10 @@ class A31MustadioStates : StateMachineBuilder
             .ActivateOnEnter<LegShot>()
             .ActivateOnEnter<LeftHandgonne>()
             .ActivateOnEnter<RightHandgonne>()
-            .ActivateOnEnter<MaintenanceTethers>()
             .ActivateOnEnter<SatelliteBeam>()
             .ActivateOnEnter<Compress>()
             .ActivateOnEnter<BallisticSpread>()
-            .ActivateOnEnter<LastTestament>()
-            .ActivateOnEnter<Searchlight>();
+            .ActivateOnEnter<Searchlight>()
+            .ActivateOnEnter<LastTestament>();
     }
 }

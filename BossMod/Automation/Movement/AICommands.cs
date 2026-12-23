@@ -328,13 +328,13 @@ sealed class AICommands : IDisposable
             return false;
         }
 
-        var before = _config.PresetName;
+        var before = _ai.Preset;
         var userInput = string.Join(" ", args, 1, args.Length - 1).Trim();
         if (userInput == "null" || string.IsNullOrWhiteSpace(userInput))
         {
-            _ai.SetPreset(null, true);
+            _ai.Clear();
             Echo("Cleared the preset.");
-            return before != _config.PresetName;
+            return before != _ai.Preset;
         }
 
         var preset = _ai.FindPreset(userInput);
@@ -348,8 +348,8 @@ sealed class AICommands : IDisposable
         }
 
         Echo($"Changed preset from '{_ai.Preset?.Name ?? "<n/a>"}' to '{preset.Name}'");
-        _ai.SetPreset(preset, true);
-        return before != _config.PresetName;
+        _ai.Activate(preset, exclusive: true);
+        return before != _ai.Preset;
     }
 
     private int FindPartyMemberByName(string name)

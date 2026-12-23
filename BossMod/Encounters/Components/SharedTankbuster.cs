@@ -14,6 +14,7 @@ public class GenericSharedTankbuster(BossModule module, uint aid, AOEShape shape
     public bool? RestrictToArenaProjectionLayer = restrictToArenaProjectionLayer;
 
     public bool Active => Source != null;
+    public virtual bool IsShared => true;
     protected int? ResolvedArenaProjectionLayer => Module.ResolveTargetArenaProjectionLayer(Target, ArenaProjectionLayer, RestrictToArenaProjectionLayer);
 
     // circle shapes typically have origin at target
@@ -42,9 +43,12 @@ public class GenericSharedTankbuster(BossModule module, uint aid, AOEShape shape
                     break;
                 }
             }
-            hints.Add("Stack with other tanks or press invuln!", !otherTanksInAOE);
+            if (IsShared)
+                hints.Add("Stack with other tanks or press invuln!", !otherTanksInAOE);
+            else
+                hints.Add("Use invuln!", true);
         }
-        else if (actor.Role == Role.Tank)
+        else if (IsShared && actor.Role == Role.Tank)
         {
             hints.Add("Stack with tank!", !InAOE(actor));
         }
@@ -63,7 +67,7 @@ public class GenericSharedTankbuster(BossModule module, uint aid, AOEShape shape
 
         if (Source != null && Target != null && Target != actor)
         {
-            if (actor.Role == Role.Tank && ArenaProjectionLayerParticipantApplies(actor, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
+            if (IsShared && actor.Role == Role.Tank && ArenaProjectionLayerParticipantApplies(actor, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
             {
                 hints.AddForbiddenZone(OriginAtTarget ? Shape.InvertedDistance(Target.Position, Target.Rotation) : Shape.InvertedDistance(Source.Position, Angle.FromDirection(Target.Position - Source.Position)), Activation,
                     arenaProjectionLayer: ArenaProjectionLayerForAI(ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer));
@@ -82,7 +86,7 @@ public class GenericSharedTankbuster(BossModule module, uint aid, AOEShape shape
             for (var i = 0; i < len; ++i)
             {
                 var p = party[i];
-                if (p.Role != Role.Tank && p != Target && ArenaProjectionLayerParticipantApplies(p, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
+                if ((!IsShared || p.Role != Role.Tank) && p != Target && ArenaProjectionLayerParticipantApplies(p, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
                 {
                     hints.AddForbiddenZone(new SDCircle(p.Position, radius), Activation, arenaProjectionLayer: ArenaProjectionLayerForAI(ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer));
                 }
@@ -96,7 +100,7 @@ public class GenericSharedTankbuster(BossModule module, uint aid, AOEShape shape
             for (var i = 0; i < len; ++i)
             {
                 ref var p = ref party[i];
-                if (p.Item2.Role == Role.Tank && ArenaProjectionLayerParticipantApplies(p.Item2, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
+                if ((IsShared ? p.Item2.Role == Role.Tank : p.Item2 == Target) && ArenaProjectionLayerParticipantApplies(p.Item2, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
                 {
                     predictedDamage.Set(p.Item1);
                 }
@@ -114,7 +118,7 @@ public class GenericSharedTankbuster(BossModule module, uint aid, AOEShape shape
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        if (Source != null && Target != null && pc.Role == Role.Tank
+        if (Source != null && Target != null && (IsShared ? pc.Role == Role.Tank : pc == Target)
             && ArenaProjectionLayerParticipantApplies(pc, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
         {
             using (Arena.WorldProjectionLayer(ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
@@ -133,7 +137,7 @@ public class GenericSharedTankbuster(BossModule module, uint aid, AOEShape shape
 
     public override void DrawArenaBackground(int pcSlot, Actor pc)
     {
-        if (Source != null && Target != null && (pc.Role != Role.Tank || !ArenaProjectionLayerParticipantApplies(pc, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer)))
+        if (Source != null && Target != null && ((IsShared ? pc.Role != Role.Tank : pc != Target) || !ArenaProjectionLayerParticipantApplies(pc, ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer)))
         {
             using (Arena.WorldProjectionLayer(ResolvedArenaProjectionLayer, RestrictToArenaProjectionLayer))
             {

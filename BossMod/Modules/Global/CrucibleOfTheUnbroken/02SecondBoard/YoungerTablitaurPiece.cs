@@ -313,9 +313,13 @@ public sealed class YoungerTablitaurPiece(WorldState ws, Actor primary) : BossMo
 {
     public Actor? ElderTablitaur;
 
-    protected override void UpdatePreModuleActivation()
+    protected override void UpdatePreModuleActivation() => RefreshElder();
+    protected override void UpdateModule() => RefreshElder();
+
+    private void RefreshElder()
     {
-        ElderTablitaur ??= GetActor((uint)OID.ElderTablitaurPiece);
+        if (ElderTablitaur is not { IsDestroyed: false })
+            ElderTablitaur = GetActor((uint)OID.ElderTablitaurPiece);
     }
 
     protected override void DrawEnemies(int pcSlot, Actor pc)

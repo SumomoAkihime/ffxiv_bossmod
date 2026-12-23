@@ -7,7 +7,7 @@ using FFXIVClientStructs.Interop;
 
 namespace BossMod;
 
-sealed partial class WorldStateGameSync
+sealed unsafe partial class WorldStateGameSync
 {
     private unsafe void UpdateParty()
     {
@@ -184,7 +184,11 @@ sealed partial class WorldStateGameSync
             UpdatePartySlot(i, BuildPartyMember(member));
         }
 
-        var allianceIndex = isNormalAlliance && group->GetAllianceGroupIndexBySlot(0) is < 3 and var index ? index : -1;
+        var allianceIndex = group->IsAlliance ? (int)group->GetAllianceGroupIndexBySlot(0) : -1;
+        if ((uint)allianceIndex >= (group->IsSmallGroupAlliance ? 6u : 3u))
+        {
+            allianceIndex = -1;
+        }
         if (_ws.Party.AllianceIndex != allianceIndex)
         {
             _ws.Execute(new PartyState.OpAllianceIndex(allianceIndex));

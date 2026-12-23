@@ -2,8 +2,8 @@
 
 public enum OID : uint
 {
-    AlabasterBlade = 0x4BBE, // R4.000, x1
-    Helper = 0x233C, // R0.500, x34, Helper type
+    AlabasterBlade = 0x4BBE,
+    Helper = 0x233C,
     AlabasterGolemVisual = 0x4BBF, // R1.650, x4
     AlabasterGolemCaster = 0x4EBD, // R1.000, x4
     LightAether = 0x4BC0, // R1.600, x0 (spawn during fight)
@@ -215,7 +215,7 @@ sealed class Acclaim(BossModule module) : Components.GenericAOEs(module)
         var max = count > totalGolems ? totalGolems : count;
 
         var nextAOEs = CollectionsMarshal.AsSpan(aoes);
-        for (var i = 0; i < max; ++i)
+        for (var i = 0; i < max; i++)
         {
             ref var aoe = ref nextAOEs[i];
             aoe.Risky = aoe.Activation.AddSeconds(-RiskyWithSecondsLeft) <= time;
@@ -225,6 +225,7 @@ sealed class Acclaim(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
+[SkipLocalsInit]
 sealed class CE213QuarriedAwayStates : StateMachineBuilder
 {
     public CE213QuarriedAwayStates(BossModule module) : base(module)
@@ -241,7 +242,24 @@ sealed class CE213QuarriedAwayStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Verified, PrimaryActorOID = (uint)OID.AlabasterBlade, Contributors = "Equilius", GroupType = BossModuleInfo.GroupType.CriticalEngagement, GroupID = 1093u, NameID = 51u)]
+[ModuleInfo(BossModuleInfo.Maturity.Verified,
+    StatesType = typeof(CE213QuarriedAwayStates),
+    ConfigType = null, // replace null with typeof(AlabasterBladeConfig) if applicable
+    ObjectIDType = typeof(OID),
+    ActionIDType = typeof(AID),
+    StatusIDType = typeof(SID),
+    TetherIDType = null, // replace null with typeof(TetherID) if applicable
+    IconIDType = null, // replace null with typeof(IconID) if applicable
+    PrimaryActorOID = (uint)OID.AlabasterBlade,
+    Contributors = "Equilius",
+    Expansion = BossModuleInfo.Expansion.Dawntrail,
+    Category = BossModuleInfo.Category.Foray,
+    GroupType = BossModuleInfo.GroupType.CriticalEngagement,
+    GroupID = 1093u,
+    NameID = 51u,
+    SortOrder = 3,
+    PlanLevel = 0)]
+[SkipLocalsInit]
 public sealed class CE213QuarriedAway : BossModule
 {
     public CE213QuarriedAway(WorldState ws, Actor primary) : this(ws, primary, BuildArena()) { }

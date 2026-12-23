@@ -36,17 +36,13 @@ class LamittAI(WorldState ws) : QuestBattle.UnmanagedRotation(ws, 25f)
 
         var party = World.Party.WithoutSlot(false, false);
 
+        var allies = party.Select(a => (a.Position, Reach: 15.5f + a.HitboxRadius)).ToArray();
         Hints.GoalZones.Add(p =>
         {
             var count = 0;
-            for (var i = 0; i < party.Length; ++i)
-            {
-                var act = party[i];
-                if (act.Position.InCircle(p, 15 + 0.5f + act.HitboxRadius))
-                {
+            foreach (var ally in allies)
+                if (ally.Position.InCircle(p, ally.Reach))
                     ++count;
-                }
-            }
             return count;
         });
 

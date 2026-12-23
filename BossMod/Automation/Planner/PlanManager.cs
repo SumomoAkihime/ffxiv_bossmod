@@ -5,6 +5,10 @@ public sealed class PlanManager : IRotationModuleHost, IDisposable
 {
     private readonly record struct ActiveModule(int DataIndex, RotationModuleDefinition Definition, StrategyModule Module);
 
+    public bool PresetOverride { get; set; }
+    internal event Action? UnsafePullOrDeath;
+    internal event Action? CombatEnded;
+
     public bool PlanSuspended
     {
         get;
@@ -33,7 +37,8 @@ public sealed class PlanManager : IRotationModuleHost, IDisposable
     public BossModuleManager Bossmods { get; }
     public int PlayerSlot { get; set; }
     public AIHints Hints { get; }
-    public PlanExecution? Planner;
+    public PlanExecution? Planner { get; private set; }
+    public (DateTime Time, ActorCastEvent? Data) LastCast { get; private set; }
 
     // raised whenever the active plan (and therefore the set of upcoming planned actions) changes; used by external IPC users (RSR) to know when to re-poll
     public event Action? PlannedActionsChanged;
@@ -94,6 +99,7 @@ public sealed class PlanManager : IRotationModuleHost, IDisposable
     {
         PlanSuspended = true;
         SuspendReason = reason;
+        UnsafePullOrDeath?.Invoke();
     }
 
     public void Dispose()
@@ -135,7 +141,7 @@ public sealed class PlanManager : IRotationModuleHost, IDisposable
         ActiveModules ??= !PlanSuspended && Planner?.Plan != null ? RebuildActiveModules(Planner.Plan.Modules) : [];
 
         // trying to change target or use actions is a waste of cpu cycles during duty recorder playback
-        if (dutyRecorder)
+        if (dutyRecorder || PresetOverride)
         {
             return;
         }
@@ -273,6 +279,8 @@ public sealed class PlanManager : IRotationModuleHost, IDisposable
 
         CombatStart = actor.InCombat ? WorldState.CurrentTime : default; // keep track of combat time in case rotation modules want to do something special in openers
 
+        if (!actor.InCombat)
+            CombatEnded?.Invoke();
         if (!actor.InCombat && PlanSuspended && Config.ResumePlanOnCombatEnd)
         {
             Service.Log("[RMM] Player exits combat => resume plan");
@@ -301,7 +309,7 @@ public sealed class PlanManager : IRotationModuleHost, IDisposable
         }
 
         // note: if combat ends while player is dead, we'll reset the preset, which is desirable
-        if (actor.IsDead && actor.InCombat && Config.SuspendPlanOnDeath)
+        if (actor.IsDead && actor.InCombat && Config.SuspendPlanOnDeath && !Hints.ScriptedDeath)
         {
             // player died in combat => force disable (otherwise there's a risk of dying immediately after rez)
             Service.Log("[RMM] Player died in combat => suspend plan");
@@ -330,6 +338,8 @@ public sealed class PlanManager : IRotationModuleHost, IDisposable
 
     private void OnCastEvent(Actor actor, ActorCastEvent cast)
     {
+        if (cast.SourceSequence != 0 && actor.InstanceID == PlayerInstanceId)
+            LastCast = (WorldState.CurrentTime, cast);
 #if DEBUG
         if (cast.SourceSequence != 0 && WorldState.Party.Members[PlayerSlot].InstanceId == actor.InstanceID)
         {

@@ -9,13 +9,7 @@ sealed class VirtualShiftEarth(BossModule module) : BossComponent(module)
     public static readonly WDir HalfExtent = new(4f, 8f);
 
     public int? AdjustArenaProjectionLayer(Actor actor)
-    {
-        if (Flying[Raid.FindSlot(actor.InstanceID)])
-        {
-            return 0;
-        }
-        return 1;
-    }
+        => Raid.FindSlot(actor.InstanceID) is var slot && slot >= 0 ? Flying[slot] ? 0 : 1 : null;
 
     public static bool OnPlatform(WPos p)
     {
@@ -29,18 +23,14 @@ sealed class VirtualShiftEarth(BossModule module) : BossComponent(module)
 
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
-        if (status.ID == (uint)SID.GravitationalAnomaly)
-        {
-            Flying.Set(Raid.FindSlot(actor.InstanceID));
-        }
+        if (status.ID == (uint)SID.GravitationalAnomaly && Raid.FindSlot(actor.InstanceID) is var slot && slot >= 0)
+            Flying.Set(slot);
     }
 
     public override void OnStatusLose(Actor actor, ref ActorStatus status)
     {
-        if (status.ID == (uint)SID.GravitationalAnomaly)
-        {
-            Flying.Clear(Raid.FindSlot(actor.InstanceID));
-        }
+        if (status.ID == (uint)SID.GravitationalAnomaly && Raid.FindSlot(actor.InstanceID) is var slot && slot >= 0)
+            Flying.Clear(slot);
     }
 }
 

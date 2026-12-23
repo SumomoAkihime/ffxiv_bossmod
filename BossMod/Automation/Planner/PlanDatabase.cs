@@ -17,6 +17,7 @@ public sealed class PlanDatabase
     public Event<Plan?, Plan?> PlanModified = new(); // (old, new); old == null if plan is added, new == null if plan is removed
 
     private readonly FileInfo _manifestPath;
+    public bool ReadOnly { get; private set; }
     private readonly DirectoryInfo _planStore;
 
     public PlanDatabase(string rootPath)
@@ -38,14 +39,17 @@ public sealed class PlanDatabase
                 var data = PlanPresetConverter.PlanSchema.Load(f);
                 using var json = data.document;
                 var plan = data.payload.Deserialize<Plan>(serOptions);
-                if (plan != null)
+                if (plan != null && !plan.IncompleteImport)
                 {
                     plan.Guid = f.Name[..^5];
                     foundPlans[plan.Guid] = plan;
                 }
+                else
+                    ReadOnly = true;
             }
             catch (Exception ex)
             {
+                ReadOnly = true;
                 Service.Log($"Failed to parse plan '{f.FullName}': {ex}");
             }
         }
@@ -57,12 +61,15 @@ public sealed class PlanDatabase
             {
                 using var json = Serialization.ReadJson(_manifestPath.FullName);
                 var version = json.RootElement.GetProperty("version").GetInt32();
+                if (version != 0)
+                    throw new JsonException($"Unsupported plan manifest version {version}");
                 var payload = json.RootElement.GetProperty("payload");
                 foreach (var enc in payload.EnumerateObject())
                 {
                     var encInfo = BossModuleRegistry.FindByTypeName(enc.Name);
                     if (encInfo == null)
                     {
+                        ReadOnly = true;
                         Service.Log($"Error while deserializing plan database: failed to find encounter {enc.Name}");
                         continue;
                     }
@@ -111,6 +118,7 @@ public sealed class PlanDatabase
             }
             catch (Exception ex)
             {
+                ReadOnly = true;
                 Service.Log($"Failed to parse plan database '{_manifestPath}': {ex}");
             }
         }
@@ -128,10 +136,12 @@ public sealed class PlanDatabase
     // should be called when plans are added/removed/reordered/selection changed
     public void ModifyManifest(Type encounter, Class cls)
     {
+        if (ReadOnly)
+            return;
         ListModifed.Fire(encounter, cls);
         try
         {
-            using var fstream = new FileStream(_manifestPath.FullName, FileMode.Create, FileAccess.Write, FileShare.Read);
+            using var fstream = new MemoryStream();
             using var jwriter = Serialization.WriteJson(fstream);
             jwriter.WriteStartObject();
             jwriter.WriteNumber("version", 0);
@@ -175,6 +185,8 @@ public sealed class PlanDatabase
             }
             jwriter.WriteEndObject();
             jwriter.WriteEndObject();
+            jwriter.Flush();
+            ConfigFiles.WriteAtomic(_manifestPath.FullName, fstream.ToArray(), standardCopy: false);
             Service.Log($"Manifest saved successfully to '{_manifestPath.FullName}'");
         }
         catch (Exception ex)
@@ -186,6 +198,8 @@ public sealed class PlanDatabase
     // either existing or modified should be non-null
     public void ModifyPlan(Plan? existing, Plan? modified)
     {
+        if (ReadOnly)
+            return;
         if (existing == null)
         {
             // add new plan
@@ -196,9 +210,11 @@ public sealed class PlanDatabase
         else if (modified == null)
         {
             // delete existing plan
-            DeletePlan(existing);
-            var plans = Plans[existing.Encounter][existing.Class];
-            var index = plans.Plans.IndexOf(existing);
+            var plans = GetPlans(existing.Encounter, existing.Class);
+            var index = plans.Plans.FindIndex(p => p.Guid == existing.Guid);
+            if (index < 0)
+                return;
+            DeletePlan(plans.Plans[index]);
             plans.Plans.RemoveAt(index);
             if (plans.SelectedIndex == index)
             {
@@ -214,9 +230,11 @@ public sealed class PlanDatabase
         else if (existing.Guid == modified.Guid && existing.Encounter == modified.Encounter && existing.Class == modified.Class)
         {
             // just modify the plan
+            var plans = GetPlans(existing.Encounter, existing.Class).Plans;
+            var index = plans.FindIndex(p => p.Guid == existing.Guid);
+            if (index < 0)
+                return;
             SavePlan(modified);
-            var plans = Plans[existing.Encounter][existing.Class].Plans;
-            var index = plans.IndexOf(existing);
             plans[index] = modified;
         }
         else

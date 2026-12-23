@@ -141,9 +141,7 @@ sealed class VacuumSlice(BossModule module) : Components.GenericAOEs(module, (ui
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == WatchedAction)
-        {
             ++NumCasts;
-        }
     }
 
     public override void OnMapEffect(byte index, uint state)
@@ -158,9 +156,8 @@ sealed class VacuumSlice(BossModule module) : Components.GenericAOEs(module, (ui
     }
 }
 
-sealed class IrresistiblePull(BossModule module) : Components.GenericKnockback(module, (uint)AID.IrresistiblePullAttract)
+class IrresistiblePull(BossModule module) : Components.GenericKnockback(module, (uint)AID.IrresistiblePullAttract)
 {
-    private VacuumSlice? _vacuum;
     public const float Distance = 5;
     private readonly List<Actor> _casters = [];
 
@@ -180,41 +177,57 @@ sealed class IrresistiblePull(BossModule module) : Components.GenericKnockback(m
         return len > 0.1f ? p + offset.Normalized() * Math.Min(Distance, len) : p;
     }
 
-    private readonly Knockback[] _oneKnockback = new Knockback[1];
+    private readonly Knockback[] _knockbacks = new Knockback[1];
+
     public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
     {
         if (_casters.Count == 0)
-        {
             return [];
-        }
-
-        _vacuum ??= Module.FindComponent<VacuumSlice>();
-        if (_vacuum?.LineOrigin is not WPos origin || _vacuum.LineRotation is not Angle rot)
-        {
+        var vacuum = Module.FindComponent<VacuumSlice>();
+        if (vacuum?.LineOrigin is not { } origin || vacuum.LineRotation is not { } rot)
             return [];
-        }
 
         // pulls toward the vacuum line
+        _knockbacks[0] = new(NearestOnLine(actor.Position, origin, rot), Distance, Module.CastFinishAt(_casters[0].CastInfo), kind: Kind.TowardsOrigin);
+        return _knockbacks;
+    }
+
+    public override bool DestinationUnsafe(int slot, Actor actor, WPos pos)
+    {
+        var vacuum = Module.FindComponent<VacuumSlice>();
+        if (vacuum?.LineOrigin is { } origin && vacuum.LineRotation is { } rot && VacuumSlice.Shape.Check(pos, origin, rot))
+            return true;
+        return base.DestinationUnsafe(slot, actor, pos);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (_casters.Count == 0)
+            return;
+        var vacuum = Module.FindComponent<VacuumSlice>();
+        if (vacuum?.LineOrigin is not { } lineOrigin || vacuum.LineRotation is not { } rot)
+            return;
+        var activation = Module.CastFinishAt(_casters[0].CastInfo);
+        if (IsImmune(slot, activation))
+            return;
+
+        hints.AddForbiddenZone(new PredictedDanger(p =>
         {
-            _oneKnockback[0] = new(NearestOnLine(actor.Position, origin, rot), Distance, Module.CastFinishAt(_casters[0].CastInfo), kind: Kind.TowardsOrigin);
-            return _oneKnockback;
-        }
+            var dest = Predict(p, lineOrigin, rot);
+            return VacuumSlice.Shape.Check(dest, lineOrigin, rot) || !Arena.InBounds(dest);
+        }), activation);
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == WatchedAction)
-        {
             _casters.Add(caster);
-        }
     }
 
     public override void OnCastFinished(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == WatchedAction)
-        {
             _casters.Remove(caster);
-        }
     }
 }
 
@@ -231,9 +244,7 @@ sealed class Explosion(BossModule module) : Components.GenericAOEs(module, (uint
     {
         _aoes.Clear();
         if (_activation == default || _orbs.Count == 0)
-        {
             return [];
-        }
 
         _pull ??= Module.FindComponent<IrresistiblePull>();
         _vacuum ??= Module.FindComponent<VacuumSlice>();
@@ -255,9 +266,7 @@ sealed class Explosion(BossModule module) : Components.GenericAOEs(module, (uint
         {
             _orbs.Add(actor);
             if (_activation == default)
-            {
                 _activation = WorldState.FutureTime(9.5f);
-            }
         }
     }
 
@@ -281,18 +290,14 @@ sealed class Explosion(BossModule module) : Components.GenericAOEs(module, (uint
             ++NumCasts;
             _orbs.Remove(caster);
             if (_orbs.Count == 0)
-            {
                 _activation = default;
-            }
         }
     }
 
     public override void OnActorDestroyed(Actor actor)
     {
         if (_orbs.Remove(actor) && _orbs.Count == 0)
-        {
             _activation = default;
-        }
     }
 }
 
@@ -311,30 +316,24 @@ sealed class HandsOfFlame(BossModule module) : Components.BaitAwayTethers(module
             {
                 var length = (b.Target.Position - b.Source.Position).Length();
                 if (Math.Abs(shape.LengthFront - length) > 0.1f)
-                {
                     b.Shape = new AOEShapeRect(length, shape.HalfWidth);
-                }
             }
         }
     }
 }
 
-sealed class HandsOfHell(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(40, 3), (uint)TetherID.HandsOfHell)
+class HandsOfHell(BossModule module) : Components.BaitAwayTethers(module, new AOEShapeRect(40, 3), (uint)TetherID.HandsOfHell)
 {
     public override void Update()
     {
-        // the charge goes exactly to the tether target, so stretch the rect to it (only reallocate when it actually changes)
-        var baits = CollectionsMarshal.AsSpan(CurrentBaits);
-        for (var i = 0; i < baits.Length; ++i)
+        base.Update();
+        foreach (ref var b in CollectionsMarshal.AsSpan(CurrentBaits))
         {
-            ref var b = ref baits[i];
             if (b.Shape is AOEShapeRect shape)
             {
                 var length = (b.Target.Position - b.Source.Position).Length();
-                if (Math.Abs(shape.LengthFront - length) > 0.1f)
-                {
-                    b.Shape = new AOEShapeRect(length, shape.HalfWidth);
-                }
+                if (shape.LengthFront != length)
+                    b.Shape = new AOEShapeRect(length, shape.HalfWidth, shape.LengthBack, shape.DirectionOffset, shape.InvertForbiddenZone);
             }
         }
     }
@@ -344,14 +343,9 @@ sealed class HandsOfHell(BossModule module) : Components.BaitAwayTethers(module,
         if (spell.Action.ID is (uint)AID.HandsOfHellCharge or (uint)AID.HandsOfHellCloneCharge)
         {
             ++NumCasts;
-            for (var i = CurrentBaits.Count - 1; i >= 0; --i)
-            {
-                var b = CurrentBaits[i];
-                if (b.Source == caster || b.Target.InstanceID == spell.MainTargetID)
-                {
-                    CurrentBaits.RemoveAt(i);
-                }
-            }
+            CurrentBaits.RemoveAll(b => b.Source == caster || b.Target.InstanceID == spell.MainTargetID);
+            if (CurrentBaits.Count == 0)
+                activation = default;
         }
     }
 }
@@ -381,10 +375,7 @@ sealed class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)A
             {
                 var o = orbs[i];
                 if (o.IsDeadOrDestroyed)
-                {
                     continue;
-                }
-
                 var d = (o.Position - ifritPos).LengthSq();
                 if (d < best)
                 {
@@ -393,26 +384,19 @@ sealed class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)A
                 }
             }
             if (kicked == null)
-            {
                 return;
-            }
-
             for (var i = 0; i < orbs.Count; ++i)
             {
                 var orb = orbs[i];
                 if (!orb.IsDeadOrDestroyed)
-                {
                     _aoes.Add(new(_shape, orb == kicked ? Arena.Center : orb.Position, default, activation));
-                }
             }
         }
         else if (refreshActivation)
         {
             var aoes = CollectionsMarshal.AsSpan(_aoes);
             for (var i = 0; i < aoes.Length; ++i)
-            {
                 aoes[i].Activation = activation;
-            }
         }
     }
 
@@ -422,19 +406,14 @@ sealed class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)A
         {
             case (uint)AID.IfritTeleport:
                 if (_aoes.Count == 0) // ignore departure teleport
-                {
                     Predict(spell.TargetXZ, WorldState.FutureTime(6.5f));
-                }
-
                 break;
             case (uint)AID.SpikeOfFlame:
                 ++NumCasts;
                 for (var i = _aoes.Count - 1; i >= 0; --i)
                 {
                     if (_aoes[i].Origin.AlmostEqual(caster.Position, 1.5f))
-                    {
                         _aoes.RemoveAt(i);
-                    }
                 }
                 break;
         }
@@ -443,9 +422,7 @@ sealed class HotFoot(BossModule module) : Components.GenericAOEs(module, (uint)A
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == (uint)AID.HotFoot)
-        {
             Predict(caster.Position, Module.CastFinishAt(spell, 1.5f), refreshActivation: true);
-        }
     }
 }
 
@@ -482,7 +459,7 @@ sealed class E06GarudaStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat (ported from upstream and modified by The Combat Reborn Team - LTS)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 719, NameID = 9287, PrimaryActorOID = (uint)OID.Boss)]
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "croizat", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 719, NameID = 9287, PrimaryActorOID = (uint)OID.Boss)]
 public sealed class E06Garuda(WorldState ws, Actor primary) : BossModule(ws, primary, new(100, 100), new ArenaBoundsCircle(19.5f))
 {
     private Actor? _ifrit;
@@ -509,9 +486,7 @@ public sealed class E06Garuda(WorldState ws, Actor primary) : BossModule(ws, pri
         for (var i = 0; i < actors.Count; ++i)
         {
             if (actors[i].IsTargetable)
-            {
                 return actors[i];
-            }
         }
         return null;
     }
@@ -522,4 +497,10 @@ public sealed class E06Garuda(WorldState ws, Actor primary) : BossModule(ws, pri
         Arena.Actor(_ifrit);
         Arena.Actor(_raktapaksa);
     }
+}
+
+sealed class PredictedDanger(Func<WPos, bool> forbidden) : ShapeDistance
+{
+    public override float Distance(in WPos p) => forbidden(p) ? 0 : 1;
+    public override bool Contains(in WPos p) => forbidden(p);
 }

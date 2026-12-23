@@ -1,0 +1,46 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <BossModAssembly Condition="'$(BossModAssembly)' == ''">../../BossMod/bin/Release/BossMod.dll</BossModAssembly>
+    <DalamudLibPath Condition="'$(DALAMUD_HOME)' == ''">$(APPDATA)/XIVLauncher/addon/Hooks/dev</DalamudLibPath>
+    <DalamudLibPath Condition="'$(DALAMUD_HOME)' != ''">$(DALAMUD_HOME)</DalamudLibPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BossMod" HintPath="$(BossModAssembly)" />
+    <Reference Include="RebornMaterial" HintPath="$([System.IO.Path]::GetDirectoryName('$(BossModAssembly)'))/RebornMaterial.dll" />
+    <Reference Include="TerraFX.Interop.Windows" HintPath="$([System.IO.Path]::GetDirectoryName('$(BossModAssembly)'))/TerraFX.Interop.Windows.dll" />
+    <Reference Include="Lumina" HintPath="$(DalamudLibPath)/Lumina.dll" />
+    <Reference Include="Lumina.Excel" HintPath="$(DalamudLibPath)/Lumina.Excel.dll" />
+    <Reference Include="Dalamud" HintPath="$(DalamudLibPath)/Dalamud.dll" />
+    <Reference Include="Dalamud.Bindings.ImGui" HintPath="$(DalamudLibPath)/Dalamud.Bindings.ImGui.dll" />
+    <None Include="../../BossMod/DefaultRotationPresets.json" Link="DefaultRotationPresets.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(DalamudLibPath)/cimgui.dll" Link="cimgui.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../RotationMovement/BoardUpstreamTests.cs" Link="Cases/BoardUpstreamTests.cs" />
+    <Compile Include="../RotationMovement/CastrumUpstreamTests.cs" Link="Cases/CastrumUpstreamTests.cs" />
+    <Compile Include="../RotationMovement/DotTargetingTests.cs" Link="Cases/DotTargetingTests.cs" />
+    <Compile Include="../RotationMovement/EncounterGoalSnapshotTests.cs" Link="Cases/EncounterGoalSnapshotTests.cs" />
+    <Compile Include="../RotationMovement/MechanicSafetyTests.cs" Link="Cases/MechanicSafetyTests.cs" />
+    <Compile Include="../RotationMovement/PrePullMigrationTests.cs" Link="Cases/PrePullMigrationTests.cs" />
+    <Compile Include="../RotationMovement/RadarDrawingTests.cs" Link="Cases/RadarDrawingTests.cs" />
+    <Compile Include="../RotationMovement/RotationSeptemberTests.cs" Link="Cases/RotationSeptemberTests.cs" />
+    <Compile Include="../RotationMovement/ThirdBoardUpstreamTests.cs" Link="Cases/ThirdBoardUpstreamTests.cs" />
+    <Compile Include="../RotationMovement/UCOBSeptemberTests.cs" Link="Cases/UCOBSeptemberTests.cs" />
+    <Compile Include="../RotationMovement/UCOBUpstreamTests.cs" Link="Cases/UCOBUpstreamTests.cs" />
+    <Compile Include="../RotationMovement/UpstreamBoard20260922Tests.cs" Link="Cases/UpstreamBoard20260922Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamBoard20261008Tests.cs" Link="Cases/UpstreamBoard20261008Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamCore20260922Tests.cs" Link="Cases/UpstreamCore20260922Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamEden20261015Tests.cs" Link="Cases/UpstreamEden20261015Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamHealing20260922Tests.cs" Link="Cases/UpstreamHealing20260922Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamHETrials20261015Tests.cs" Link="Cases/UpstreamHETrials20261015Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamKage20261015Tests.cs" Link="Cases/UpstreamKage20261015Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamOmega20261024Tests.cs" Link="Cases/UpstreamOmega20261024Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamQuest20261015Tests.cs" Link="Cases/UpstreamQuest20261015Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamRadar20261008Tests.cs" Link="Cases/UpstreamRadar20261008Tests.cs" />
+    <Compile Include="../RotationMovement/UpstreamSeptemberTests.cs" Link="Cases/UpstreamSeptemberTests.cs" />
+    <Compile Include="../RotationMovement/UpstreamUCOB20261008Tests.cs" Link="Cases/UpstreamUCOB20261008Tests.cs" />
+  </ItemGroup>
+</Project>

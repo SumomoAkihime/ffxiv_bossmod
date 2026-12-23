@@ -11,15 +11,16 @@ public sealed class PresetDatabase
     public Event<Preset?, Preset?> PresetModified = new(); // (old, new); old == null if preset is added, new == null if preset is removed
 
     private readonly FileInfo _dbPath;
+    public bool ReadOnly { get; private set; }
 
     public List<Preset> AllPresets => CollectPresets();
-    public List<Preset> VisiblePresets => CollectPresets();
+    public List<Preset> VisiblePresets => PlanManager.Config.HideDefaultPreset ? [.. UserPresets] : CollectPresets();
 
     public PresetDatabase(string rootPath, FileInfo rebornPresets)
     {
         _dbPath = new(rootPath + ".db.json");
         DefaultPresets = LoadPresetsFromFile(rebornPresets);
-        UserPresets = LoadPresetsFromFile(_dbPath);
+        UserPresets = _dbPath.Exists ? LoadPresetsFromFile(_dbPath) : [];
     }
 
     private List<Preset> CollectPresets()
@@ -44,10 +45,16 @@ public sealed class PresetDatabase
         {
             var data = PlanPresetConverter.PresetSchema.Load(file);
             using var json = data.document;
-            return data.payload.Deserialize<List<Preset>>(Serialization.BuildSerializationOptions()) ?? [];
+            var loaded = data.payload.Deserialize<List<Preset>>(Serialization.BuildSerializationOptions()) ?? [];
+            // Never re-save a partially understood user database or run an incomplete combat preset.
+            if (loaded.RemoveAll(p => p == null || p.IncompleteImport) != 0 && file == _dbPath)
+                ReadOnly = true;
+            return loaded;
         }
         catch (Exception ex)
         {
+            if (file == _dbPath)
+                ReadOnly = true;
             Service.Log($"Failed to parse preset database '{file.FullName}': {ex}");
             return [];
         }
@@ -57,6 +64,8 @@ public sealed class PresetDatabase
     // if index == -1: add (if replacement is non-null) or notify about reordering (otherwise)
     public void Modify(int index, Preset? replacement)
     {
+        if (ReadOnly)
+            return;
         var previous = index >= 0 ? UserPresets[index] : null;
 
         if (index < 0 && replacement != null)
@@ -82,6 +91,8 @@ public sealed class PresetDatabase
 
     public void Save()
     {
+        if (ReadOnly)
+            return;
         try
         {
             PlanPresetConverter.PresetSchema.Save(_dbPath, jwriter => JsonSerializer.Serialize(jwriter, UserPresets, Serialization.BuildSerializationOptions()));

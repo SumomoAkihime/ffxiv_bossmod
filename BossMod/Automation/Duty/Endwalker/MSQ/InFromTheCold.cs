@@ -73,6 +73,26 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
         _ai.Execute(player, hints);
     }
 
+    private bool HasFuel => World.Party.Player()?.FindStatus(404u) != null;
+    private bool FuelInNearWreckage => World.Actors.Any(a => a.OID == 0x1EB69E && a.IsTargetable);
+
+    private void RefuelHints(Actor player, AIHints hints)
+    {
+        InteractWithFirst(player, hints, HasFuel ? 0x1EB4F1u : 0x1EB56Fu);
+    }
+
+    private void InteractWithFirst(Actor player, AIHints hints, params uint[] oids)
+    {
+        if (player.InCombat)
+            return;
+        foreach (var oid in oids)
+        {
+            hints.InteractWithOID(World, oid);
+            if (hints.InteractWithTarget != null)
+                return;
+        }
+    }
+
     public override List<QuestObjective> DefineObjectives(WorldState ws) => [
         new QuestObjective(ws)
             .Named("Combat")
@@ -113,26 +133,41 @@ internal class InFromTheCold(WorldState ws) : QuestBattle(ws)
             .With(obj => obj.OnDirectorUpdate += (diru) => obj.CompleteIf(diru.UpdateID == 0x10000002u && diru.Param1 == 0x76E2u)),
 
         new QuestObjective(ws)
-            .Named("Fuel")
-            .MoveHint(new WPos(133f, -231f), 0.1f)
-            .MoveHint(new WPos(160f, -224f), 0.2f)
-            .MoveHint(new WPos(188f, -227f), 0.3f)
-            .WithInteract(0x1EB69Eu)
+            .Named("Leave church")
+            .WithConnections(new Waypoint(V3(108.5f, 10.8f, -258.2f), false), new Waypoint(V3(116, 10.8f, -259.3f), false))
             .Hints((player, hints) => {
-                if (player.Position.AlmostEqual(new WPos(109f, -257.263f), 2f))
-                {
-                    hints.WantJump = true;
-                }
+                if (player.Position.AlmostEqual(new WPos(109, -257.263f), 2f)) { hints.WantJump = true; } })
+            .With(obj => obj.OnNavigationComplete += () => obj.CompleteIf(true)),
+
+        new QuestObjective(ws)
+            .Named("Fuel (near wreckage)")
+            .WithConnections(V3(124.5f, 10.8f, -232.9f), V3(175.5f, 10.8f, -227.7f))
+            .Hints((player, hints) => {
+                InteractWithFirst(player, hints, 0x1EB69Eu);
             })
-            .With(obj => obj.OnStatusGain += (act, st) => obj.CompleteIf(act.OID == default && st.ID == 404u)),
+            .With(obj => obj.Update += () => obj.CompleteIf(HasFuel || !FuelInNearWreckage)),
+
+        new QuestObjective(ws)
+            .Named("Fuel (far wreckage)")
+            .WithConnections(V3(124.5f, 10.8f, -232.9f), V3(175.5f, 10.8f, -227.7f), V3(188.4f, 10.8f, -256.8f), V3(225.1f, 10.8f, -286.9f), V3(268.8f, 10.8f, -325.2f), V3(295.5f, 10.8f, -366.3f))
+            .Hints((player, hints) => {
+                InteractWithFirst(player, hints, 0x1EB452u);
+            })
+            .With(obj => obj.Update += () => obj.CompleteIf(HasFuel || FuelInNearWreckage)),
+
+        new QuestObjective(ws)
+            .Named("Back from far wreckage")
+            .WithConnections(V3(268.8f, 10.8f, -325.2f), V3(225.1f, 10.8f, -286.9f), V3(188.4f, 10.8f, -256.8f))
+            .Hints(RefuelHints)
+            .With(obj => {
+                obj.OnNavigationComplete += () => obj.CompleteIf(true);
+                obj.Update += () => obj.CompleteIf(FuelInNearWreckage);
+            }),
 
         new QuestObjective(ws)
             .Named("Refuel")
-            .MoveHint(new WPos(165f, -235f), 0.1f)
-            .MoveHint(new WPos(137f, -233f), 0.2f)
-            .Hints((player, hints) => {
-                hints.InteractWithOID(World, 0x1EB56Fu);
-                if (hints.InteractWithTarget == null) { hints.InteractWithOID(World, 0x1EB4F1u); } })
+            .WithConnections(V3(175.5f, 10.8f, -227.7f), V3(130.3f, 10.7f, -230.5f))
+            .Hints(RefuelHints)
             .With(obj => obj.OnDirectorUpdate += (diru) => obj.CompleteIf(diru.UpdateID == 0x10000002u && diru.Param1 == 0x76C1u)),
 
         new QuestObjective(ws)

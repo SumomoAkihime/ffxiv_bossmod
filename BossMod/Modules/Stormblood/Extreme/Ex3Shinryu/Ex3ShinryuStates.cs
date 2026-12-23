@@ -90,7 +90,7 @@ class Ex3ShinryuStates : StateMachineBuilder
     private static State AllComponents(State s) => s
         .ActivateOnEnter<ArenaChanges>()
         .ActivateOnEnter<EarthenFury>()
-        .ActivateOnEnter<EarthenFurySmash>()
+        .ActivateOnEnter<EarthenFuryTile>()
         .ActivateOnEnter<Hellfire>()
         .ActivateOnEnter<JudgmentBolt>()
         .ActivateOnEnter<DiamondDust>()

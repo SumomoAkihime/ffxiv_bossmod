@@ -8,7 +8,7 @@ public enum OID : uint
     BuffetWind = 0x1EBFA9, // R0.500, x0 (spawn during fight), EventObj type
     BitingWind = 0x4BE2, // R1.000, x0 (spawn during fight)
     Deathwall = 0x4BE4, // R1.000, x1
-    Helper = 0x233C // R0.500, x16 (spawn during fight), Helper type
+    Helper = 0x233C
 }
 
 public enum AID : uint
@@ -41,13 +41,20 @@ public enum IconID : uint
     BitingWindAOE = 506, // BitingWind->self
 }
 
+[SkipLocalsInit]
 sealed class WindBlade(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WindBlade, new AOEShapeCone(60f, 90f.Degrees()));
+[SkipLocalsInit]
 sealed class CyclonicRing(BossModule module) : Components.SimpleAOEs(module, (uint)AID.CyclonicRing, new AOEShapeDonut(5f, 60f));
+[SkipLocalsInit]
 sealed class Splinter(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Splinter, 13f);
+[SkipLocalsInit]
 sealed class Skydive(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Skydive, 15f);
+[SkipLocalsInit]
 sealed class Hurricane(BossModule module) : Components.RaidwideCastDelay(module, (uint)AID.HurricaneVisual, (uint)AID.Hurricane, 0.9d);
+[SkipLocalsInit]
 sealed class Aerosnare(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Aerosnare, new AOEShapeCone(60f, 30f.Degrees()), 3);
 
+[SkipLocalsInit]
 sealed class Buffet(BossModule module) : Components.GenericKnockback(module)
 {
     private readonly List<Knockback> knockbacks = [];
@@ -132,6 +139,7 @@ sealed class Buffet(BossModule module) : Components.GenericKnockback(module)
     }
 }
 
+[SkipLocalsInit]
 sealed class BitingWind : Components.GenericAOEs
 {
     public BitingWind(BossModule module) : base(module)
@@ -213,6 +221,7 @@ sealed class BitingWind : Components.GenericAOEs
     }
 }
 
+[SkipLocalsInit]
 sealed class TendronRipper(BossModule module) : Components.GenericAOEs(module)
 {
     public AOEInstance[] _aoes = [];
@@ -283,6 +292,7 @@ sealed class TendronRipper(BossModule module) : Components.GenericAOEs(module)
     }
 }
 
+[SkipLocalsInit]
 sealed class CE211LostontheWindStates : StateMachineBuilder
 {
     public CE211LostontheWindStates(BossModule module) : base(module)
@@ -300,7 +310,24 @@ sealed class CE211LostontheWindStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, PrimaryActorOID = (uint)OID.Abductor, Contributors = "Equilius", GroupType = BossModuleInfo.GroupType.CriticalEngagement, GroupID = 1093u, NameID = 61u)]
+[ModuleInfo(BossModuleInfo.Maturity.Contributed,
+    StatesType = typeof(CE211LostontheWindStates),
+    ConfigType = null, // replace null with typeof(LostontheWindConfig) if applicable
+    ObjectIDType = typeof(OID),
+    ActionIDType = typeof(AID),
+    StatusIDType = null, // replace null with typeof(SID) if applicable
+    TetherIDType = null, // replace null with typeof(TetherID) if applicable
+    IconIDType = null, // replace null with typeof(IconID) if applicable
+    PrimaryActorOID = (uint)OID.Abductor,
+    Contributors = "Equilius",
+    Expansion = BossModuleInfo.Expansion.Dawntrail,
+    Category = BossModuleInfo.Category.Foray,
+    GroupType = BossModuleInfo.GroupType.CriticalEngagement,
+    GroupID = 1093u,
+    NameID = 61u,
+    SortOrder = 13,
+    PlanLevel = 0)]
+[SkipLocalsInit]
 public sealed class CE211LostontheWind(WorldState ws, Actor primary) : BossModule(ws, primary, new WPos(-150f, -860f).Quantized(), new ArenaBoundsCircle(24f))
 {
     protected override bool CheckPull() => base.CheckPull() && Raid.Player() is Actor player && player.Position.InCircle(Arena.Center, 24f);

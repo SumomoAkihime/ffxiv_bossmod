@@ -10,6 +10,9 @@ public sealed class UCOBConfig() : ConfigNode()
     [PropertyDisplay("Use NAUR strats (naurffxiv.com/ultimate/ucob)", tooltip: "Overrides the settings below with NAUR: tanks and one healer out of the first Fireball stack for LB, THMR quickmarch spots (G1 left: MT/H1/M1/R1, G2 right: OT/H2/M2/R2), Heavensfall towers R1-R4 under Nael then CW, L1-L4 CCW. The same quickmarch spots drive Heavensfall dives, Tenstrike and Grand Octet. In the adds phase the phys ranged (by job) takes the west neurolink hatch, the caster flexes. Needs party roles to be assigned.")]
     public bool UseNAUR;
 
+    [PropertyDisplay("Jump during twister resolve to force position update")]
+    public bool TwisterForceJump = true;
+
     [PropertyDisplay("P1 Fireball 1: hint tanks and one healer to stay out of the stack", separator: true)]
     public bool P1Fireball1LBHints = true;
 

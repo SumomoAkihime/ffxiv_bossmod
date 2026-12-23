@@ -1,6 +1,4 @@
-﻿using System.Globalization;
-
-namespace BossMod.Autorotation.MiscAI;
+﻿namespace BossMod.Autorotation.MiscAI;
 
 [PresetModule]
 public sealed class StayCloseToPartyRole(IRotationModuleHost manager, Actor player) : PresetModule(manager, player)
@@ -13,12 +11,13 @@ public sealed class StayCloseToPartyRole(IRotationModuleHost manager, Actor play
 
     public enum RangeDefinition
     {
-        OnHitbox
+        None,
+        OnHitbox = ProximityRange.OnHitbox
     }
 
     public static RotationModuleDefinition Definition()
     {
-        RotationModuleDefinition def = new("Misc AI: Stay within range of party role", "Module for use by AutoDuty preset.", "AI", "erdelf", RotationModuleQuality.Basic, new(~0ul), 1000);
+        RotationModuleDefinition def = new("Misc AI: Stay within range of party role", "Module for use by AutoDuty preset.", "AI", "erdelf", RotationModuleQuality.Basic, new(~0ul), 1000, CanUseWhileRoleplaying: true, PvP: PvPCompatibility.Any);
 
         var roleRef = def.Define(Tracks.Role).As<Role>("Role", "Role to stay close to");
 
@@ -29,11 +28,7 @@ public sealed class StayCloseToPartyRole(IRotationModuleHost manager, Actor play
 
         var rangeRef = def.Define(Tracks.Range).As<RangeDefinition>("range", "Range to ally", renderer: typeof(FakeFloatRenderer));
 
-        rangeRef.AddOption(RangeDefinition.OnHitbox, "Stay on edge of hitbox (+/- 1 unit)");
-        for (var f = 1.1f; f <= 30f; f = MathF.Round(f + 0.1f, 1))
-        {
-            rangeRef.AddOption((RangeDefinition)(f * 10f - 10f), internalNameOverride: f.ToString(CultureInfo.InvariantCulture));
-        }
+        ProximityRange.Define(rangeRef);
 
         return def;
     }
@@ -54,19 +49,7 @@ public sealed class StayCloseToPartyRole(IRotationModuleHost manager, Actor play
                 }
             }
             if (roleActor != null)
-            {
-                var position = roleActor.Position;
-                var radius = roleActor.HitboxRadius;
-                var range = strategy.Option(Tracks.Range);
-                if (range.As<RangeDefinition>() == RangeDefinition.OnHitbox)
-                {
-                    Hints.GoalZones.Add(p => p.InDonut(position, radius - 1f, radius + 1f) ? 0.5f : 0f);
-                }
-                else
-                {
-                    Hints.GoalZones.Add(AIHints.GoalSingleTarget(position, (range.Value.Option + 10f) * 0.1f + roleActor.HitboxRadius, 1f));
-                }
-            }
+                ProximityRange.AddGoal(Hints, roleActor, strategy.Option(Tracks.Range).Value.Option, 1f);
         }
     }
 }

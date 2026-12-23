@@ -129,7 +129,7 @@ public sealed class SDKnockbackInCircleAwayFromOriginPlusMixedAOEsPlusSingleCirc
         var kb = pull ? -dir : dir;
         var projected = p + distance * kb;
 
-        if (!projected.InCircle(center, radius) && Intersect.RayCircle(p - circleOrigin, kb, circleRadius, distance))
+        if (!projected.InCircle(center, radius) || Intersect.RayCircle(p - circleOrigin, kb, circleRadius, distance))
         {
             return true;
         }

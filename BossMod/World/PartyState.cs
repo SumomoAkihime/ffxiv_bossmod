@@ -234,6 +234,8 @@ public sealed class PartyState
     }
 
     // find a slot index containing specified player (by instance ID); returns -1 if not found
+    public bool TryFindSlot(ulong instanceID, out int slot) => (slot = FindSlot(instanceID)) >= 0;
+
     public int FindSlot(ulong instanceID)
     {
         if (instanceID == default)

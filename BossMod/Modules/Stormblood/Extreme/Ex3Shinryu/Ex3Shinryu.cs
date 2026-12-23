@@ -1,7 +1,6 @@
 namespace BossMod.Stormblood.Extreme.Ex3Shinryu;
 
 class EarthenFury(BossModule module) : Components.RaidwideCast(module, (uint)AID.EarthenFury, "Raidwide, tiles crack");
-class EarthenFurySmash(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EarthenFurySmash, new AOEShapeRect(20f, 10f));
 class Hellfire(BossModule module) : Components.RaidwideCast(module, (uint)AID.Hellfire, "Raidwide, stand in water");
 class JudgmentBolt(BossModule module) : Components.RaidwideCast(module, (uint)AID.JudgmentBolt, "Raidwide, get out of water");
 class DiamondDust(BossModule module) : Components.RaidwideCast(module, (uint)AID.DiamondDust, "Raidwide, thin ice after");

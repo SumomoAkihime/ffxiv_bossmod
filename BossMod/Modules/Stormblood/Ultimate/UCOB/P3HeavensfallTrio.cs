@@ -4,11 +4,12 @@ sealed class P3HeavensfallPreposition(UCOB module) : Components.CastCounter(modu
 {
     // heavensfall cast start to dive bait
     private readonly DateTime _diveAt = module.WorldState.FutureTime(8.5d);
-    private readonly Actor _bahamut = module.BahamutPrime()!;
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_bahamut.IsTargetable)
+        if (module.BahamutPrime() is not { IsDestroyed: false } bahamut)
+            return;
+        if (bahamut.IsTargetable)
         {
             hints.AddForbiddenZone(new SDInvertedCircle(Arena.Center, 5f), _diveAt.AddSeconds(-1d));
         }
@@ -39,7 +40,7 @@ sealed class P3HeavensfallTrio(BossModule module) : BossComponent(module)
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         Arena.Actor(_nael, Colors.Object, true, true);
-        var safespot = _safeSpots[pcSlot];
+        var safespot = (uint)pcSlot < _safeSpots.Length ? _safeSpots[pcSlot] : default;
         if (safespot != default)
         {
             Arena.ZoneCircleOutline(safespot, 1f, Colors.Safe);
@@ -67,7 +68,7 @@ sealed class P3HeavensfallTrio(BossModule module) : BossComponent(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_divesActive)
+        if (_divesActive && (uint)slot < _safeSpots.Length && _safeSpots[slot] != default)
         {
             hints.AddForbiddenZone(new SDInvertedCircle(_safeSpots[slot], 1f));
         }
@@ -154,7 +155,6 @@ sealed class P3Heavensfall(BossModule module) : Heavensfall(module)
 sealed class P3HeavensfallTowers(UCOB module) : Components.CastTowers(module, (uint)AID.MegaflareTower, 3f)
 {
     private readonly UCOBConfig _config = Service.Config.Get<UCOBConfig>();
-    private readonly Actor _nael = module.Nael()!;
     bool _knockbackDone;
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
@@ -171,10 +171,10 @@ sealed class P3HeavensfallTowers(UCOB module) : Components.CastTowers(module, (u
     {
         base.OnCastStarted(caster, spell);
 
-        if (spell.Action.ID == WatchedAction && Towers.Count == 8)
+        if (spell.Action.ID == WatchedAction && Towers.Count == 8 && module.Nael() is { IsDestroyed: false } nael)
         {
             var center = Arena.Center;
-            var dirToNael = Angle.FromDirection(_nael.Position - center);
+            var dirToNael = Angle.FromDirection(nael.Position - center);
 
             var towers = CollectionsMarshal.AsSpan(Towers);
             RefSort.Sort(towers, new TowerComparer(dirToNael, center));
@@ -218,7 +218,7 @@ sealed class P3HeavensfallTowers(UCOB module) : Components.CastTowers(module, (u
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_knockbackDone)
+        if (_knockbackDone && actor.PendingKnockbacks.Count == 0)
         {
             base.AddAIHints(slot, actor, assignment, hints);
             return;
@@ -244,7 +244,7 @@ sealed class P3HeavensfallTowers(UCOB module) : Components.CastTowers(module, (u
 
             hints.GoalZones.Add(AIHints.GoalProximity(mySpot, 10f, 5f));
 
-            hints.AddForbiddenZone(new SDPrecisePosition(mySpot, new(0f, 1f), 0.5f, actor.Position, 0.1f), myTower.Activation);
+            hints.AddForbiddenZone(new SDPrecisePosition(mySpot, new(0f, 1f), 0.5f, actor.Position, 0.1f), myTower.Activation.AddSeconds(-2.5d));
         }
     }
 }

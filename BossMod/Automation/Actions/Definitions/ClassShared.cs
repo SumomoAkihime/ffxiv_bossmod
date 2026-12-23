@@ -14,6 +14,10 @@ public enum AID : uint
 {
     None = 0,
     Sprint = 3,
+    AntiGravityGimbal = 9483, // O2N Catastrophe
+    BlackPaint = 20304, // O6N Chadarnook
+    Snort = 10270, // O6N Chadarnook
+    OmegaJammer = 12911, // O11N Omega
 
     // Tank
     ShieldWall = 197, // LB1, instant, range 0, AOE 50 circle, targets=self, animLock=1.930
@@ -192,6 +196,10 @@ public sealed class Definitions : Defs
     {
         #region PvE
         d.RegisterSpell(AID.Sprint);
+        d.RegisterSpell(AID.AntiGravityGimbal);
+        d.RegisterSpell(AID.BlackPaint);
+        d.RegisterSpell(AID.Snort);
+        d.RegisterSpell(AID.OmegaJammer);
 
         // Tank
         d.RegisterSpell(AID.ShieldWall, instantAnimLock: 1.93f);
@@ -344,6 +352,8 @@ public sealed class Definitions : Defs
         // regular dash check doesn't work since this one is awkwardly fixed distance
         d.Spell(PhantomID.PhantomKick)!.AllowExecute = static (_, player, action, hints) =>
         {
+            if (hints.ForbidDashes)
+                return false;
             var cfg = Service.Config.Get<ActionTweaksConfig>();
             var target = action.Target;
             if (target == null || !cfg.DashSafety)

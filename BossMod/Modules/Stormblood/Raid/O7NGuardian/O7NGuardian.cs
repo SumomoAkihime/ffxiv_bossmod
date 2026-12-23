@@ -66,7 +66,18 @@ sealed class ArmAndHammer(BossModule module) : Components.SingleTargetCast(modul
 sealed class AuraCannon(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AuraCannon, new AOEShapeRect(62.7f, 5f));
 sealed class DeepDarkness(BossModule module) : Components.RaidwideCast(module, (uint)AID.DeepDarkness);
 sealed class MagicBurst(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MagicBurst, 15f);
-sealed class Shockwave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.Shockwave, 20, shape: new AOEShapeCircle(60));
+sealed class Shockwave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.Shockwave, 20, shape: new AOEShapeCircle(60))
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var kb in ActiveKnockbacks(slot, actor))
+        {
+            if (!kb.IgnoreImmunes && IsImmune(slot, kb.Activation))
+                continue;
+            hints.AddForbiddenZone(new SDIntersection([Shape!.Distance(kb.Origin, kb.Direction), new SDKnockbackInAABBSquareAwayFromOrigin(Arena.Center, kb.Origin, kb.Distance, Arena.Bounds.Radius)]), kb.Activation);
+        }
+    }
+}
 
 sealed class Missiles(BossModule module) : Components.GenericAOEs(module, (uint)AID.Explosion)
 {

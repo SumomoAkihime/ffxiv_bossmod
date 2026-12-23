@@ -1,8 +1,9 @@
 ﻿namespace BossMod.Dawntrail.Foray.ForkedTowerMagic.Normal.FTMN2SwordDancer;
 
-sealed class FTMN2SwordDancerStates : StateMachineBuilder
+[SkipLocalsInit]
+sealed class SwordDancerStates : StateMachineBuilder
 {
-    public FTMN2SwordDancerStates(BossModule module) : base(module)
+    public SwordDancerStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<SwordStormCast>()

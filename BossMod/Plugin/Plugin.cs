@@ -93,7 +93,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             {
                 autorotDir.Create();
             }
-            _presetDB = new(autorotDir.FullName + "/presets", new(_dalamud.AssemblyLocation.DirectoryName! + "/RebornPresets.json"));
+            _presetDB = new(autorotDir.FullName + "/presets", new(_dalamud.AssemblyLocation.DirectoryName! + "/DefaultRotationPresets.json"));
             _planDB = new(autorotDir.FullName + "/plans");
         }, cancellationToken);
 

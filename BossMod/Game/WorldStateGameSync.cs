@@ -8,7 +8,7 @@ using FFXIVClientStructs.FFXIV.Client.System.Framework;
 namespace BossMod;
 
 // utility that updates a world state to correspond to game state
-sealed partial class WorldStateGameSync : IDisposable
+sealed unsafe partial class WorldStateGameSync : IDisposable
 {
     private const int ObjectTableSize = 819; // should match CS; note that different ranges are used for different purposes - consider splitting?..
     private const uint InvalidEntityId = 0xE0000000;

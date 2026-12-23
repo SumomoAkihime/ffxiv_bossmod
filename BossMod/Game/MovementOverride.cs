@@ -56,6 +56,7 @@ public sealed unsafe class MovementOverride : IDisposable
         _ => false,
     };
 
+    public bool AutoMovementBlocked { get; set; }
     public bool MovementBlocked
     {
         get => field && !IsForceUnblocked();
@@ -104,6 +105,7 @@ public sealed unsafe class MovementOverride : IDisposable
         if (_navRebornPathIsRunning != null)
             _dalamud.RelinquishData("NavReborn.PathIsRunning");
         Service.GameConfig.UiControlChanged -= OnConfigChanged;
+        AutoMovementBlocked = false;
         MovementBlocked = false;
         _mcIsInputActiveHook.Dispose();
         _rmiWalkHook.Dispose();
@@ -176,7 +178,7 @@ public sealed unsafe class MovementOverride : IDisposable
         // movement override logic
         // note: currently we follow desired direction, only if user does not have any input _or_ if manual movement is blocked
         // this allows AI mode to move even if movement is blocked (TODO: is this the right behavior? AI mode should try to avoid moving while casting anyway...)
-        var allowAuto = movementAllowed ? !MovementBlocked : misdirectionMode;
+        var allowAuto = movementAllowed ? !MovementBlocked && !AutoMovementBlocked : misdirectionMode;
         if (allowAuto && ActualMove == default && DirectionToDestination(false) is var relDir && relDir != null)
         {
             ActualMove = relDir.Value.h.ToDirection();

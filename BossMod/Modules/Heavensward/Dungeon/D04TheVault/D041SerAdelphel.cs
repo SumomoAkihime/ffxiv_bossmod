@@ -155,7 +155,7 @@ sealed class ShiningBlade(BossModule module) : Components.GenericAOEs(module)
 
         var primary = Module.PrimaryActor.Position;
         var activationTimes = GetActivationTimes(WorldState.FutureTime(0.08f));
-        var center = Arena.Center;
+        var center = new WPos(default, -100f);
         if (primary.InCone(center, a90, a60))
         {
             AddAOEs(primary, west, south, north, east, activationTimes);
@@ -220,7 +220,7 @@ sealed class D041SerAdelphelStates : StateMachineBuilder
 [ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = "The Combat Reborn Team (Malediktus, LTS), Xyzzy", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 34, NameID = 3634)]
 public sealed class D041SerAdelphel : BossModule
 {
-    public D041SerAdelphel(WorldState ws, Actor primary) : base(ws, primary, new(default, -100f), arena)
+    public D041SerAdelphel(WorldState ws, Actor primary) : base(ws, primary, arena.Center, arena)
     {
         ostiaries = Enemies((uint)OID.VaultOstiary);
     }

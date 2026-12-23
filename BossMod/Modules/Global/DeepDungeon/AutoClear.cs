@@ -334,6 +334,9 @@ public abstract partial class AutoClear : ZoneModule
 
     private bool CanAutoUse(PomanderID p, Actor player)
     {
+        if (player.FindStatus(1094) != null) // Items Unavailable
+            return false;
+
         var partyCount = 0;
         foreach (var member in Palace.Party)
         {
@@ -428,6 +431,9 @@ public abstract partial class AutoClear : ZoneModule
         if (canNavigate)
         {
             HandleFloorPathfind(player, hints);
+        if (Config.ForbidDOTs)
+            foreach (var target in hints.PotentialTargets)
+                target.ForbidDOTs = true;
         }
 
         CalculateExtraHints(playerSlot, player, hints);

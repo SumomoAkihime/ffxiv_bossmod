@@ -2,8 +2,8 @@
 
 public enum OID : uint
 {
-    TinyMage = 0x4C6D, // R2.500, x1
-    Helper = 0x233C, // R0.500, x24, Helper type
+    TinyMage = 0x4C6D,
+    Helper = 0x233C,
     TinyMageHelper = 0x4D55, // R1.000, x1
     TinyApprentice = 0x4C6E, // R1.000, x0 (spawn during fight)
     ArcaneSphereSmall = 0x4C74, // R1.000, x0 (spawn during fight)
@@ -81,11 +81,11 @@ sealed class TinyQuake(BossModule module) : Components.GenericAOEs(module)
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        AOEShape? shape = (AID)spell.Action.ID switch
+        AOEShape? shape = spell.Action.ID switch
         {
-            AID.TinyQuakeIIIInner => new AOEShapeCircle(10.0f),
-            AID.TinyQuakeIIIMiddle => new AOEShapeDonut(10.0f, 20.0f),
-            AID.TinyQuakeIIIOuter => new AOEShapeDonut(20.0f, 30.0f),
+            (uint)AID.TinyQuakeIIIInner => new AOEShapeCircle(10.0f),
+            (uint)AID.TinyQuakeIIIMiddle => new AOEShapeDonut(10.0f, 20.0f),
+            (uint)AID.TinyQuakeIIIOuter => new AOEShapeDonut(20.0f, 30.0f),
             _ => null
         };
 
@@ -120,7 +120,7 @@ sealed class TinyQuake(BossModule module) : Components.GenericAOEs(module)
         var max = count > 2 ? 2 : count;
         var aoes = CollectionsMarshal.AsSpan(Casters);
 
-        for (var i = 0; i < max; ++i)
+        for (var i = 0; i < max; i++)
         {
             ref var aoe = ref aoes[i];
             aoe.Color = i == 0 ? Colors.Danger : Colors.AOE;
@@ -134,8 +134,8 @@ sealed class TinyQuake(BossModule module) : Components.GenericAOEs(module)
 sealed class DiminutiveDualcast(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly List<AOEInstance> Casters = [];
-    private readonly AOEShapeCone cone = new(40f, 30f.Degrees());
-    private readonly AOEShapeCircle circle = new(14f);
+    private readonly AOEShapeCone cone = new(40.0f, 30.0f.Degrees());
+    private readonly AOEShapeCircle circle = new(14.0f);
     public bool middleActive = false; // better control logic for the knockback sphere
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
@@ -177,10 +177,10 @@ sealed class DiminutiveDualcast(BossModule module) : Components.GenericAOEs(modu
         }
 
         var aoes = CollectionsMarshal.AsSpan(Casters);
-        var deadline = aoes[0].Activation.AddSeconds(1d);
+        var deadline = aoes[0].Activation.AddSeconds(1.0f);
         var max = count > 4 ? 4 : count;
 
-        for (var i = 0; i < max; ++i)
+        for (var i = 0; i < max; i++)
         {
             ref var aoe = ref aoes[i];
             if (aoe.Activation <= deadline)
@@ -193,7 +193,7 @@ sealed class DiminutiveDualcast(BossModule module) : Components.GenericAOEs(modu
     }
 }
 
-sealed class TinyMeteor(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TinyMeteor, 6f)
+sealed class TinyMeteor(BossModule module) : Components.SimpleAOEs(module, (uint)AID.TinyMeteor, new AOEShapeCircle(6.0f))
 {
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
@@ -204,7 +204,7 @@ sealed class TinyMeteor(BossModule module) : Components.SimpleAOEs(module, (uint
         }
 
         var aoes = CollectionsMarshal.AsSpan(Casters);
-        var deadline = aoes[0].Activation.AddSeconds(1d);
+        var deadline = aoes[0].Activation.AddSeconds(1.0f);
 
         var index = 0;
         while (index < count)
@@ -218,7 +218,7 @@ sealed class TinyMeteor(BossModule module) : Components.SimpleAOEs(module, (uint
             index++;
         }
 
-        for (var i = 0; i < index; ++i)
+        for (var i = 0; i < index; i++)
         {
             ref var aoe = ref aoes[i];
             aoe.Color = Colors.Danger;
@@ -288,9 +288,7 @@ sealed class Comet(BossModule module) : BossComponent(module)
         {
             var sphere = arcaneSpheres[i];
             if (best == null || sphere.mages > best.mages)
-            {
                 best = sphere;
-            }
         }
         return best;
     }
@@ -321,34 +319,31 @@ sealed class Comet(BossModule module) : BossComponent(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (arcaneSpheres.Count == 0)
+        if (arcaneSpheres.MaxBy(a => a.mages) is not { } target)
         {
             return;
         }
 
-        var firstArcaneSphere = MostMages();
-        if (firstArcaneSphere != null)
+        foreach (var enemy in hints.PotentialTargets)
         {
-            var arcane = firstArcaneSphere.arcaneSphere;
-            var count = hints.PotentialTargets.Count;
-            for (var i = 0; i < count; ++i)
+            if (enemy.Actor.InstanceID == target.arcaneSphere.InstanceID)
             {
-                var enemy = hints.PotentialTargets[i];
-                if (enemy.Actor.InstanceID == arcane.InstanceID)
-                {
-                    enemy.Priority = 2;
-                }
+                enemy.Priority = 2;
+                break;
             }
         }
     }
 }
 
-sealed class FlareHolyMerge(BossModule module) : BossComponent(module)
+sealed class FlareHolyMerge(BossModule module) : Components.GenericKnockback(module)
 {
-    private readonly AOEShapeCircle flareShape = new(18f);
-    private const float holyKnockBackDistance = 15f;
+    private static readonly AOEShapeCircle flareShape = new(18.0f);
+    private const float holyKnockBackDistance = 15.0f;
     private readonly record struct MergeCombination(WPos Origin, float Distance, bool IsFlare, DateTime Activation);
     private readonly List<MergeCombination> mergeCombinations = [];
+
+    // Preserve the existing custom drawing; the base supplies shared immunity tracking for AI.
+    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor) => [];
 
     public override void OnTethered(Actor source, in ActorTetherInfo tether)
     {
@@ -368,9 +363,9 @@ sealed class FlareHolyMerge(BossModule module) : BossComponent(module)
             var activationStart = WorldState.FutureTime(9.1d);
             mergeCombinations.Sort((a, b) => a.Distance.CompareTo(b.Distance));
 
-            for (var i = 0; i < mergeCombinations.Count; ++i)
+            for (var i = 0; i < mergeCombinations.Count; i++)
             {
-                mergeCombinations[i] = mergeCombinations[i] with { Activation = activationStart + TimeSpan.FromSeconds(3d * i) };
+                mergeCombinations[i] = mergeCombinations[i] with { Activation = activationStart + TimeSpan.FromSeconds(3.0d * i) };
             }
         }
     }
@@ -397,13 +392,13 @@ sealed class FlareHolyMerge(BossModule module) : BossComponent(module)
         var nextCombinations = CollectionsMarshal.AsSpan(mergeCombinations);
         var max = count > 2 ? 2 : count;
 
-        for (var i = 0; i < max; ++i)
+        for (var i = 0; i < max; i++)
         {
             ref var combination = ref nextCombinations[i];
 
             if (combination.IsFlare)
             {
-                flareShape.Draw(Arena, combination.Origin, default, i == 0 ? Colors.Danger : default);
+                flareShape.Draw(Arena, combination.Origin, default, i == 0 ? Colors.Danger : Colors.AOE);
             }
 
             if (!combination.IsFlare)
@@ -425,13 +420,13 @@ sealed class FlareHolyMerge(BossModule module) : BossComponent(module)
         var nextCombinations = CollectionsMarshal.AsSpan(mergeCombinations);
         var max = count > 2 ? 2 : count;
 
-        for (var i = 0; i < max; ++i)
+        for (var i = 0; i < max; i++)
         {
             ref var combination = ref nextCombinations[i];
 
             if (!combination.IsFlare)
             {
-                Arena.ZoneCircle(combination.Origin, 2f, Colors.Other7);
+                Arena.ZoneCircle(combination.Origin, 2.0f, Colors.Other7);
             }
         }
     }
@@ -447,7 +442,7 @@ sealed class FlareHolyMerge(BossModule module) : BossComponent(module)
         var nextCombinations = CollectionsMarshal.AsSpan(mergeCombinations);
         var max = count > 2 ? 2 : count;
 
-        for (var i = 0; i < max; ++i)
+        for (var i = 0; i < max; i++)
         {
             ref var combination = ref nextCombinations[i];
 
@@ -470,45 +465,60 @@ sealed class FlareHolyMerge(BossModule module) : BossComponent(module)
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         var count = mergeCombinations.Count;
-        if (count == 0)
+        if (count == 0 || mergeCombinations[0].Activation == default)
         {
             return;
         }
 
-        var nextCombinations = CollectionsMarshal.AsSpan(mergeCombinations);
-        var max = count > 2 ? 2 : count;
-        var knockbackSetup = false;
-
-        for (var i = 0; i < max; ++i)
+        var max = Math.Min(count, 2);
+        var stages = new (WPos Origin, bool Flare, bool Immune)[max];
+        var dangers = new ShapeDistance[max][];
+        for (var i = 0; i < max; i++)
         {
-            ref var combination = ref nextCombinations[i];
-            if (combination.IsFlare)
-            {
-                hints.AddForbiddenZone(flareShape, combination.Origin, activation: combination.Activation);
-            }
+            var combination = mergeCombinations[i];
+            stages[i] = (combination.Origin, combination.IsFlare, IsImmune(slot, combination.Activation));
+            List<ShapeDistance> landingDangers = [];
+            foreach (var component in Module.Components)
+                if (component is Components.GenericAOEs aoes)
+                    foreach (var aoe in aoes.ActiveAOEs(slot, actor))
+                        if (aoe.Activation >= combination.Activation.AddSeconds(-0.5d) && aoe.Activation <= combination.Activation.AddSeconds(1d))
+                            landingDangers.Add(aoe.Shape.Distance(aoe.Origin, aoe.Rotation));
+            dangers[i] = [.. landingDangers];
+        }
 
-            // Safeguard so we don't try and solve both knockbacks at the same time, only happens if it knockback into knockback
-            if (knockbackSetup)
-            {
-                return;
-            }
+        // The second explosion is evaluated at the FIRST landing, not the original position.
+        // Keep the safe preparation throughout the short gaps instead of chasing the boss.
+        hints.AddForbiddenZone(new MergeSafety(Arena.Center, stages, dangers), mergeCombinations[0].Activation);
+        hints.GoalZonesEnabled = false;
+    }
 
-            if (!combination.IsFlare)
+    private sealed class MergeSafety(WPos center, (WPos Origin, bool Flare, bool Immune)[] stages, ShapeDistance[][] dangers) : ShapeDistance
+    {
+        public override float Distance(in WPos p)
+        {
+            var landing = p;
+            for (var i = 0; i < stages.Length; ++i)
             {
-                var activation = combination.Activation;
-                var circles = new WPos[2];
-                for (var k = 0; k < 2 && max == 2; ++k)
+                var stage = stages[i];
+                if (stage.Flare)
                 {
-                    if (nextCombinations[k].IsFlare)
-                    {
-                        circles[k] = nextCombinations[k].Origin;
-                    }
+                    if (landing.InCircle(stage.Origin, flareShape.Radius + 1f))
+                        return 0f;
                 }
-
-                hints.AddForbiddenZone(new SDKnockbackInCircleAwayFromOriginPlusAOECircles(Arena.Center, combination.Origin, holyKnockBackDistance, 19.0f,
-                    circles, flareShape.Radius, 2), activation);
-                knockbackSetup = true;
+                else if (!stage.Immune)
+                {
+                    var offset = landing - stage.Origin;
+                    if (offset.LengthSq() <= Epsilon)
+                        return 0f;
+                    landing += holyKnockBackDistance * offset.Normalized();
+                    if (!landing.InCircle(center, 19f))
+                        return 0f;
+                }
+                foreach (var danger in dangers[i])
+                    if (danger.Distance(landing) <= 0.5f)
+                        return 0f;
             }
+            return 1f;
         }
     }
 }
@@ -682,7 +692,7 @@ sealed class SphereGrowable(BossModule module) : BossComponent(module)
             var bestIndex = -1;
             var bestDot = float.MinValue;
 
-            for (var i = 0; i < mages.Count; ++i)
+            for (var i = 0; i < mages.Count; i++)
             {
                 if (i == startIndex)
                 {
@@ -710,6 +720,7 @@ sealed class SphereGrowable(BossModule module) : BossComponent(module)
     }
 }
 
+[SkipLocalsInit]
 sealed class CE214TinyTerrorStates : StateMachineBuilder
 {
     public CE214TinyTerrorStates(BossModule module) : base(module)
@@ -725,8 +736,25 @@ sealed class CE214TinyTerrorStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Contributed, PrimaryActorOID = (uint)OID.TinyMage, Contributors = "Equilius", GroupType = BossModuleInfo.GroupType.CriticalEngagement, GroupID = 1093u, NameID = 60u)]
-public sealed class CE214TinyTerror(WorldState ws, Actor primary) : BossModule(ws, primary, new(152f, 716f), new ArenaBoundsCircle(20f))
+[ModuleInfo(BossModuleInfo.Maturity.Contributed,
+    StatesType = typeof(CE214TinyTerrorStates),
+    ConfigType = null, // replace null with typeof(TinyMageConfig) if applicable
+    ObjectIDType = typeof(OID),
+    ActionIDType = typeof(AID),
+    StatusIDType = typeof(SID),
+    TetherIDType = typeof(TetherID),
+    IconIDType = null, // replace null with typeof(IconID) if applicable
+    PrimaryActorOID = (uint)OID.TinyMage,
+    Contributors = "Equilius",
+    Expansion = BossModuleInfo.Expansion.Dawntrail,
+    Category = BossModuleInfo.Category.Foray,
+    GroupType = BossModuleInfo.GroupType.CriticalEngagement,
+    GroupID = 1093u,
+    NameID = 60u,
+    SortOrder = 12,
+    PlanLevel = 0)]
+[SkipLocalsInit]
+public sealed class CE214TinyTerror(WorldState ws, Actor primary) : BossModule(ws, primary, new(152.000f, 716.000f), new ArenaBoundsCircle(20f))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)
     {

@@ -26,9 +26,6 @@ public sealed class Ex3QueenEternal(WorldState ws, Actor primary) : BossModule(w
     }
 
     public override int? ResolveArenaProjectionLayer(Actor actor)
-    {
-        var arenaChanges = FindComponent<VirtualShiftEarth>();
-
-        return arenaChanges != null ? arenaChanges.AdjustArenaProjectionLayer(actor) : base.ResolveArenaProjectionLayer(actor);
-    }
+        => Bounds is ArenaBoundsCustom { WorldProjectionLayers.Length: 2 } && FindComponent<VirtualShiftEarth>()?.AdjustArenaProjectionLayer(actor) is int layer
+            ? layer : base.ResolveArenaProjectionLayer(actor);
 }

@@ -3,8 +3,8 @@
 sealed class Buffet(BossModule module) : BossComponent(module)
 {
     private readonly Actor?[] AssignedBoss = new Actor?[PartyState.MaxPartySize];
-    private readonly FTMN1TwoHeadedAevis bossModule = (FTMN1TwoHeadedAevis)module;
-    private readonly FTMN1TwoHeadedAevisConfig _config = Service.Config.Get<FTMN1TwoHeadedAevisConfig>();
+    private readonly TwoHeadedAevis bossModule = (TwoHeadedAevis)module;
+    private readonly TwoHeadedAevisConfig _config = Service.Config.Get<TwoHeadedAevisConfig>();
 
     public override void OnTethered(Actor source, in ActorTetherInfo tether)
     {
@@ -40,7 +40,7 @@ sealed class Buffet(BossModule module) : BossComponent(module)
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        if (slot is >= 0 and < PartyState.MaxPartySize && AssignedBoss[slot] is var assignedSlot && assignedSlot != null && WorldState.Actors.Find(actor.TargetID) is Actor target)
+        if (slot < PartyState.MaxPartySize && AssignedBoss[slot] is var assignedSlot && assignedSlot != null && WorldState.Actors.Find(actor.TargetID) is Actor target)
         {
             if (target != assignedSlot)
             {
@@ -51,40 +51,49 @@ sealed class Buffet(BossModule module) : BossComponent(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (slot is >= 0 and < PartyState.MaxPartySize && AssignedBoss[slot] is var assignedSlot /*&& assignedSlot != null*/ && WorldState.Actors.Find(actor.TargetID) is Actor target)
+        if ((uint)slot >= (uint)AssignedBoss.Length)
         {
-            if (assignedSlot != null)
+            return;
+        }
+
+        var assignedBoss = AssignedBoss[slot];
+        var currentTarget = WorldState.Actors.Find(actor.TargetID);
+        if (assignedBoss != null)
+        {
+            var count = hints.PotentialTargets.Count;
+            for (var i = 0; i < count; ++i)
             {
-                var count = hints.PotentialTargets.Count;
-                for (var i = 0; i < count; ++i)
+                var enemy = hints.PotentialTargets[i];
+                if (enemy.Actor != assignedBoss)
                 {
-                    var enemy = hints.PotentialTargets[i];
-                    if (enemy.Actor != assignedSlot)
-                    {
-                        enemy.Priority = AIHints.Enemy.PriorityInvincible;
-                    }
-                }
-                // also ignore forced targeting if current target is a PC
-                if (_config.ForceTargeting && (target == null || target.Type != ActorType.Player) && target != assignedSlot)
-                {
-                    hints.ForcedTarget = assignedSlot;
+                    enemy.Priority = AIHints.Enemy.PriorityInvincible;
                 }
             }
-            else
+
+            // also ignore forced targeting if current target is a PC
+            if (_config.ForceTargeting && currentTarget?.Type != ActorType.Player && currentTarget != assignedBoss)
             {
-                var count = hints.PotentialTargets.Count;
-                for (var i = 0; i < count; ++i)
+                hints.ForcedTarget = assignedBoss;
+            }
+        }
+        else
+        {
+            Actor? fallback = null;
+            foreach (var enemy in hints.PotentialTargets)
+            {
+                if (enemy.Actor.HPMP.CurHP <= 1u)
                 {
-                    var enemy = hints.PotentialTargets[i];
-                    if (enemy.Actor.HPMP.CurHP == 1u)
-                    {
-                        enemy.Priority = AIHints.Enemy.PriorityPointless;
-                    }
-                    else if (_config.ForceTargeting && (target == null || target.Type != ActorType.Player))
-                    {
-                        hints.ForcedTarget = enemy?.Actor;
-                    }
+                    enemy.Priority = AIHints.Enemy.PriorityPointless;
                 }
+                else if (fallback == null || enemy.Actor.HPMP.CurHP > fallback.HPMP.CurHP)
+                {
+                    fallback = enemy.Actor;
+                }
+            }
+
+            if (_config.ForceTargeting && currentTarget?.Type != ActorType.Player)
+            {
+                hints.ForcedTarget = fallback;
             }
         }
     }

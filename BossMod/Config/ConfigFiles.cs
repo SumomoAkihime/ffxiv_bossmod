@@ -47,7 +47,7 @@ public static class ConfigFiles
         }
     }
 
-    public static void WriteAtomic(string path, byte[] bytes)
+    public static void WriteAtomic(string path, byte[] bytes, bool standardCopy = true)
     {
         var directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
@@ -69,7 +69,8 @@ public static class ConfigFiles
                 File.Move(temp, path);
             }
 
-            WriteStandardCopy(path, bytes);
+            if (standardCopy)
+                WriteStandardCopy(path, bytes);
         }
         finally
         {

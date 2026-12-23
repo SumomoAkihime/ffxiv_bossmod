@@ -18,17 +18,26 @@ sealed class AIManager : IDisposable
     private readonly ActionManagerEx _amex;
     private readonly MovementOverride _movement;
     private readonly EventSubscription _presetModified;
-    private bool _enabledByPreset;
+    private readonly PlanManager _planner;
+    private readonly List<Preset> _active = [];
+    public IReadOnlyList<Preset> ActivePresets => _active;
+    public event Action<Preset>? PresetDeactivated;
+    public bool IsForceDisabled { get; private set; }
+    private AIBehaviour? _presetMovement;
+    private (Actor Player, Class Job, ulong Target, ulong Interaction, int? Layer, Actor Master)? _source;
     public int MasterSlot = PartyState.PlayerSlot; // non-zero means corresponding player is master
     public AIBehaviour? Beh;
     public Preset? Preset { get; private set; }
 
-    public float ForceMovementIn => Beh?.ForceMovementIn ?? float.MaxValue;
+    public float ForceMovementIn => (_presetMovement ?? Beh)?.ForceMovementIn ?? float.MaxValue;
     public string GetAIPreset => Preset?.Name ?? string.Empty;
 
     public AIManager(WorldState ws, AIHints hints, BossModuleManager bossmods, PresetDatabase presets, PlanManager planner, ActionManagerEx amex, MovementOverride movement)
     {
         Instance = this;
+        _planner = planner;
+        planner.UnsafePullOrDeath += SetForceDisabled;
+        planner.CombatEnded += OnCombatEnd;
         WorldState = ws;
         Presets = presets;
         _hints = hints;
@@ -36,34 +45,62 @@ sealed class AIManager : IDisposable
         _amex = amex;
         _movement = movement;
         _wndAI = new AIManagementWindow(this);
-        _host = new(ws, hints, bossmods, () => Beh != null && (_presetModules?.WantsLoSFix ?? false));
+        _host = new(planner, ws, hints, bossmods, () => _presetModules?.WantsLoSFix ?? false);
         _presetModules = new(_host, planner);
         Controller = new(ws, amex, movement);
-        Preset = FindPreset(_config.PresetName);
+        // A saved follow preference must never start combat automation on load.
         _presetModified = presets.PresetModified.Subscribe(OnPresetModified);
         _commands = new(this);
     }
 
-    public void SetAIPreset(Preset? p) => SetPreset(p, false);
+    public void SetAIPreset(Preset? p) => ReplacePresets(p == null ? [] : [p]);
 
-    public void SetPreset(Preset? p, bool toggleAutomovement)
+    public void Activate(Preset preset, bool exclusive = false)
     {
-        Preset = p;
-        _config.PresetName = p?.Name;
-        if (!toggleAutomovement)
-        {
-            return;
-        }
+        if (exclusive)
+            ReplacePresets([preset]);
+        else if (!_active.Contains(preset))
+            ReplacePresets([.. _active, preset]);
+    }
 
-        if (p != null && Beh == null)
-        {
-            SwitchToFollow(_config.FollowSlot);
-            _enabledByPreset = true;
-        }
-        else if (p == null && _enabledByPreset && Beh != null)
-        {
-            SwitchToIdle();
-        }
+    public void Deactivate(Preset preset) => ReplacePresets(_active.Where(p => p != preset).ToList());
+
+    public void Clear() => ReplacePresets([]);
+    public void SetForceDisabled() => ReplacePresets([], true);
+
+    public void ReplacePresets(List<Preset> next, bool disabled = false)
+    {
+        if (_active.SequenceEqual(next) && disabled == IsForceDisabled)
+            return;
+
+        ResetMovement();
+        _presetModules.Clear();
+        foreach (var p in _active)
+            if (!next.Contains(p))
+                PresetDeactivated?.Invoke(p);
+        _active.Clear();
+        _active.AddRange(next);
+        IsForceDisabled = disabled;
+        _planner.PresetOverride = disabled || next.Count != 0;
+        Preset = Autorotation.Preset.Compose(next);
+    }
+
+    public void InvalidateMovementGoals(Preset preset, bool proximityOnly)
+    {
+        // A range override changes path scores, never an explicit movement order.
+        if (_active.Contains(preset) && !(proximityOnly && _presetMovement?.HasExplicitDestination == true))
+            ResetMovement();
+    }
+
+    private void ResetMovement()
+    {
+        _presetMovement?.Dispose();
+        _presetMovement = null;
+        _source = null;
+        Beh?.ResetNavigation();
+        Controller.Clear();
+        if (_hints.ForcedMovementSource == HintSource.Automovement)
+            _hints.SetForcedMovement(null, HintSource.Automovement);
     }
 
     public Preset? FindPreset(string? name)
@@ -89,15 +126,27 @@ sealed class AIManager : IDisposable
 
     private void OnPresetModified(Preset? prev, Preset? curr)
     {
-        if (prev != null && prev == Preset)
-        {
-            Preset = curr;
-            _config.PresetName = curr?.Name;
-        }
+        if (prev == null || !_active.Contains(prev))
+            return;
+        var next = _active.ToList();
+        if (curr == null)
+            next.Remove(prev);
+        else
+            next[next.IndexOf(prev)] = curr;
+        ReplacePresets(next);
+    }
+
+    private void OnCombatEnd()
+    {
+        if (IsForceDisabled ? PlanManager.Config.ResumePlanOnCombatEnd : PlanManager.Config.ClearPresetOnCombatEnd)
+            Clear();
     }
 
     public void Dispose()
     {
+        _planner.UnsafePullOrDeath -= SetForceDisabled;
+        _planner.CombatEnded -= OnCombatEnd;
+        Clear();
         SwitchToIdle();
         _presetModified.Dispose();
         _presetModules.Dispose();
@@ -114,25 +163,38 @@ sealed class AIManager : IDisposable
             SwitchToIdle();
         }
 
-        if (Beh == null)
+        var player = WorldState.Party.Player();
+        if (IsForceDisabled || player == null || player.IsDead || WorldState.Party.Members[PartyState.PlayerSlot].InCutscene
+            || Service.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.DutyRecorderPlayback])
         {
+            ResetMovement();
+            _presetModules.Clear();
             return;
         }
 
-        var player = WorldState.Party.Player();
-        var master = WorldState.Party[MasterSlot];
-        PresetMovement movement = default;
-        if (player != null && master != null && !WorldState.Party.Members[PartyState.PlayerSlot].InCutscene)
-        {
-            var allowTargeting = _config.AllowActions && !Beh.AfkMode && !(_config.ForbidAIMovementMounted && player.MountId != default);
-            movement = _presetModules.Execute(Preset, allowTargeting, _amex.AnimationLockDelayEstimate, _movement.IsMoving());
-            Beh.Execute(player, master, Preset != null, movement);
-        }
-        else
-        {
-            Controller.Clear();
-        }
+        var master = WorldState.Party[MasterSlot] ?? player;
+        var movement = _presetModules.Execute(Preset, Preset != null || _config.AllowActions && Beh?.AfkMode == false,
+            _amex.AnimationLockDelayEstimate, _movement.IsMoving());
+        var source = (player, player.Class, _hints.ForcedTarget?.InstanceID ?? player.TargetID,
+            _hints.InteractWithTarget?.InstanceID ?? 0UL, _hints.PathfindMapArenaProjectionLayer, master);
+        if (_source != source || (_presetMovement != null) != movement.Destination.HasValue)
+            ResetMovement();
+        _source = source;
 
+        // None is an explicit stop, never a request to fall back to manual follow.
+        if (movement.ForbidMovement || _config.ForbidMovement || !movement.IgnoreSpecialModes && player.PendingKnockbacks.Count != 0
+            || _config.ForbidAIMovementMounted && player.MountId != 0
+            || WorldState.Client.Flying || _movement.FollowPathActive())
+        {
+            ResetMovement();
+            return;
+        }
+        var driver = movement.Destination.HasValue
+            ? _presetMovement ??= new AIBehaviour(Controller, WorldState, _hints, _bossmods)
+            : Beh;
+        if (driver == null)
+            return;
+        driver.Execute(player, master, Preset != null, movement);
         Controller.Update(player, _hints, WorldState.CurrentTime, movement.Cast, movement.CastExpireIn);
     }
 
@@ -141,9 +203,7 @@ sealed class AIManager : IDisposable
         Beh?.Dispose();
         Beh = null;
         MasterSlot = PartyState.PlayerSlot;
-        _enabledByPreset = false;
-        _presetModules.Clear();
-        Controller.Clear();
+        ResetMovement();
         _wndAI.UpdateTitle();
     }
 

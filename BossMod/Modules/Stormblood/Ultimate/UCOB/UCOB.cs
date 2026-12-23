@@ -37,7 +37,20 @@ sealed class P1Plummet(BossModule module) : Components.Cleave(module, (uint)AID.
 
 sealed class P2BahamutsClaw(BossModule module) : Components.CastCounter(module, (uint)AID.BahamutsClaw);
 sealed class P3FlareBreath(BossModule module) : Components.Cleave(module, (uint)AID.FlareBreath, new AOEShapeCone(29.2f, 45f.Degrees()), [(uint)OID.BahamutPrime]); // TODO: verify angle
-sealed class P5MornAfah(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.MornAfah, 4f, 8, 8); // TODO: verify radius
+sealed class P5MornAfah(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.MornAfah, 4f, 8, 8) // TODO: verify radius
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (Stacks.Count > 0 && Module.Enemies((uint)OID.BahamutPrime).FirstOrDefault() is { } bahamut)
+        {
+            var activation = Stacks[0].Activation;
+            hints.AddForbiddenZone(new SDInvertedCircle(bahamut.Position, 2f), activation);
+            hints.AddPredictedDamage(new(0xfful), activation);
+        }
+        else
+            base.AddAIHints(slot, actor, assignment, hints);
+    }
+}
 
 [ModuleInfo(BossModuleInfo.Maturity.Verified, Contributors = "veyn (ported from upstream and modified by The Combat Reborn Team - LTS)", PrimaryActorOID = (uint)OID.Twintania, GroupType = BossModuleInfo.GroupType.CFC, GroupID = 280u, NameID = 3210u, PlanLevel = 70)]
 public sealed class UCOB(WorldState ws, Actor primary) : BossModule(ws, primary, default, new ArenaBoundsCircle(21f))
@@ -68,6 +81,16 @@ public sealed class UCOB(WorldState ws, Actor primary) : BossModule(ws, primary,
 
     protected override void CalculateModuleAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
+        // AIBehaviour consumes DesiredPosition and DesiredRotation once, after mechanic hints.
+        foreach (var enemy in hints.PotentialTargets)
+        {
+            if (enemy.Actor.OID is (uint)OID.Twintania or (uint)OID.NaelDeusDarnus or (uint)OID.BahamutPrime
+                && enemy.Actor.TargetID == actor.InstanceID && enemy.Actor.IsTargetable)
+            {
+                enemy.TankDistance = 0f;
+            }
+        }
+
         // pathfinder doesn't try to move out of blocked pixels unless the destination has a goal value > 0
         // we can run into blocked pixels e.g. when baiting p2 divebombs since they have to be close to the edge
         hints.GoalZones.Add(static _ => 0.1f);

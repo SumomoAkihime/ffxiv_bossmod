@@ -31,6 +31,13 @@ public readonly record struct ImageData(int Width, int Height, byte[] Data)
                             subtrahendVec;
         }
 
+        // A partial vector still contains complete RGBA pixels.
+        for (var i = outputSpan.Length * Vector128<byte>.Count; i < output.Length; ++i)
+        {
+            var shift = (i & 3) * 8;
+            output[i] = (byte)Math.Clamp(Data[i] + (int)((tint >> shift) & 255) - (int)((bias >> shift) & 255), 0, 255);
+        }
+
         return new(Width, Height, output);
     }
 

@@ -31,26 +31,35 @@ class GrahaAI(BossModule module, WorldState ws) : QuestBattle.UnmanagedRotation(
     protected override void Exec(Actor? primaryTarget)
     {
         var adds = module.Enemies(_adds);
-        adds.RemoveAll(a => !a.IsTargetable || a.IsDead || !ShouldBreak(a));
-        if (adds.Count > 0)
+        var positions = new List<WPos>(adds.Count);
+        var needsBreak = false;
+        var inRange = false;
+        foreach (var add in adds)
+        {
+            if (!add.IsTargetable || add.IsDead)
+                continue;
+
+            var position = add.Position;
+            positions.Add(position);
+            if (ShouldBreak(add))
+            {
+                needsBreak = true;
+                inRange |= position.InCircle(Player.Position, 20f);
+            }
+        }
+
+        if (needsBreak)
         {
             Hints.GoalZones.Add(pos =>
             {
                 var hits = 0;
-                foreach (var add in adds)
-                {
-                    if (add.Position.InCircle(pos, 20f))
-                    {
+                foreach (var position in positions)
+                    if (position.InCircle(pos, 20f))
                         ++hits;
-                    }
-                }
-
                 return hits;
             });
-            if (adds.Exists(a => a.Position.InCircle(Player.Position, 20f)))
-            {
+            if (inRange)
                 UseAction(RID.Break, Player);
-            }
         }
 
         if (MP >= 1000 && Player.HPMP.CurHP * 3 < Player.HPMP.MaxHP)

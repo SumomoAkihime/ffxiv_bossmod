@@ -105,12 +105,7 @@ sealed class BlackEruption(BossModule module) : Components.GenericAOEs(module)
 
         var aoes = CollectionsMarshal.AsSpan(_aoes);
         var count = aoes.Length;
-        var deadline = aoes[0].Activation.AddSeconds(1d);
-        var max = 1;
-        while (max < count && aoes[max].Activation <= deadline)
-        {
-            ++max;
-        }
+        var max = Math.Min(count, 4);
         return aoes[..max];
     }
 
@@ -127,6 +122,7 @@ sealed class BlackEruption(BossModule module) : Components.GenericAOEs(module)
                 if (pos.AlmostEqual(aoe.Origin, 1f))
                 {
                     aoe.Origin = pos;
+                    aoe.ShapeDistance = _circle.Distance(pos, default);
                     return;
                 }
             }

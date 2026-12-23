@@ -50,75 +50,92 @@ class BlizzardBlitzDonut(BossModule module) : Components.SimpleAOEGroups(module,
 class BlizzardBlitzCircle(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.BlizzardBlitzCircle1, (uint)AID.BlizzardBlitzCircle2], 10f);
 
 class FlagrantFireSpread(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.FlagrantFireSpread, 5f);
-class FlagrantFireStack(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.FlagrantFireStack, 6f, 8, 8);
+class FlagrantFireStack(BossModule module) : Components.StackWithCastTargets(module, (uint)AID.FlagrantFireStack, 6f, 2);
 
-class ThrummingThunder(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.ThrummingThunder1, (uint)AID.ThrummingThunder2], new AOEShapeRect(40, 5f));
+class ThrummingThunder(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.ThrummingThunder1, (uint)AID.ThrummingThunder2], new AOEShapeRect(40.5f, 5f));
 
 class UltimaUpsurge(BossModule module) : Components.RaidwideCast(module, (uint)AID.UltimaUpsurge);
 
-class AeroAssault(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.AeroAssault, 10f)
+class AeroAssault(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.AeroAssault, 10, shape: new AOEShapeCircle(100))
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (Casters.Count != 0)
+        foreach (var kb in ActiveKnockbacks(slot, actor))
         {
-            ref readonly var c = ref Casters.Ref(0);
-            var act = c.Activation;
-            if (!IsImmune(slot, act))
-            {
-                hints.AddForbiddenZone(new SDKnockbackInCircleAwayFromOrigin(Arena.Center, c.Origin, 10f, 19f), c.Activation);
-            }
+            if (!kb.IgnoreImmunes && IsImmune(slot, kb.Activation))
+                continue;
+            hints.AddForbiddenZone(new SDIntersection([Shape!.Distance(kb.Origin, kb.Direction), new SDKnockbackInCircleAwayFromOrigin(Arena.Center, kb.Origin, kb.Distance, 19f)]), kb.Activation);
         }
     }
 }
 
-class Shockwave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.Shockwave, 15f, kind: Kind.DirForward)
+class Shockwave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.Shockwave, 15, shape: new AOEShapeRect(100.5f, 20), kind: Kind.DirForward)
 {
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (Casters.Count != 0)
+        foreach (var kb in ActiveKnockbacks(slot, actor))
         {
-            ref readonly var c = ref Casters.Ref(0);
-            var act = c.Activation;
-            if (!IsImmune(slot, act))
-            {
-                hints.AddForbiddenZone(new SDKnockbackInCircleFixedDirection(Arena.Center, 15f * c.Direction.ToDirection(), 19f), act);
-            }
+            if (!kb.IgnoreImmunes && IsImmune(slot, kb.Activation))
+                continue;
+            hints.AddForbiddenZone(new SDIntersection([Shape!.Distance(kb.Origin, kb.Direction), new SDKnockbackInCircleFixedDirection(Arena.Center, kb.Distance * kb.Direction.ToDirection(), 19f)]), kb.Activation);
         }
     }
 }
 
-class WaveCannon(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WaveCannon, new AOEShapeRect(70f, 3f));
+class WaveCannon(BossModule module) : Components.SimpleAOEs(module, (uint)AID.WaveCannon, new AOEShapeRect(70.5f, 3f));
 
 class GravitationalWaveIntemperateWill(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.GravitationalWave, (uint)AID.IntemperateWill], new AOEShapeCone(100f, 90f.Degrees()));
 class AveMaria(BossModule module) : Components.CastGaze(module, (uint)AID.AveMaria, true);
 class IndolentWill(BossModule module) : Components.CastGaze(module, (uint)AID.IndolentWill);
 
-class RevoltingRuin(BossModule module) : Components.GenericAOEs(module)
+class RevoltingRuin(BossModule module) : Components.GenericAOEs(module, (uint)AID.RevoltingRuin)
 {
-    private AOEInstance[] _aoe = [];
-    private static readonly AOEShapeCone cone = new(102.7f, 60f.Degrees());
+    private static readonly AOEShapeCone Shape = new(102.7f, 45.Degrees());
+    private WPos _origin;
+    private Angle _rotation;
+    private bool _active;
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+        => _active ? new AOEInstance[] { new(Shape, _origin, _rotation, WorldState.CurrentTime) } : [];
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (!_active)
+            return;
+
+        hints.AddForbiddenZone(Shape, _origin, _rotation, WorldState.CurrentTime);
+        var behind = Arena.ClampToBounds(_origin - 4 * _rotation.ToDirection());
+        var off = behind - Arena.Center;
+        var len = off.Length();
+        if (len > 18)
+            behind = Arena.Center + off * (18 / len);
+        hints.GoalZones.Add(p => p.InCircle(behind, 1) ? 10 : 0);
+    }
+
+    public override void DrawArenaBackground(int pcSlot, Actor pc) { }
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        if (_active)
+            Shape.Outline(Arena, _origin, _rotation);
+    }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        if (spell.Action.ID == (uint)AID.TimelyTeleportVisual2 && !caster.Position.AlmostEqual(Module.PrimaryActor.Position, 1f))
+        if (spell.Action.ID == (uint)AID.TimelyTeleportVisual2 && (spell.LocXZ - Module.PrimaryActor.Position).LengthSq() > 25)
         {
-            _aoe = [new(cone, caster.Position, spell.Rotation, Module.CastFinishAt(spell, 3.1d))];
+            _origin = spell.LocXZ;
+            _rotation = spell.Rotation;
+            _active = true;
         }
-        else if (spell.Action.ID == (uint)AID.AeroAssault) // sometimes it does AeroAssault directly and skipping Revolting Ruin
-        {
-            _aoe = [];
-        }
+        else if (spell.Action.ID == (uint)AID.AeroAssault || spell.Action.ID == (uint)AID.AveMaria)
+            _active = false;
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == (uint)AID.RevoltingRuin)
-        {
-            _aoe = [];
-        }
+        if (spell.Action.ID == (uint)AID.RevoltingRuin || spell.Action.ID == (uint)AID.AveMaria)
+            _active = false;
     }
 }
 

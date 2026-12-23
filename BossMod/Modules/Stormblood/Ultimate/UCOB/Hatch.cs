@@ -45,6 +45,9 @@ sealed class Hatch(BossModule module) : Components.CastCounter(module, (uint)AID
     public void Reset()
     {
         _targets.Reset();
+        _tenstrikeUntargeted.Reset();
+        _intercepts.Clear();
+        Array.Clear(_assignedLinks);
         NumTargetsAssigned = NumCasts = 0;
     }
 
@@ -121,6 +124,11 @@ sealed class Hatch(BossModule module) : Components.CastCounter(module, (uint)AID
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
+        if ((uint)slot >= PartyState.MaxPartySize)
+        {
+            return;
+        }
+
         if (Module.PrimaryActor.IsTargetable && hints.FindEnemy(Module.PrimaryActor) is { } twintania)
         {
             switch (_neurolinks.Count)
@@ -293,6 +301,9 @@ sealed class Hatch(BossModule module) : Components.CastCounter(module, (uint)AID
                     }
                 }
             }
+
+            if (_neurolinks.Count == 1 && _orbs.Count > 0)
+                hints.AddForbiddenZone(new SDCircle(_neurolinks[0].Position, 12f));
 
             hints.AddForbiddenZone(linkShape, DateTime.MaxValue);
         }

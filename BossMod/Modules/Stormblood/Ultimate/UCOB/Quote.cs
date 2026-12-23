@@ -72,6 +72,12 @@ sealed class Quote(BossModule module) : BossComponent(module)
             NextActivation = WorldState.FutureTime(3.1d);
         }
     }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (PendingMechanics.Count >= 2 && PendingMechanics[1] == (uint)AID.ThermionicBeam && Source != null)
+            hints.GoalZones.Add(AIHints.GoalProximity(Source.Position, 10, 1));
+    }
 }
 
 sealed class QuoteIronChariotLunarDynamo(BossModule module) : Components.GenericAOEs(module)
@@ -132,7 +138,6 @@ sealed class QuoteIronChariotLunarDynamo(BossModule module) : Components.Generic
 sealed class QuoteThermionicBeam(UCOB module) : Components.UniformStackSpread(module, 4f, default, 8, 8)
 {
     private readonly Quote? _quote = module.FindComponent<Quote>();
-    private readonly Actor _nael = module.Nael()!;
 
     public override void Update()
     {
@@ -153,7 +158,11 @@ sealed class QuoteThermionicBeam(UCOB module) : Components.UniformStackSpread(mo
         if (Stacks.Count > 0)
         {
             var naur = Service.Config.Get<UCOBConfig>().UseNAUR;
-            hints.AddForbiddenZone(new SDInvertedCircle(naur ? Arena.Center : _nael.Position, naur ? 3f : 2f), Stacks.Ref(0).Activation);
+            var center = naur ? Arena.Center : module.Nael()?.Position;
+            if (center is WPos position)
+                hints.AddForbiddenZone(new SDInvertedCircle(position, naur ? 3f : 2f), Stacks.Ref(0).Activation);
+            else
+                base.AddAIHints(slot, actor, assignment, hints);
         }
     }
 }
@@ -161,8 +170,6 @@ sealed class QuoteThermionicBeam(UCOB module) : Components.UniformStackSpread(mo
 sealed class QuoteRavenDive(UCOB module) : Components.UniformStackSpread(module, default, 3f)
 {
     private readonly Quote? _quote = module.FindComponent<Quote>();
-    private readonly Actor _nael = module.Nael()!;
-    private readonly Actor _bahamut = module.BahamutPrime()!;
 
     public override void Update()
     {
@@ -195,15 +202,26 @@ sealed class QuoteRavenDive(UCOB module) : Components.UniformStackSpread(module,
             WPos center;
             Angle north;
 
-            if (_nael.IsTargetable) // p2: clock spots around nael
+            var nael = module.Nael();
+            if (nael == null || (uint)off >= PartyState.MaxPartySize)
             {
-                center = _nael.Position;
+                base.AddAIHints(slot, actor, assignment, hints);
+                return;
+            }
+            if (nael.IsTargetable) // p2: clock spots around nael
+            {
+                center = nael.Position;
                 north = 180f.Degrees();
             }
             else // p3 FRT: clock spots around arena center, relative north pointing towards bahamut so tanks naturally get tethers
             {
                 center = Arena.Center;
-                north = (_bahamut.Position - center).ToAngle();
+                if (module.BahamutPrime() is not { IsDestroyed: false } bahamut)
+                {
+                    base.AddAIHints(slot, actor, assignment, hints);
+                    return;
+                }
+                north = (bahamut.Position - center).ToAngle();
             }
 
             hints.AddForbiddenZone(new SDPrecisePosition(center + (north.Deg - 45f * off).Degrees().ToDirection() * 5f, new(0f, 1f), 0.5f, actor.Position, 0.1f), Spreads.Ref(0).Activation);
@@ -214,7 +232,6 @@ sealed class QuoteRavenDive(UCOB module) : Components.UniformStackSpread(module,
 sealed class QuoteMeteorStream(UCOB module) : Components.UniformStackSpread(module, default, 4f)
 {
     private readonly Quote? _quote = module.FindComponent<Quote>();
-    private readonly Actor _bahamut = module.BahamutPrime()!;
     public bool Fixed;
 
     public override void Update()
@@ -234,7 +251,7 @@ sealed class QuoteMeteorStream(UCOB module) : Components.UniformStackSpread(modu
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         // fellruin: fixed spread spots, as usual
-        if (Fixed && IsSpreadTarget(actor) && SpreadSpot(_bahamut, assignment) is var spot && spot != default)
+        if (Fixed && IsSpreadTarget(actor) && module.BahamutPrime() is { IsDestroyed: false } bahamut && SpreadSpot(bahamut, assignment) is var spot && spot != default)
         {
             hints.AddForbiddenZone(new SDInvertedCircle(spot, 1f), Spreads.Ref(0).Activation);
             return;
@@ -266,14 +283,13 @@ sealed class QuoteMeteorStream(UCOB module) : Components.UniformStackSpread(modu
 sealed class QuoteDalamudDive(UCOB module) : Components.GenericBaitAway(module, (uint)AID.DalamudDive, true, true)
 {
     private readonly Quote? _quote = module.FindComponent<Quote>();
-    private readonly Actor _nael = module.Nael()!;
 
     private readonly AOEShapeCircle _shape = new(5f);
 
     public override void Update()
     {
         var imminent = _quote != null && _quote.PendingMechanics.Count > 0 && _quote.PendingMechanics[0] == (uint)AID.DalamudDive;
-        if (imminent && CurrentBaits.Count == 0 && WorldState.Actors.Find(_nael.TargetID) is var target && target != null)
+        if (imminent && CurrentBaits.Count == 0 && module.Nael() is { } nael && WorldState.Actors.Find(nael.TargetID) is { } target)
         {
             CurrentBaits.Add(new(target, target, _shape));
         }

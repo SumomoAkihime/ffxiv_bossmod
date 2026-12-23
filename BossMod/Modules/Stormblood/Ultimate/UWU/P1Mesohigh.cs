@@ -126,6 +126,9 @@ sealed class P4Mesohigh(BossModule module) : Mesohigh(module)
     public int Order;
     public bool EnableHints = true;
 
+    public bool NeedsIntercept(Actor actor) => EnableHints && Order == 2 && actor.FindStatus((uint)SID.SearingWind) != null
+        && WorldState.Actors.Find(Module.PrimaryActor.Tether.Target) is { } target && target != actor;
+
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (!EnableHints)
@@ -137,9 +140,8 @@ sealed class P4Mesohigh(BossModule module) : Mesohigh(module)
         var tetherTarget = WorldState.Actors.Find(garuda.Tether.Target);
 
         // annihilation, second tether: searing wind target grabs the tether 7y away from garuda
-        if (Order == 2 && tetherTarget != null && tetherTarget != actor && actor.FindStatus((uint)SID.SearingWind) != null)
+        if (tetherTarget != null && NeedsIntercept(actor))
         {
-            hints.ForbiddenZones.Clear();
             var intercept = garuda.Position + garuda.DirectionTo(tetherTarget) * 7f;
             hints.AddForbiddenZone(new SDPrecisePosition(intercept, new(0f, 1f), 0.5f, actor.Position, 0.1f));
         }

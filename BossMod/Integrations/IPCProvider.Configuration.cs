@@ -24,12 +24,26 @@ sealed partial class IPCProvider
         var subscription = config.Changed.Subscribe(changed.SendMessage);
         _disposeActions += subscription.Dispose;
 
-        Register("Configuration", (List<string> args, bool save) => config.ConsoleCommand(args.AsSpan(), save));
-        Register("Configuration.SetTransient", (List<string> args) => config.SetTransient(args.AsSpan()));
-        Register("Configuration.ClearTransient", config.ClearTransient);
+        var disabled = config.Get<BossModuleConfig>().DisabledByIPC;
+        Register("Configuration.DisableModule", (string name, bool disable) => disable ? disabled.Add(name) : disabled.Remove(name));
+        _disposeActions += disabled.Clear;
+        Register("Configuration", (IReadOnlyList<string> args, bool save) => config.ConsoleCommand(args.ToArray(), save));
+        Register("Configuration.SetTransient", (IReadOnlyList<string> args) =>
+        {
+            // Enumerating another plugin's list may block or re-enter IPC. Dispose must not wait for it.
+            var values = args.ToArray();
+            lock (_configurationGate)
+                return _disposed ? new List<string> { "BossMod 配置接口已关闭" } : config.SetTransient(values);
+        });
+        Register("Configuration.ClearTransient", () =>
+        {
+            lock (_configurationGate)
+                return _disposed ? 0 : config.ClearTransient();
+        });
 
         var lastModified = DateTime.Now;
-        config.Modified.Subscribe(() => lastModified = DateTime.Now);
+        var modified = config.Modified.Subscribe(() => lastModified = DateTime.Now);
+        _disposeActions += modified.Dispose;
         Register("Configuration.LastModified", () => lastModified);
     }
 }

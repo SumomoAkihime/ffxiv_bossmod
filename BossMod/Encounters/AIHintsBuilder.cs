@@ -52,6 +52,12 @@ public sealed class AIHintsBuilder : IDisposable
             ws.Actors.StatusLose.Subscribe(OnStatusLose),
             ws.Client.ActiveFateChanged.Subscribe(_ => _activeFateBounds = null)
         );
+
+        // Keep one entry per status. Losing one of several immunities must not clear them all.
+        foreach (var actor in ws.Actors.Actors.Values)
+            for (var i = 0; i < actor.Statuses.Length; ++i)
+                if (actor.Statuses[i].ID != 0)
+                    OnStatusGain(actor, i);
     }
 
     public void Dispose()
@@ -172,6 +178,9 @@ public sealed class AIHintsBuilder : IDisposable
                 : priorityPassive;
 
             var enemy = hints.RentEnemy(index, actor, priority, playerIsDefaultTank);
+            if (actor.Type == ActorType.Part || actor.OID is 0x963 or 0x967 or 0x969 or 0x983 or 0xEEE or 0x13F1 or 0x13F9 or 0x1414 or 0x190A or 0x190B or 0x190C or 0x190F or 0x1910 or 0x192D or 0x1953 or 0x1968 or 0x1969 or 0x4DD4 or 0x4B8E or 0x4CA7 or 0x4CB8 or 0x4CD9 or 0x4CDC or 0x4CE3 or 0x4CE4 or 0x4CE5 or 0x4CF5 or 0x4CF6 or 0x4CF8 or 0x4D05 or 0x4D07 or 0x1351 or 0x221B or 0x2255 or 0x249F or 0x2532 or 0x25D7 or 0x2624 or 0x2625 or 0x2626 or 0x3D9A or 0x4C63 or 0x4D22)
+                enemy.CanMove = false;
+            enemy.ForbidDOTs = actor.FateID == allowedFateID && Utils.IsNonBossFate(actor.FateID);
 
             hints.PotentialTargets.Add(enemy);
         }
@@ -358,7 +367,7 @@ public sealed class AIHintsBuilder : IDisposable
     private void OnStatusGain(Actor actor, int index)
     {
         var statusID = actor.Statuses[index].ID;
-        for (var i = 0; i < 32; ++i)
+        for (var i = 0; i < invincibleStatuses.Length; ++i)
         {
             if (statusID == invincibleStatuses[i])
             {
@@ -371,7 +380,7 @@ public sealed class AIHintsBuilder : IDisposable
     private void OnStatusLose(Actor actor, int index)
     {
         var statusID = actor.Statuses[index].ID;
-        for (var i = 0; i < 32; ++i)
+        for (var i = 0; i < invincibleStatuses.Length; ++i)
         {
             if (statusID == invincibleStatuses[i])
             {

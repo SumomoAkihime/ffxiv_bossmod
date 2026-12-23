@@ -161,6 +161,7 @@ public sealed class DD10OrnamentalLeafman : BossModule
                 (uint)OID.StrikingShrublet => 1,
                 _ => 0
             };
+            e.ForbidDOTs |= e.Priority == 1;
         }
     }
 }

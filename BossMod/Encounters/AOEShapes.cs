@@ -426,6 +426,12 @@ public sealed class AOEShapeCustom : AOEShape
     public RelSimplifiedComplexPolygon Polygon;
     private SDPolygonWithHolesBase shapeDistance;
 
+    // V1 radar shapes specify the world origin by name after the union and subtraction lists.
+    public AOEShapeCustom(IReadOnlyList<Shape> shapes1, WPos origin) : this(origin, shapes1) { }
+
+    public AOEShapeCustom(IReadOnlyList<Shape> shapes1, IReadOnlyList<Shape> differenceShapes, WPos origin)
+        : this(origin, shapes1, differenceShapes) { }
+
     public AOEShapeCustom(WPos arenaCenter, IReadOnlyList<Shape> shapes1, IReadOnlyList<Shape>? differenceShapes = null, IReadOnlyList<Shape>? shapes2 = null,
     OperandType operand = OperandType.Union, bool invertForbiddenZone = false, bool skipPolygonInit = false) : base(invertForbiddenZone)
     {

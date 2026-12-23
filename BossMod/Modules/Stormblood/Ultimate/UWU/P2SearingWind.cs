@@ -135,6 +135,11 @@ sealed class P4SearingWind(BossModule module) : SearingWind(module)
 
     public override (WPos, float)? GetSpreadDestination(int order, Actor target)
     {
+        // Yield only this component's fixed destination during the tether intercept.
+        if (Module.FindComponent<P4Mesohigh>()?.NeedsIntercept(target) == true)
+        {
+            return null;
+        }
         if (_dashMode)
         {
             var (min, max) = _safeAngles.NextAllowed(180f.Degrees(), false);

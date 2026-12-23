@@ -124,64 +124,27 @@ internal static class AIControls
 
     public static void PresetRow(AIManager ai, string? supporting)
     {
-        var (names, index) = PresetChoices(ai);
-        if (M3Widgets.RowCombo($"{Loc.T("Preset")}###ai_preset", ref index, names, supporting, search: names.Count > 12))
+        var disabled = ai.IsForceDisabled;
+        if (M3Widgets.RowSwitch("暂停全部自动循环与跟随###fusion_disabled", ref disabled, supporting))
         {
-            SelectPreset(ai, names, index);
+            if (disabled)
+                ai.SetForceDisabled();
+            else
+                ai.Clear();
+        }
+        foreach (var preset in ai.Presets.VisiblePresets)
+        {
+            var selected = ai.ActivePresets.Contains(preset);
+            if (M3Widgets.RowSwitch($"{preset.Name}###fusion_{preset.Name}", ref selected, null))
+            {
+                if (selected)
+                    ai.Activate(preset);
+                else
+                    ai.Deactivate(preset);
+            }
         }
     }
 
-    private static (List<string> Names, int Index) PresetChoices(AIManager ai)
-    {
-        var presets = ai.Presets.VisiblePresets;
-        var current = _config.PresetName;
-        var count = presets.Count;
-        List<string> names = [with(count + 2)];
-        names.Add(Loc.T("None"));
-        var index = 0;
-        for (var i = 0; i < count; ++i)
-        {
-            var name = presets[i].Name;
-            names.Add(name);
-            if (name == current)
-            {
-                index = i + 1;
-            }
-        }
-
-        if (current != null && index == 0)
-        {
-            names.Add(current);
-            index = names.Count - 1;
-        }
-        return (names, index);
-    }
-
-    private static void SelectPreset(AIManager ai, List<string> names, int index)
-    {
-        Preset? preset = null;
-        if (index > 0)
-        {
-            var presets = ai.Presets.VisiblePresets;
-            var count = presets.Count;
-            for (var i = 0; i < count; ++i)
-            {
-                if (presets[i].Name == names[index])
-                {
-                    preset = presets[i];
-                    break;
-                }
-            }
-
-            if (preset == null)
-            {
-                return;
-            }
-        }
-
-        ai.SetAIPreset(preset);
-        _config.Modified.Fire();
-    }
 }
 
 public sealed class AIFollowSlotRenderer : PropertyRenderer

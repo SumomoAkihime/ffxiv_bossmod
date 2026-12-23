@@ -138,7 +138,7 @@ public sealed class ReplayRecorder : IDisposable
                     contentID = mapped;
                 }
             }
-            else if (Anonymous)
+            else if (Anonymous && contentID != 0)
             {
                 contentID = _anonymizer.Hide(contentID);
             }

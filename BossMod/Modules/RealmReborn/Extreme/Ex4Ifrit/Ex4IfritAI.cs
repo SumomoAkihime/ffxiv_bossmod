@@ -289,6 +289,7 @@ abstract class Ex4IfritAINails : Ex4IfritAINormal
                         e.Priority = e.Actor == nextNail ? 2 : 0;
                         e.AttackStrength = 0;
                         e.ShouldBeTanked = false;
+                        e.ForbidDOTs = e.Actor.OID == (uint)OID.InfernalNailSmall;
                         break;
                 }
             }

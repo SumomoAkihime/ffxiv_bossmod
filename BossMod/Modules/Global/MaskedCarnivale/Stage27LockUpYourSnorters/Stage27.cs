@@ -108,10 +108,10 @@ sealed class Explosion(BossModule module) : Components.GenericAOEs(module)
             _snortingeffectends = default;
         }
 
+        _aoes.Clear();
         var count = _casters.Count;
         if (count == 0)
         {
-            _aoes.Clear();
             return;
         }
 

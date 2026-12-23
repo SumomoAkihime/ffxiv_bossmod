@@ -1,9 +1,18 @@
 ﻿namespace BossMod.Endwalker.Ultimate.DSW2;
 
 // used by two trio mechanics, in p2 and in p5
-abstract class DragonsGaze(BossModule module, uint bossOID, double activationDelay) : Components.GenericGaze(module, (uint)AID.DragonsGazeAOE)
+abstract class DragonsGaze : Components.GenericGaze
 {
-    private readonly uint _bossOID = bossOID;
+    private readonly uint _bossOID;
+    private readonly double _activationDelay;
+
+    protected DragonsGaze(BossModule module, uint bossOID, double activationDelay) : base(module, (uint)AID.DragonsGazeAOE)
+    {
+        _bossOID = bossOID;
+        _activationDelay = activationDelay;
+        EnableHints = false;
+        DrawEyeRange = false;
+    }
     private Actor? _boss;
     private DateTime _activation;
     private Eye[] _eyes = [];
@@ -11,7 +20,7 @@ abstract class DragonsGaze(BossModule module, uint bossOID, double activationDel
 
     public override ReadOnlySpan<Eye> ActiveEyes(int slot, Actor actor)
     {
-        if (NumCasts != 0 || !EnableHints || _eyes.Length == 0)
+        if (NumCasts != 0 || _eyes.Length == 0)
         {
             return [];
         }
@@ -29,7 +38,7 @@ abstract class DragonsGaze(BossModule module, uint bossOID, double activationDel
             }
             if (_activation == default)
             {
-                _activation = WorldState.FutureTime(activationDelay);
+                _activation = WorldState.FutureTime(_activationDelay);
             }
             _boss = boss;
             var bossLoc = _boss.Position.Quantized();

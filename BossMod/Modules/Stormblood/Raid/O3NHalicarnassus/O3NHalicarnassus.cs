@@ -75,7 +75,7 @@ class TheQueensWaltz2(BossModule module) : Components.GenericAOEs(module)
     {
         if (spell.Action.ID == (uint)AID.TheQueensWaltz2)
         {
-            _aoes.Clear();
+            _aoes.RemoveRange(0, Math.Min(12, _aoes.Count));
         }
     }
 }
@@ -110,7 +110,7 @@ class TheGame(BossModule module) : Components.GenericAOEs(module)
             }
             var aoes = _aoesBuffer;
             aoes.Clear();
-            for (var i = 0; i < 16; ++i)
+            for (var i = 0; i < _aoes.Count; ++i)
             {
                 if (!safeTiles.Contains(i))
                 {
@@ -144,7 +144,7 @@ class TheGame(BossModule module) : Components.GenericAOEs(module)
     {
         if (spell.Action.ID == (uint)AID.TheGame)
         {
-            _aoes.Clear();
+            _aoes.RemoveRange(0, Math.Min(16, _aoes.Count));
         }
     }
 }

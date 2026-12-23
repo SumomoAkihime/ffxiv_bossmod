@@ -200,6 +200,12 @@ sealed partial class WorldStateGameSync
             }
         }
         var instanceID = act.InstanceID;
+        if (chr != null && act.Type == ActorType.Enemy)
+        {
+            ref var turn = ref ((PlayerMove*)chr)->Move.Interpolation;
+            act.PendingRotation = turn.RotationInterpolationInProgress && float.IsFinite(turn.DesiredRotation)
+                ? new Angle(turn.DesiredRotation) : null;
+        }
         if (act.IsDead != isDead)
         {
             _ws.Execute(new ActorState.OpDead(instanceID, isDead));

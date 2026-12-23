@@ -279,7 +279,15 @@ sealed class BrightenedFire(BossModule module) : Components.CastCounter(module, 
     {
         if (Pending(slot))
         {
-            hints.GoalZones.Add(pos => NumHit(pos)); // the more darkened fires in the circle, the better
+            var fires = _fires.Where(f => !f.IsDead).Select(f => (f.Position, Reach: Radius + f.HitboxRadius)).ToArray();
+            hints.GoalZones.Add(pos =>
+            {
+                var hits = 0;
+                foreach (var fire in fires)
+                    if (fire.Position.InCircle(pos, fire.Reach))
+                        ++hits;
+                return hits;
+            });
         }
 
         var party = Raid.WithSlot();

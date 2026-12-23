@@ -53,18 +53,11 @@ sealed class HintExecutor(WorldState ws, AIHints hints, MovementOverride movemen
             }
         }
 
-        if (_ws.Party.Player()?.CastInfo != null)
+        if (_ws.Party.Player()?.CastInfo != null
+            && _cancelCastTweak.ShouldCancel(_ws.CurrentTime, _hints.ForceCancelCastMechanic || _hints.ForceCancelCastOther))
         {
-            if (_cancelCastTweak.ShouldCancel(_ws.CurrentTime, _hints.ForceCancelCastMechanic))
-            {
-                Service.Log($"[CancelCast] Canceling cast due to ShouldCancel, {_hints.ForceCancelCastMechanic}");
-                UIState.Instance()->Hotbar.CancelCast();
-            }
-
-            //if (_cancelCastTweak.ShouldCancel(_ws.CurrentTime, _hints.ForceCancelCastOther))
-            //{
-            //    UIState.Instance()->Hotbar.CancelCast();
-            //}
+            UIState.Instance()->Hotbar.CancelCast();
+            _amex.ReleaseCastMovement();
         }
 
         if (_hints.ShouldLeaveDuty && _ws.CurrentTime >= _throttleLeaveDuty)

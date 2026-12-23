@@ -100,6 +100,7 @@ public abstract class CastTwister(BossModule module, float radius, uint oid, uin
     public readonly double SpawnDelay = spawnDelay; // from cast-end to twister spawn
     public readonly double PredictionTime = predictBeforeSpawn;
     private DateTime _predictAt = DateTime.MaxValue;
+    protected DateTime PredictionAt => _predictAt;
     private DateTime _spawnAt;
 
     public override void Update()

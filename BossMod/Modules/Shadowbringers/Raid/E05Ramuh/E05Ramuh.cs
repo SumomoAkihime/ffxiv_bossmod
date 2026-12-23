@@ -60,43 +60,82 @@ sealed class Impact(BossModule module) : Components.SimpleAOEs(module, (uint)AID
 sealed class JudgmentJolt(BossModule module) : Components.SimpleAOEs(module, (uint)AID.JudgmentJolt, 22f);
 sealed class JudgmentVolts(BossModule module) : Components.RaidwideCast(module, (uint)AID.JudgmentVolts);
 sealed class DivineJudgmentVolts(BossModule module) : Components.RaidwideCast(module, (uint)AID.DivineJudgmentVolts);
-sealed class DeadlyDischarge(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DeadlyDischarge, new AOEShapeRect(40f, 4f))
+sealed class DeadlyDischarge(BossModule module) : Components.SimpleAOEs(module, (uint)AID.DeadlyDischarge, new AOEShapeRect(40f, 5f));
+
+sealed class DeadlyDischargeKnockback(BossModule module) : Components.GenericKnockback(module, (uint)AID.DeadlyDischarge)
 {
-    // too lazy to add proper knockback
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    private WPos _from;
+    private WPos _to;
+    private DateTime _activation;
+
+    private static WPos NearestOnSegment(WPos p, WPos a, WPos b)
     {
-        base.AddAIHints(slot, actor, assignment, hints);
-        var aoes = ActiveAOEs(slot, actor);
-        if (aoes.Length != 0)
-        {
-            var aoe = aoes[0];
-            hints.GoalZones.Add(AIHints.GoalRectangle(aoe.Origin, aoe.Rotation.ToDirection(), 6f, 40f));
-        }
+        var ab = b - a;
+        var lenSq = ab.LengthSq();
+        if (lenSq < 0.01f)
+            return a;
+        var t = Math.Clamp((p - a).Dot(ab) / lenSq, 0, 1);
+        return a + t * ab;
     }
-}
-sealed class DeadlyDischargeKnockback(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.DeadlyDischarge, 10f)
-{
-    private Knockback[] _knockbackBuffer = [];
+
+    private readonly Knockback[] _knockbacks = new Knockback[1];
+
     public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
     {
-        if (Casters.Count == 0)
-        {
+        if (_activation == default)
             return [];
-        }
+        _knockbacks[0] = new(NearestOnSegment(actor.Position, _from, _to), 12, _activation, kind: Kind.AwayFromOrigin);
+        return _knockbacks;
+    }
 
-        var knockbackLen = 1;
-        if (_knockbackBuffer.Length < knockbackLen)
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == WatchedAction)
         {
-            _knockbackBuffer = new Knockback[knockbackLen];
+            var dir = spell.Rotation.ToDirection();
+            _from = caster.Position;
+            _to = caster.Position + 40 * dir;
+            _activation = Module.CastFinishAt(spell);
         }
+    }
 
-        var knockback = _knockbackBuffer;
-        var left = actor.Position.X < 100f;
-        ref var kb = ref Casters.Ref(0);
-        knockback[0] = new(kb.Origin, kb.Distance, kb.Activation, kb.Shape, kb.Direction, left ? Kind.DirLeft : Kind.DirRight, kb.MinDistance, kb.SafeWalls, kb.ActorID, kb.IgnoreImmunes, kb.ArenaProjectionLayer, kb.RestrictToArenaProjectionLayer);
-        return knockback.AsSpan(0, knockbackLen);
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == WatchedAction)
+        {
+            _activation = default;
+            _from = default;
+            _to = default;
+            ++NumCasts;
+        }
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var s in ActiveKnockbacks(slot, actor))
+        {
+            if (IsImmune(slot, s.Activation))
+                continue;
+            var from = _from;
+            var to = _to;
+            var dist = s.Distance;
+            var bounds = Arena.Bounds;
+            var center = Arena.Center;
+            hints.AddForbiddenZone(new PredictedDanger(p =>
+            {
+                var origin = NearestOnSegment(p, from, to);
+                return !bounds.Contains(AwayFromSource(p, origin, dist) - center);
+            }), s.Activation);
+        }
     }
 }
+
+sealed class PredictedDanger(Func<WPos, bool> forbidden) : ShapeDistance
+{
+    public override float Distance(in WPos p) => forbidden(p) ? 0 : 1;
+    public override bool Contains(in WPos p) => forbidden(p);
+}
+
 sealed class Gallop(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Gallop, new AOEShapeRect(50f, 2.5f));
 sealed class ShockStrike(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ShockStrike, 3f);
 sealed class VoltStrike(BossModule module) : Components.SimpleAOEs(module, (uint)AID.VoltStrike, 5f);
@@ -233,6 +272,7 @@ sealed class RamuhStates : StateMachineBuilder
             .ActivateOnEnter<JudgmentVolts>()
             .ActivateOnEnter<DivineJudgmentVolts>()
             .ActivateOnEnter<DeadlyDischarge>()
+            .ActivateOnEnter<DeadlyDischargeKnockback>()
             .ActivateOnEnter<Gallop>()
             .ActivateOnEnter<ShockStrike>()
             .ActivateOnEnter<VoltStrike>()

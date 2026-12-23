@@ -46,6 +46,7 @@ sealed class P1JagdDolls(BossModule module) : BossComponent(module)
         {
             if (hints.FindEnemy(t) is AIHints.Enemy enemy)
             {
+                enemy.ForbidDOTs = true;
                 if (enemy.Actor.PendingHPRatio < 0.25f)
                 {
                     enemy.Priority = AIHints.Enemy.PriorityForbidden;

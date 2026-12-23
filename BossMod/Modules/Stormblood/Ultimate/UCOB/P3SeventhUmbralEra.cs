@@ -71,7 +71,6 @@ sealed class P3BahamutPositioning(UCOB module) : BossComponent(module)
 {
     public WPos? DesiredPosition;
     public Angle? DesiredRotation;
-    private readonly Actor _bahamut = module.BahamutPrime()!;
 
     public void Reset()
     {
@@ -81,7 +80,7 @@ sealed class P3BahamutPositioning(UCOB module) : BossComponent(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (hints.FindEnemy(_bahamut) is AIHints.Enemy b)
+        if (((UCOB)Module).BahamutPrime() is { } bahamut && hints.FindEnemy(bahamut) is AIHints.Enemy b)
         {
             b.DesiredRotation ??= DesiredRotation;
             b.DesiredPosition ??= DesiredPosition;

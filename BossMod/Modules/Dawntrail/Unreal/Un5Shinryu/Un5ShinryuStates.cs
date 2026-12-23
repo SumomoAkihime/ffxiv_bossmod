@@ -11,6 +11,7 @@ class Un5ShinryuStates : StateMachineBuilder
     public Un5ShinryuStates(BossModule module) : base(module)
     {
         SimplePhase(0, Phase1, "Phase 1: tiles")
+            .ActivateOnEnter<ArenaChanges>()
             .Raw.Update = () => Module.PrimaryActor.IsDestroyed || Module.PrimaryActor.CastInfo?.IsSpell(AID.DarkMatter) == true;
         DeathPhase(1, id => AllComponents(SimpleState(id, 10000f, "Phase 2 + 3"))
             .ActivateOnEnter<TouchdownSpot>()
@@ -99,7 +100,6 @@ class Un5ShinryuStates : StateMachineBuilder
     }
 
     private static State AllComponents(State s) => s
-        .ActivateOnEnter<ArenaChanges>()
         .ActivateOnEnter<EarthenFury>()
         .ActivateOnEnter<EarthenFurySmash>()
         .ActivateOnEnter<Hellfire>()

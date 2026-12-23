@@ -16,6 +16,8 @@ public interface IRotationModuleHost
     public AIHints Hints { get; }
     public int PlayerSlot { get; }
     public Actor? Player { get; }
+    public PlanExecution? Planner { get; }
+    public (DateTime Time, ActorCastEvent? Data) LastCast { get; }
     public DateTime CombatStart { get; }
     public LineOfSightFix? LoSFix { get; }
     public Actor? ResolveTargetOverride(StrategyTarget strategy, int param);

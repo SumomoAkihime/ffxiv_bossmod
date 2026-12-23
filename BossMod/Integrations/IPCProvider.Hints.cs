@@ -20,6 +20,7 @@ sealed partial class IPCProvider
 
         Register("Hints.MaxCastTime", () => hints.MaxCastTime);
 
+        Register("Hints.ForceCancelCast", () => hints.ForceCancelCastOther || hints.ForceCancelCastMechanic);
         Register("Hints.ForceCancelCastMechanic", () => hints.ForceCancelCastMechanic);
         Register("Hints.ForceCancelCastOther", () => hints.ForceCancelCastOther);
 

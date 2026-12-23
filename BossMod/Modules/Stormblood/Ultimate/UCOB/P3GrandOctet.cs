@@ -153,7 +153,11 @@ sealed class P3GrandOctet(BossModule module) : Components.GenericAOEs(module)
     {
         if (actor.OID is (uint)OID.Firehorn or (uint)OID.Iceclaw or (uint)OID.Thunderwing or (uint)OID.TailOfDarkness or (uint)OID.FangOfLight)
         {
-            Casters.Add(actor);
+            if (DiveOrder == 0 && !Casters.Exists(c => c.InstanceID == actor.InstanceID))
+            {
+                Casters.Add(actor);
+                InitIfReady();
+            }
         }
     }
 
@@ -175,17 +179,9 @@ sealed class P3GrandOctet(BossModule module) : Components.GenericAOEs(module)
         var shape = CastShape(spell.Action);
         if (shape != null)
         {
-            var id = caster.InstanceID;
-            ++NumCasts;
-            var aoes = CollectionsMarshal.AsSpan(AOEs);
-            for (var i = 0; i < aoes.Length; ++i)
+            if (AOEs.RemoveAll(aoe => aoe.ActorID == caster.InstanceID) > 0)
             {
-                ref var aoe = ref aoes[i];
-                if (aoe.ActorID == id)
-                {
-                    AOEs.RemoveAt(i);
-                    return;
-                }
+                ++NumCasts;
             }
         }
     }
@@ -193,7 +189,7 @@ sealed class P3GrandOctet(BossModule module) : Components.GenericAOEs(module)
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
         var slot = Raid.FindSlot(actor.InstanceID);
-        if (slot < 0)
+        if ((uint)slot >= PartyState.MaxPartySize)
         {
             return;
         }
@@ -228,6 +224,10 @@ sealed class P3GrandOctet(BossModule module) : Components.GenericAOEs(module)
 
     public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
     {
+        if (DiveOrder != 0)
+        {
+            return;
+        }
         var oid = actor.OID;
         if (oid == (uint)OID.NaelDeusDarnus && id == 0x1E43)
         {
@@ -248,7 +248,7 @@ sealed class P3GrandOctet(BossModule module) : Components.GenericAOEs(module)
 
     private void InitIfReady()
     {
-        if (_nael == null || Twintania == null || _baha == null)
+        if (DiveOrder != 0 || Casters.Count != 5 || _nael == null || Twintania == null || _baha == null)
         {
             return;
         }
@@ -356,7 +356,7 @@ sealed class P3GrandOctetTower : Components.CastTowers
         if (iconID == (uint)IconID.MegaflareStack)
         {
             var slot = Raid.FindSlot(actor.InstanceID);
-            if (slot < 0)
+            if ((uint)slot >= PartyState.MaxPartySize)
             {
                 return;
             }
@@ -370,9 +370,18 @@ sealed class P3GrandOctetTower : Components.CastTowers
         }
     }
 
+    public override void Update()
+    {
+        base.Update();
+        if (!_assigned && Towers.Count == 4)
+        {
+            AssignTowers();
+        }
+    }
+
     private void AssignTowers()
     {
-        if (_assigned || _stackTargets.NumSetBits() != 4 || _octet?.Twintania is not { } twin || Towers.Count != 4)
+        if (_assigned || _stackTargets.NumSetBits() != 4 || _octet?.Twintania is not { } twin || _octet.DiveOrder == 0 || Towers.Count != 4)
         {
             return;
         }
@@ -395,7 +404,7 @@ sealed class P3GrandOctetTower : Components.CastTowers
             var key = _octet.BaitOrder[slot] == 8 ? 0ul : _qmtOrder[slot] >= 0 ? 1ul + (ulong)_qmtOrder[slot] : p.InstanceID;
             _allowed.Add((slot, key));
         }
-        if (_allowed.Count < 4)
+        if (_allowed.Count != 4 || len != PartyState.MaxPartySize)
         {
             return;
         }

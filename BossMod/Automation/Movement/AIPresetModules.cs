@@ -24,7 +24,7 @@ sealed class AIPresetModules(AutomovementHost host, PlanManager planner) : IDisp
 {
     private static readonly HashSet<Type> _targetingTypes = [typeof(AutoTarget)];
 
-    private sealed record class Entry(IRotationModuleData Data, StrategyModule Module, StrategyValue[] Values);
+    private sealed record class Entry(IRotationModuleData Data, StrategyModule Module, StrategyValue[] Values, int PresetIndex);
 
     private readonly List<Entry> _modules = [];
     private readonly RotationModuleDefinition _movementDefinition = RotationModuleRegistry.Modules[typeof(NormalMovement)].Definition;
@@ -79,7 +79,7 @@ sealed class AIPresetModules(AutomovementHost host, PlanManager planner) : IDisp
             return default;
         }
 
-        var plan = ActivePlan();
+        var plan = preset == null ? ActivePlan() : null;
         var isRP = Transformation.HasTransformationStatus(player);
         var pvp = host.WorldState.IsPvPArea;
         if (preset != _builtPreset || plan != _builtPlan || player != _builtPlayer || player.Class != _builtClass || player.Level != _builtLevel || pvp != _builtPvP || isRP != _builtRP)
@@ -88,7 +88,7 @@ sealed class AIPresetModules(AutomovementHost host, PlanManager planner) : IDisp
         }
 
         var hints = host.Hints;
-        var target = hints.ForcedTarget ?? host.WorldState.Actors.Find(player.TargetID);
+
         var positionsTarget = false;
         var count = _modules.Count;
         for (var i = 0; i < count; ++i)
@@ -100,6 +100,13 @@ sealed class AIPresetModules(AutomovementHost host, PlanManager planner) : IDisp
                 continue;
             }
 
+            var target = hints.ForcedTarget ?? host.WorldState.Actors.Find(player.TargetID);
+            if (preset != null && m.PresetIndex >= 0)
+            {
+                m.Module.Execute(preset.ActiveStrategyOverrides(m.PresetIndex, Preset.CurrentModifiers()), target, estimatedAnimLockDelay, isMoving);
+                positionsTarget |= type == typeof(GoToPositional) || type == typeof(StayCloseToTarget);
+                continue;
+            }
             if (!Resolve(type, m.Data.Definition, m.Values, preset, plan))
             {
                 continue;
@@ -166,7 +173,7 @@ sealed class AIPresetModules(AutomovementHost host, PlanManager planner) : IDisp
             var count = modules.Count;
             for (var i = 0; i < count; ++i)
             {
-                TryAdd(modules[i], player, isRP, pvp);
+                TryAdd(modules[i], player, isRP, pvp, i);
             }
         }
 
@@ -181,9 +188,9 @@ sealed class AIPresetModules(AutomovementHost host, PlanManager planner) : IDisp
         }
     }
 
-    private void TryAdd(IRotationModuleData data, Actor player, bool isRP, bool pvp)
+    private void TryAdd(IRotationModuleData data, Actor player, bool isRP, bool pvp, int presetIndex = -1)
     {
-        if (data.Type == typeof(NormalMovement) || !RotationModuleRegistry.IsPresetModule(data.Type))
+        if (data.Type == typeof(NormalMovement) || data is not Preset.ModuleSettings && !RotationModuleRegistry.IsPresetModule(data.Type))
         {
             return;
         }
@@ -191,7 +198,7 @@ sealed class AIPresetModules(AutomovementHost host, PlanManager planner) : IDisp
         var count = _modules.Count;
         for (var i = 0; i < count; ++i)
         {
-            if (_modules[i].Data.Type == data.Type)
+            if (data is not Preset.ModuleSettings && _modules[i].Data.Type == data.Type)
             {
                 return;
             }
@@ -219,7 +226,7 @@ sealed class AIPresetModules(AutomovementHost host, PlanManager planner) : IDisp
         {
             --insertionIndex;
         }
-        _modules.Insert(insertionIndex, new(data, data.Builder(host, player), new StrategyValue[def.Configs.Count]));
+        _modules.Insert(insertionIndex, new(data, data.Builder(host, player), new StrategyValue[def.Configs.Count], presetIndex));
     }
 
     private static StrategyValue PickTrackValue(StrategyValue? planEntry, StrategyValue? presetValue, StrategyValue? planDefault, StrategyConfig config)

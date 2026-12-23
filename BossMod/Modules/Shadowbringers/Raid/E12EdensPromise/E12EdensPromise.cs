@@ -458,6 +458,7 @@ sealed class EarthShaker(BossModule module) : Components.BaitAwayIcon(module, ne
 sealed class ClassicalSculptureStack : Components.UniformStackSpread
 {
     public ClassicalSculptureStack(BossModule module) : base(module, 6f, default, 2, 4) { }
+    protected override bool AllowStackOverlap => true;
 
     private Actor? Memory2
     {

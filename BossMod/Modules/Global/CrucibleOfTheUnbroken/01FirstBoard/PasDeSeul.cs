@@ -58,41 +58,59 @@ sealed class ColdCaress(BossModule module) : Components.SingleTargetCast(module,
 sealed class BeguilingMist(BossModule module) : Components.RaidwideCast(module, (uint)AID.BeguilingMist, "Raidwide + Nightmare");
 
 //HeartShatter1 = 46938, // 233C->self, 1.0s cast, range 24 circle
-sealed class HeartShatter(BossModule module) : Components.GenericAOEs(module)
+sealed class HeartShatter(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HeartShatter1, 24f)
 {
+    private Actor? _pendingOrb;
+    private readonly List<(ulong First, ulong Second, AOEInstance AOE)> _predictions = [];
     private readonly List<AOEInstance> _aoes = [];
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoes.Count == 0 ? [] : CollectionsMarshal.AsSpan(_aoes);
-    private readonly List<Actor> _orbs = [];
-
-    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
-    {
-        if (spell.Action.ID == (uint)AID.HeartShatter)
-        {
-            _aoes.Clear();
-        }
-    }
 
     public override void OnActorCreated(Actor actor)
     {
-        if (actor.OID == (uint)OID.Pheromone)
+        if (actor.OID != (uint)OID.Pheromone)
+            return;
+
+        if (_pendingOrb == null)
+            _pendingOrb = actor;
+        else
         {
-            _orbs.Add(actor);
-
-            // tether may come out before both actors are created
-            if (_orbs.Count == 2)
-            {
-                var pos1 = _orbs[0].Position;
-                var pos2 = _orbs[1].Position;
-                var dir = pos2 - pos1;
-                var length = dir.Length();
-                var direction = length != 0f ? dir / length : default;
-                var estimated = pos1 + direction * (length * 0.5f);
-                var activation = WorldState.FutureTime(13.5d);
-
-                _aoes.Add(new(new AOEShapeCircle(24f), estimated, default, activation));
-                _orbs.Clear();
-            }
+            // Reborn predicts each pair's meeting point 13.5 seconds after the second heart appears.
+            var origin = _pendingOrb.Position + (actor.Position - _pendingOrb.Position) * 0.5f;
+            _predictions.Add((_pendingOrb.InstanceID, actor.InstanceID, new(Shape, origin, activation: WorldState.FutureTime(13.5d))));
+            _pendingOrb = null;
         }
+    }
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        _aoes.Clear();
+        foreach (var aoe in base.ActiveAOEs(slot, actor))
+            _aoes.Add(aoe);
+        foreach (var prediction in _predictions)
+            if (!Casters.Any(cast => cast.Origin.AlmostEqual(prediction.AOE.Origin, 1f)))
+                _aoes.Add(prediction.AOE);
+        return CollectionsMarshal.AsSpan(_aoes);
+    }
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        base.OnCastFinished(caster, spell);
+        if (spell.Action.ID == (uint)AID.HeartShatter)
+            RemoveOrb(caster.InstanceID);
+        else if (spell.Action.ID == (uint)AID.HeartShatter1)
+            _predictions.RemoveAll(p => p.AOE.Origin.AlmostEqual(spell.LocXZ, 1f));
+    }
+
+    public override void OnActorDestroyed(Actor actor)
+    {
+        RemoveOrb(actor.InstanceID);
+        Casters.RemoveAll(cast => cast.ActorID == actor.InstanceID);
+    }
+
+    private void RemoveOrb(ulong id)
+    {
+        if (_pendingOrb?.InstanceID == id)
+            _pendingOrb = null;
+        _predictions.RemoveAll(p => p.First == id || p.Second == id);
     }
 }
 //SweetSteel = 46930, // SuccubusKnight->self, 6.0s cast, range 10 120.000-degree cone

@@ -55,7 +55,7 @@ sealed class ManaExplosion(BossModule module) : Components.GenericAOEs(module)
 {
     private enum Pattern { None, Pattern1, Pattern2 }
     private Pattern currentPattern;
-    private readonly List<AOEInstance> _aoes = [with(3)];
+    private readonly List<AOEInstance> _aoes = new(3);
     private static readonly AOEShapeCircle circle = new(15f);
     private static readonly WPos[] aoePositionsSet1 = [new(119f, -68f), new(101f, -86f), new(101f, -50f)]; // yellow P2, green P1
     private static readonly WPos[] aoePositionsSet2 = [new(119f, -50f), new(101f, -68f), new(119f, -86f)]; // yellow P1, green P2
@@ -127,7 +127,7 @@ sealed class BastingBlade(BossModule module) : Components.SimpleAOEs(module, (ui
 sealed class SpikeTraps(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly AOEShapeRect rect = new(6f, 3f);
-    private readonly List<AOEInstance> _aoes = [with(6)];
+    private readonly List<AOEInstance> _aoes = new(6);
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => CollectionsMarshal.AsSpan(_aoes);
 

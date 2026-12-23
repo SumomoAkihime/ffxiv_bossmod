@@ -45,6 +45,14 @@ public sealed class SDCircle : ShapeDistance
         radiusSq = radius * radius;
     }
 
+    internal bool CrossesFromOutside(WPos from, WPos to)
+    {
+        var offset = from - new WPos(originX, originZ);
+        var travel = to - from;
+        var length = travel.Length();
+        return length > 0 && offset.LengthSq() > radiusSq && Intersect.RayCircle(offset, travel / length, radius, length);
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override float Distance(in WPos p)
     {

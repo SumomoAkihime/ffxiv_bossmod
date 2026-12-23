@@ -22,12 +22,12 @@ sealed class UCOBStates : StateMachineBuilder
         SimplePhase(3u, Phase2, "P2: Nael")
             .ActivateOnEnter<P2HugNael>()
             .SetHint(StateMachine.PhaseHint.StartWithDowntime)
-            .Raw.Update = () => Module.PrimaryActor.IsDestroyed || _module.Nael() is var nael && nael != null && !nael.IsTargetable && nael.HPMP.CurHP <= 1u && Module.FindComponent<P2BlockTransition>() == null;
+            .Raw.Update = () => _module.Nael() is { IsTargetable: false, HPMP.CurHP: <= 1u } && Module.FindComponent<P2BlockTransition>() == null;
         SimplePhase(4u, Phase34, "P3-4: Bahamut + Adds")
             .SetHint(StateMachine.PhaseHint.StartWithDowntime)
             .ActivateOnEnter<P3BahamutPositioning>()
             .DeactivateOnExit<Hatch>()
-            .Raw.Update = () => Module.PrimaryActor.IsDestroyed || Module.PrimaryActor.IsDead && _module.Nael() is var nael && nael != null && nael.IsDead;
+            .Raw.Update = () => Module.PrimaryActor.IsDead && _module.Nael() is { IsDead: true };
         SimplePhase(5u, Phase5, "P5: Golden Bahamut")
             .ActivateOnEnter<P5Exaflare>() // exaflares overlap with next mechanics
             .ActivateOnEnter<P5Preposition>()
@@ -926,6 +926,7 @@ sealed class UCOBStates : StateMachineBuilder
     {
         ActorCast(id, _module.BahamutPrime, AID.AkhMorn, delay, 4f, true, "Tankbuster hit 1")
             .ActivateOnEnter<P5AhkMorn>()
+            .ExecOnEnter<P5AhkMorn>(m => m.Shared = count is 3 or 6)
             .SetHint(StateMachine.StateHint.Tankbuster);
         ComponentCondition<P5AhkMorn>(id + 0x10u, 2.1f, static comp => comp.NumCasts >= 2)
             .SetHint(StateMachine.StateHint.Tankbuster);

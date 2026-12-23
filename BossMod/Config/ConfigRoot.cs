@@ -148,10 +148,8 @@ public sealed class ConfigRoot
         _path = file.FullName;
         _writer = new(_path);
         var problems = new List<string>();
-        if (ConfigFiles.RecoverFromDowngrade(_path, IsStandardText) is { } downgraded)
-        {
-            problems.Add($"An older version of BossMod Reborn replaced the settings file. The settings this version saved last were restored, and the older file was kept as {Path.GetFileName(downgraded)}.");
-        }
+        // A V1 fallback may contain newer user edits than the V2 standard copy.
+        // Always import the current file first, without replacing it on the basis of format alone.
         var loaded = TryLoad(_path, file, problems, true);
         if (!loaded)
         {
@@ -163,7 +161,8 @@ public sealed class ConfigRoot
             }
             else if (problems.Count > 0)
             {
-                problems.Add("All settings were reset to their defaults.");
+                _readOnly = true;
+                problems.Add("无法读取配置，已临时使用默认设置。本次会话不会覆盖原件。");
             }
         }
 
@@ -171,12 +170,6 @@ public sealed class ConfigRoot
         {
             _problems = problems;
         }
-    }
-
-    private static bool IsStandardText(string text)
-    {
-        using var document = JsonDocument.Parse(text, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-        return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("Format", out _);
     }
 
     private bool TryLoad(string path, FileInfo configFile, List<string> problems, bool quarantine)
@@ -225,8 +218,8 @@ public sealed class ConfigRoot
                         state.ResetToDefaults();
                         state.Node.ValuesReplaced();
                     }
-                    var kept = quarantine ? ConfigFiles.Quarantine(path) : null;
-                    problems.Add(kept != null ? $"{Path.GetFileName(path)} could not be imported; it was kept as {Path.GetFileName(kept)}." : $"{Path.GetFileName(path)} could not be imported.");
+                    _readOnly = true;
+                    problems.Add($"{Path.GetFileName(path)} could not be imported. The original is read-only.");
                     return false;
                 }
             }
@@ -400,6 +393,13 @@ public sealed class ConfigRoot
 
     private void ImportLegacy(JsonElement root, string path, FileInfo configFile, List<string> problems)
     {
+        // Keep the original before any converter can rename or remove V1 settings.
+        ConfigFiles.KeepPreStandardCopy(path);
+        if (!File.Exists(ConfigFiles.PreStandardPath(path)))
+        {
+            _readOnly = true;
+            problems.Add("旧配置备份失败，本次会话只读。");
+        }
         var payload = ConfigConverter.Schema.ConvertPayload(root, configFile, out var version);
         using var converted = JsonDocument.Parse(payload.ToJsonString());
         var ser = Serialization.BuildSerializationOptions();
@@ -408,7 +408,7 @@ public sealed class ConfigRoot
         {
             if (!_byTypeName.TryGetValue(jnode.Name, out var state))
             {
-                Service.Log($"[Config] Dropped unknown node {jnode.Name} from the old settings file");
+                _unknownNodes[jnode.Name] = ConfigValues.Compact(jnode.Value);
                 continue;
             }
 
@@ -439,11 +439,11 @@ public sealed class ConfigRoot
             }
         }
 
-        ConfigFiles.KeepPreStandardCopy(path);
         MarkAllDirty();
         Service.Log($"[Config] Imported the old settings file (version {version}); the original was kept as {Path.GetFileName(ConfigFiles.PreStandardPath(path))}");
         if (partial != null)
         {
+            _readOnly = true;
             problems.Add($"Some settings in these groups could not be imported and use their defaults: {string.Join(", ", partial)}.");
         }
     }

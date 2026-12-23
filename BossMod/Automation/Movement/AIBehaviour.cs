@@ -17,6 +17,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
     public WorldState WorldState => ws;
     public float ForceMovementIn = float.MaxValue; // TODO: reconsider
     public bool AfkMode => _afkMode;
+    public bool HasExplicitDestination => _presetMovement.Destination == NormalMovement.DestinationStrategy.Explicit;
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
     private bool _hasPreset;
     private PresetMovement _presetMovement;
@@ -35,9 +36,19 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
     private DateTime _masterLastMoved;
     private DateTime _navStartTime; // if current time is < this, navigation won't start
 
-    public void Dispose()
+    public void ResetNavigation()
     {
         ++_pathfindGeneration;
+        _naviDecision = new() { LeewaySeconds = float.MaxValue };
+        _navStartTime = default;
+        ForceMovementIn = float.MaxValue;
+    }
+
+    public void Dispose()
+    {
+        ResetNavigation();
+        if (_pathfind != null)
+            _ = _pathfind.ContinueWith(static task => { _ = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
         _terrain.Dispose();
     }
 
@@ -72,7 +83,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
         var hadNavi = _naviDecision.Destination != null;
         var playerTarget = ws.Actors.Find(player.TargetID);
         Targeting target = default;
-        if (!forbidTargeting && _hasPreset && (!_config.ForbidAIMovementMounted || _config.ForbidAIMovementMounted && player.MountId == default))
+        if (!_presetMovement.Destination.HasValue && !forbidTargeting && _hasPreset && (!_config.ForbidAIMovementMounted || _config.ForbidAIMovementMounted && player.MountId == default))
         {
             target = SelectPrimaryTarget(player, master);
             if (_config.ManualTarget2)
@@ -94,7 +105,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
             AdjustTargetPositional(player, ref target);
         }
 
-        var followTarget = _config.FollowTarget;
+        var followTarget = !_presetMovement.Destination.HasValue && _config.FollowTarget;
         _followMaster = master != player && _config.EffectiveMovementMode == AIMovementMode.Full;
         var primaryTarget = hints.ForcedTarget ?? playerTarget;
 
@@ -192,7 +203,15 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
         var speed = ws.Client.MoveSpeed;
         var cushion = PreferredDistance;
         _pathfindTaskGeneration = _pathfindGeneration;
-        _pathfind = Task.Run(() => NavigationDecision.Build(ctx, now, snapshot, player, speed, cushion));
+        try
+        {
+            _pathfind = NavigationDecision.BuildAsync(ctx, now, snapshot, player, speed, cushion);
+        }
+        catch (Exception ex)
+        {
+            ResetNavigation();
+            Service.Log($"[AI] Failed to prepare pathfinding: {ex}");
+        }
     }
 
     private bool TakePathfindResult(out NavigationDecision decision)
@@ -206,6 +225,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
         _pathfind = null;
         if (!task.IsCompletedSuccessfully)
         {
+            ResetNavigation();
             Service.Log($"[AI] Pathfinding failed: {task.Exception}");
             return false;
         }
@@ -327,7 +347,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
             return new() { LeewaySeconds = float.MaxValue };
         }
 
-        if (_config.EffectiveMovementMode == AIMovementMode.PositionalOnly)
+        if (!_presetMovement.Destination.HasValue && _config.EffectiveMovementMode == AIMovementMode.PositionalOnly)
         {
             return PlanPositional(player, playerTarget);
         }
@@ -353,6 +373,17 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
         }
 
         var primaryTarget = hints.ForcedTarget ?? playerTarget;
+
+        if (_presetMovement.Destination.HasValue)
+        {
+            if (hints.InteractWithTarget is { } interact)
+                hints.GoalZones.Add(AIHints.GoalProximity(interact, 5f, 100f));
+            else if (master != player && (_config.FollowDuringCombat || !master.InCombat)
+                && (_config.FollowDuringActiveBossModule || bmm.ActiveModule?.StateMachine.ActiveState == null)
+                && (_config.FollowOutOfCombat || master.InCombat))
+                hints.GoalZones.Add(AIHints.GoalSingleTarget(master.Position, master.HitboxRadius + _config.MaxDistanceToSlot));
+            return null;
+        }
 
         Actor? forceDestination = null;
         var interactTarget = hints.InteractWithTarget;

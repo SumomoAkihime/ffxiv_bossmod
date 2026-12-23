@@ -2,14 +2,14 @@
   <PropertyGroup>
     <Authors></Authors>
     <Company></Company>
-    <Version>0.0.0.0</Version>
+    <Version>7.5.8.3501</Version>
     <Description>Boss mod.</Description>
     <Copyright></Copyright>
     <PackageProjectUrl></PackageProjectUrl>
   </PropertyGroup>
 
 <PropertyGroup>
-  <AssemblyName>BossModReborn</AssemblyName>
+  <AssemblyName>BossMod</AssemblyName>
 </PropertyGroup>
 
   <PropertyGroup>
@@ -54,14 +54,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="5.9.0" PrivateAssets="all" />
     <PackageReference Include="DalamudPackager" Version="15.0.0" />
     <PackageReference Include="RebornMaterial" Version="7.5.8.28" />
     <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.28000" />
-    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <AdditionalFiles Include="..\BannedSymbols.txt" />
     <AdditionalFiles Include="..\Localization\en.json" />
     <Reference Include="FFXIVClientStructs">
       <HintPath>$(DalamudLibPath)FFXIVClientStructs.dll</HintPath>
@@ -107,7 +103,7 @@
   </ItemGroup>
 
 	<ItemGroup>
-		<None Update="RebornPresets.json">
+		<None Update="DefaultRotationPresets.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>
@@ -124,6 +120,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Pathfinding\ObstacleMaps\*" />
+    <EmbeddedResource Include="Automation\Planner\OptionRenames.json" LogicalName="BossMod.Autorotation.OptionRenames.json" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="UI\Images\*.png">
@@ -139,7 +136,7 @@
 
   <Target Name="CleanupOutput" AfterTargets="Build" BeforeTargets="DalamudPackage">
     <ItemGroup>
-      <_ExtraOutputFiles Include="$(OutputPath)*" Exclude="$(OutputPath)BossModReborn.*;$(OutputPath)RebornMaterial.dll;$(OutputPath)RebornPresets.json;" />
+      <_ExtraOutputFiles Include="$(OutputPath)*" Exclude="$(OutputPath)BossMod.*;$(OutputPath)TerraFX.Interop.Windows.dll;$(OutputPath)RebornMaterial.dll;$(OutputPath)DefaultRotationPresets.json;" />
     </ItemGroup>
     <Delete Files="@(_ExtraOutputFiles)" />
   </Target>

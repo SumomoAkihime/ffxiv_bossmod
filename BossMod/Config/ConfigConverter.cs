@@ -225,8 +225,7 @@ public static class ConfigConverter
         planner.TryRenameNode("ClearPresetOnDeath", nameof(Autorotation.PlannerConfig.SuspendPlanOnDeath));
         planner.TryRenameNode("ClearPresetOnLuring", nameof(Autorotation.PlannerConfig.SuspendPlanOnLuring));
         planner.TryRenameNode("ClearForceDisableOnCombatEnd", nameof(Autorotation.PlannerConfig.ResumePlanOnCombatEnd));
-        planner.Remove("ClearPresetOnCombatEnd");
-        planner.Remove("HideDefaultPresets");
+        planner.TryRenameNode("HideDefaultPresets", nameof(Autorotation.PlannerConfig.HideDefaultPreset));
         planner.Remove("SuggestHealerAI");
         planner.Remove("FollowRSRDesiredPositional");
     }

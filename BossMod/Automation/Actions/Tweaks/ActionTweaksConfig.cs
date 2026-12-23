@@ -93,23 +93,26 @@ public sealed class ActionTweaksConfig : ConfigNode
 
     public bool ActivateAnticheat = true;
 
+    private static Dalamud.Plugin.IDalamudPluginInterface? _rsrInterface;
     private static bool _rsrEnabled;
     private static long _rsrNextCheck;
 
     internal static bool IsRSREnabled()
     {
         var now = Environment.TickCount64;
-        if (now < _rsrNextCheck)
+        var pluginInterface = Service.PluginInterface;
+        if (ReferenceEquals(pluginInterface, _rsrInterface) && now < _rsrNextCheck)
         {
             return _rsrEnabled;
         }
 
+        _rsrInterface = pluginInterface;
         _rsrNextCheck = now + 1000;
         _rsrEnabled = false;
         try
         {
             const string rsrName = "Rotation Solver Reborn";
-            foreach (var p in Service.PluginInterface.InstalledPlugins)
+            foreach (var p in pluginInterface.InstalledPlugins)
             {
                 if ((p.Name.Equals(rsrName, StringComparison.OrdinalIgnoreCase) || p.InternalName.Equals(rsrName, StringComparison.OrdinalIgnoreCase)) && p.IsLoaded)
                 {

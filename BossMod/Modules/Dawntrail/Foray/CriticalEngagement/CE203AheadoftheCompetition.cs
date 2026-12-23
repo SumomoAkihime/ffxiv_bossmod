@@ -2,19 +2,18 @@
 
 public enum OID : uint
 {
-    PhantomHydra = 0x4BC5, // R4.800, x1
+    PhantomHydra = 0x4BC5,
+    Helper = 0x233C,
     BallOfLevin = 0x4BC9, // R2.300, x3
     SwirlingOrb = 0x4BC8, // R0.500, x3
     BallOfFire = 0x4BC7, // R1.500, x12
     HolySphere = 0x4BC6, // R1.200, x2
     PoisonOrb = 0x1EBFC7, // R0.500, x0 (spawn during fight), EventObj type
-    Helper = 0x233C // R0.500, x36, Helper type
 }
 
 public enum AID : uint
 {
     AutoAttack = 50759, // PhantomHydra->player, no cast, single-target
-
     Discordance = 47209, // PhantomHydra->self, 5.0s cast, single-target - raidwide
     DiscordanceVisual = 47210, // Helper->self, no cast, ???
     NighDrawnEruption = 47197, // PhantomHydra->self, 5.0+2.0s cast, single-target
@@ -48,19 +47,19 @@ public enum AID : uint
     ManyHeadedBreath1 = 47205, // PhantomHydra->self, no cast, ???
     ManyHeadedBreath2 = 47207, // PhantomHydra->self, no cast, ???
     ManyHeadedBreath3 = 47206, // PhantomHydra->self, no cast, ???
-    RadiantBreath = 47208 // PhantomHydra->self, no cast, single-target
+    RadiantBreath = 47208, // PhantomHydra->self, no cast, single-target
 }
 
 sealed class ElementalCascade(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.ElementalCascade, (uint)AID.ElementalCascade1,
-            (uint)AID.ElementalCascade2, (uint)AID.ElementalCascade3, (uint)AID.ElementalCascade4], 8f);
+            (uint)AID.ElementalCascade2, (uint)AID.ElementalCascade3, (uint)AID.ElementalCascade4], new AOEShapeCircle(8.0f));
 sealed class Discordance(BossModule module) : Components.RaidwideCast(module, (uint)AID.Discordance);
 sealed class ElementalCascadeElements(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.ElementalCascadeFire, (uint)AID.ElementalCascadePoison,
-    (uint)AID.ElementalCascadeLightning, (uint)AID.ElementalCascadeLight, (uint)AID.ElementalCascadeIce ], 6f);
+    (uint)AID.ElementalCascadeLightning, (uint)AID.ElementalCascadeLight, (uint)AID.ElementalCascadeIce ], new AOEShapeCircle(6.0f));
 sealed class StunningSheen(BossModule module) : Components.CastGaze(module, (uint)AID.StunningSheen);
 
 sealed class ScarletThread : Components.SimpleAOEs
 {
-    public ScarletThread(BossModule module) : base(module, (uint)AID.ScarletThread, new AOEShapeRect(70f, 2f))
+    public ScarletThread(BossModule module) : base(module, (uint)AID.ScarletThread, new AOEShapeRect(70.0f, 2.0f))
     {
         Color = Colors.Danger;
     }
@@ -68,7 +67,7 @@ sealed class ScarletThread : Components.SimpleAOEs
 
 sealed class IceBurst : Components.SimpleAOEs
 {
-    public IceBurst(BossModule module) : base(module, (uint)AID.IceBurst, new AOEShapeCone(40f, 10f.Degrees()))
+    public IceBurst(BossModule module) : base(module, (uint)AID.IceBurst, new AOEShapeCone(40.0f, 10.0f.Degrees()))
     {
         Color = Colors.Danger;
     }
@@ -80,11 +79,11 @@ sealed class Shock(BossModule module) : Components.GenericAOEs(module)
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        AOEShape? shape = (AID)spell.Action.ID switch
+        AOEShape? shape = spell.Action.ID switch
         {
-            AID.Shock => new AOEShapeCircle(10.0f),
-            AID.LevinRingMiddle => new AOEShapeDonut(10.0f, 20.0f),
-            AID.LevinRingOuter => new AOEShapeDonut(20.0f, 30.0f),
+            (uint)AID.Shock => new AOEShapeCircle(10.0f),
+            (uint)AID.LevinRingMiddle => new AOEShapeDonut(10.0f, 20.0f),
+            (uint)AID.LevinRingOuter => new AOEShapeDonut(20.0f, 30.0f),
             _ => null
         };
 
@@ -119,7 +118,7 @@ sealed class Shock(BossModule module) : Components.GenericAOEs(module)
         var max = count > 2 ? 2 : count;
         var aoes = CollectionsMarshal.AsSpan(Casters);
 
-        for (var i = 0; i < max; ++i)
+        for (var i = 0; i < max; i++)
         {
             ref var aoe = ref aoes[i];
             aoe.Color = i == 0 ? Colors.Danger : Colors.AOE;
@@ -133,7 +132,7 @@ sealed class Shock(BossModule module) : Components.GenericAOEs(module)
 sealed class ManyHeadedBreath(BossModule module) : Components.GenericAOEs(module)
 {
     private readonly List<AOEInstance> aoes = [];
-    private readonly AOEShapeCone shape = new(30f, 60f.Degrees());
+    private readonly AOEShapeCone shape = new(30.0f, 60.0f.Degrees());
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
@@ -165,7 +164,7 @@ sealed class ManyHeadedBreath(BossModule module) : Components.GenericAOEs(module
         var max = count > 2 ? 2 : count;
         var nextAOEs = CollectionsMarshal.AsSpan(aoes);
 
-        for (var i = 0; i < max; ++i)
+        for (var i = 0; i < max; i++)
         {
             ref var aoe = ref nextAOEs[i];
             aoe.Color = i == 0 ? Colors.Danger : Colors.AOE;
@@ -232,6 +231,7 @@ sealed class Dissipate(BossModule module) : Components.Voidzone(module, 8.5f, Ge
     }
 }
 
+[SkipLocalsInit]
 sealed class CE203AheadoftheCompetitionStates : StateMachineBuilder
 {
     public CE203AheadoftheCompetitionStates(BossModule module) : base(module)
@@ -249,7 +249,24 @@ sealed class CE203AheadoftheCompetitionStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.Verified, PrimaryActorOID = (uint)OID.PhantomHydra, Contributors = "Equilius", GroupType = BossModuleInfo.GroupType.CriticalEngagement, GroupID = 1093u, NameID = 62u)]
+[ModuleInfo(BossModuleInfo.Maturity.Verified,
+    StatesType = typeof(CE203AheadoftheCompetitionStates),
+    ConfigType = null, // replace null with typeof(PhantomHydraConfig) if applicable
+    ObjectIDType = typeof(OID),
+    ActionIDType = typeof(AID), // replace null with typeof(AID) if applicable
+    StatusIDType = null, // replace null with typeof(SID) if applicable
+    TetherIDType = null, // replace null with typeof(TetherID) if applicable
+    IconIDType = null, // replace null with typeof(IconID) if applicable
+    PrimaryActorOID = (uint)OID.PhantomHydra,
+    Contributors = "Equilius",
+    Expansion = BossModuleInfo.Expansion.Dawntrail,
+    Category = BossModuleInfo.Category.Foray,
+    GroupType = BossModuleInfo.GroupType.CriticalEngagement,
+    GroupID = 1093u,
+    NameID = 62u,
+    SortOrder = 14,
+    PlanLevel = 0)]
+[SkipLocalsInit]
 public sealed class CE203AheadoftheCompetition : BossModule
 {
     public CE203AheadoftheCompetition(WorldState ws, Actor primary) : this(ws, primary, BuildArena()) { }

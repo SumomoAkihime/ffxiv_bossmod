@@ -194,7 +194,7 @@ public abstract class BossModule : IDisposable
         Obstacles = new(ws);
         WorldState = ws;
         PrimaryActor = primary;
-        Arena = new(center, bounds);
+        Arena = new(center, bounds, ResolveArenaProjectionLayer);
         OnlyLoadIfTargetable = onlyLoadIfTargetable;
         Info = BossModuleRegistry.FindByOID(primary.OID);
         StateMachine = Info?.StateMachineFactory(this) ?? new([]);

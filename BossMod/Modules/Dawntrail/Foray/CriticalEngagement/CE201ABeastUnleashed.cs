@@ -97,7 +97,7 @@ sealed class TailToClaw(BossModule module) : Components.GenericAOEs(module)
 
 sealed class TopazRay(BossModule module) : Components.SimpleAOEGroups(module, [(uint)AID.TopazRay1, (uint)AID.TopazRay2], 4f)
 {
-    public readonly List<Actor> Actors = [with(10)];
+    public readonly List<Actor> Actors = new(10);
     private RubyReflection? rubyreflection;
     private bool intercept;
 
@@ -282,102 +282,130 @@ sealed class RubyReflection : Components.GenericAOEs
     }
 }
 
-sealed class SpinebreakingStampede(BossModule module) : Components.GenericKnockback(module)
+sealed class StarvingDread(BossModule module) : Components.GenericKnockback(module)
 {
-    private readonly List<Knockback> _kbs = [with(3)];
-    private readonly AOEShapeRect rect = new(40f, 30f);
-    private bool isAlongXAxis;
+    private Angle? _firstDirection;
+    private DateTime _firstActivation;
+    private Knockback? _second;
 
-    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor) => CollectionsMarshal.AsSpan(_kbs);
-
-    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
     {
-        if (spell.Action.ID is var id && id == (uint)AID.SpinebreakingStampedeMiddleVisual)
+        Knockback? first = null;
+        if (_firstDirection is { } direction)
         {
-            var act = Module.CastFinishAt(spell, 5.1d);
-            var rot = spell.Rotation;
-            AddSource(90f.Degrees());
-            AddSource(-90f.Degrees());
-            isAlongXAxis = rot.AlmostEqual(default, Angle.DegToRad) || rot.AlmostEqual(180f.Degrees(), Angle.DegToRad);
-            void AddSource(Angle offset) => _kbs.Add(new(Arena.Center, 15f, act, rect, rot + offset, Kind.DirForward));
+            var kind = direction.ToDirection().OrthoL().Dot(actor.Position - Arena.Center) >= 0f ? Kind.DirLeft : Kind.DirRight;
+            first = new(Arena.Center, 15f, _firstActivation, direction: direction, kind: kind);
         }
-        else if (id == (uint)AID.SpinebreakingStampedeCircleVisual)
-        {
-            _kbs.Add(new(spell.LocXZ, 30f, Module.CastFinishAt(spell, 6.1d)));
-        }
-    }
 
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
-    {
-        switch (spell.Action.ID)
-        {
-            case (uint)AID.SpinebreakingStampedeMiddle:
-                if (_kbs.Count >= 2)
-                {
-                    _kbs.RemoveRange(0, 2);
-                }
-                break;
-            case (uint)AID.SpinebreakingStampedeCircle:
-                _kbs.Clear();
-                break;
-        }
+        if (first != null && _second != null)
+            return new Knockback[2] { first.Value, _second.Value };
+        if (first != null)
+            return new Knockback[1] { first.Value };
+        return _second != null ? new Knockback[1] { _second.Value } : [];
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        var kbs = CollectionsMarshal.AsSpan(_kbs);
-        var len = kbs.Length;
-        if (len == 0)
-        {
+        // Snapshot each stage independently: immunity can expire between the two hits.
+        var first = _firstDirection is { } direction && !IsImmune(slot, _firstActivation) ? (WDir?)direction.ToDirection().OrthoL() : null;
+        var second = _second is { } knockback && !IsImmune(slot, knockback.Activation) ? (WPos?)knockback.Origin : null;
+        if (first == null && second == null)
             return;
+
+        // Before the first hit, prepare for BOTH landings. After it, keep the second
+        // landing constraint active immediately so uptime cannot pull us out of safety.
+        hints.AddForbiddenZone(new UnsafeKnockbackPositions(Arena.Center, Arena.Bounds.Radius - 1f, first, second,
+            LandingDangers(slot, actor, _firstActivation), LandingDangers(slot, actor, _second?.Activation ?? default)),
+            first != null ? _firstActivation : WorldState.CurrentTime);
+        hints.GoalZonesEnabled = false;
+    }
+
+    private ShapeDistance[] LandingDangers(int slot, Actor actor, DateTime activation)
+    {
+        if (activation == default)
+            return [];
+        List<ShapeDistance> dangers = [];
+        foreach (var component in Module.Components)
+            if (component is Components.GenericAOEs aoes)
+                foreach (var aoe in aoes.ActiveAOEs(slot, actor))
+                    if (aoe.Activation >= activation.AddSeconds(-0.5d) && aoe.Activation <= activation.AddSeconds(1d))
+                        dangers.Add(aoe.Shape.Distance(aoe.Origin, aoe.Rotation));
+        return [.. dangers];
+    }
+
+    private sealed class UnsafeKnockbackPositions(WPos center, float halfWidth, WDir? firstNormal, WPos? secondOrigin,
+        ShapeDistance[] firstDangers, ShapeDistance[] secondDangers) : ShapeDistance
+    {
+        public override float Distance(in WPos p) => Contains(p) ? 0f : 1f;
+
+        public override bool Contains(in WPos p)
+        {
+            var landing = p;
+            if (firstNormal is { } normal)
+            {
+                // Select the side from the candidate position, not the player's current side.
+                landing += ((landing - center).Dot(normal) >= 0f ? normal : -normal) * 15f;
+                if (!landing.InSquare(center, halfWidth))
+                    return true;
+            }
+            if (firstNormal != null && InDanger(landing, firstDangers))
+                return true;
+            if (secondOrigin is { } origin)
+            {
+                var offset = landing - origin;
+                if (offset.LengthSq() <= Epsilon)
+                    return true; // the exact knockback origin has no reliable direction
+                landing += offset.Normalized() * 30f;
+                if (!landing.InSquare(center, halfWidth))
+                    return true;
+            }
+            return secondOrigin != null && InDanger(landing, secondDangers);
         }
 
-        ref readonly var first = ref kbs[0];
-        var firstActivation = first.Activation;
-        var firstImmune = IsImmune(slot, firstActivation);
-
-        switch (len)
+        private static bool InDanger(WPos position, ShapeDistance[] dangers)
         {
-            case 1:
-                if (!firstImmune)
-                {
-                    AddAwayFromOrigin(first.Origin, firstActivation);
-                }
-                break;
+            foreach (var danger in dangers)
+                if (danger.Distance(position) <= 0.5f)
+                    return true;
+            return false;
+        }
+    }
 
-            case 2:
-                if (!firstImmune)
-                {
-                    hints.GoalZones.Add(AIHints.GoalSingleTarget(first.Origin, 5f, 100f));
-                }
-                break;
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.SpinebreakingStampedeCast)
+        {
+            var movement = spell.LocXZ - caster.Position;
+            if (movement.LengthSq() > 1f)
+            {
+                _firstDirection = Angle.FromDirection(movement);
+                _firstActivation = Module.CastFinishAt(spell, 0.75d);
+            }
+        }
+        else if (spell.Action.ID == (uint)AID.SpinebreakingStampedeCircleVisual)
+            _second = new(caster.Position, 30f, Module.CastFinishAt(spell, 6.1d));
+    }
 
-            case 3:
-                {
-                    ref readonly var last = ref kbs[2];
-
-                    if (!firstImmune)
-                    {
-                        hints.AddForbiddenZone(isAlongXAxis ? new SDKnockbackInAABBSquareLeftRightAlongXAxisTowardsGoal(Arena.Center, 15f, 19f, last.Origin, 5f)
-                            : new SDKnockbackInAABBSquareLeftRightAlongZAxisTowardsGoal(Arena.Center, 15f, 19f, last.Origin, 5f), firstActivation);
-                        return;
-                    }
-                    var lastActivation = last.Activation;
-                    if (!IsImmune(slot, lastActivation))
-                    {
-                        AddAwayFromOrigin(last.Origin, lastActivation);
-                    }
-
-                    break;
-                }
-                void AddAwayFromOrigin(WPos origin, DateTime activation) => hints.AddForbiddenZone(new SDKnockbackInAABBSquareAwayFromOrigin(Arena.Center, origin, 30f, 19f), activation);
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        // The actual first hit follows the boss's cast end by about 0.65s.
+        // Keep the preparation constraint until it resolves; each hit has duplicate helper events.
+        if (spell.Action.ID == (uint)AID.SpinebreakingStampedeMiddle && _firstDirection != null)
+        {
+            _firstDirection = null;
+            ++NumCasts;
+        }
+        else if (spell.Action.ID == (uint)AID.SpinebreakingStampedeCircle && _second != null)
+        {
+            _second = null;
+            ++NumCasts;
         }
     }
 }
 
-sealed class CE201ABeastUnleashedStates : StateMachineBuilder
+sealed class ABeastUnleashedStates : StateMachineBuilder
 {
-    public CE201ABeastUnleashedStates(BossModule module) : base(module)
+    public ABeastUnleashedStates(BossModule module) : base(module)
     {
         TrivialPhase()
             .ActivateOnEnter<SonicHowl>()
@@ -385,12 +413,12 @@ sealed class CE201ABeastUnleashedStates : StateMachineBuilder
             .ActivateOnEnter<TopazRay>()
             .ActivateOnEnter<RubyReflection>()
             .ActivateOnEnter<TailToClaw>()
-            .ActivateOnEnter<SpinebreakingStampede>();
+            .ActivateOnEnter<StarvingDread>();
     }
 }
 
 [ModuleInfo(BossModuleInfo.Maturity.Verified, PrimaryActorOID = (uint)OID.AtlasCarbuncle, Contributors = "gynorhino", GroupType = BossModuleInfo.GroupType.CriticalEngagement, GroupID = 1093u, NameID = 56u)]
-public sealed class CE201ABeastUnleashed(WorldState ws, Actor primary) : BossModule(ws, primary, new(238f, 352f), new ArenaBoundsSquare(20f))
+public sealed class ABeastUnleashed(WorldState ws, Actor primary) : BossModule(ws, primary, new(238f, 352f), new ArenaBoundsSquare(20f))
 {
     protected override bool CheckPull() => base.CheckPull() && Raid.Player() is Actor player && player.Position.InSquare(Arena.Center, 20f);
 }

@@ -161,7 +161,18 @@ sealed class VoidElements(BossModule module) : Components.StayMove(module)
     }
 }
 
-sealed class VacuumWave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.VacuumWave, 11);
+sealed class VacuumWave(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.VacuumWave, 11)
+{
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        foreach (var kb in ActiveKnockbacks(slot, actor))
+        {
+            if (!kb.IgnoreImmunes && IsImmune(slot, kb.Activation))
+                continue;
+            hints.AddForbiddenZone(new SDKnockbackInCircleAwayFromOrigin(Arena.Center, kb.Origin, kb.Distance, Arena.Bounds.Radius), kb.Activation);
+        }
+    }
+}
 sealed class Holy(BossModule module) : Components.StackWithIcon(module, (uint)IconID.Holy, (uint)AID.HolyStack, 6, 5.1f);
 
 sealed class Flare(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCircle(12), (uint)IconID.Flare, (uint)AID.FlareAOE, 5.1f, true)

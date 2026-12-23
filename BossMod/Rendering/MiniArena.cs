@@ -434,6 +434,12 @@ public sealed partial class MiniArena(WPos center, ArenaBounds bounds, Func<Acto
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private int SelectDefaultWorldProjectionLayer(ArenaBoundsCustom bounds, in WDir positionOffset, float y)
     {
+        // Explicit mechanic layers (e.g. levitation) can occupy the same world height.
+        if (ReferenceEquals(_arenaProjectionLayerOwner, bounds) && _frameArenaProjectionLayer is int selected && bounds.IsValidProjectionLayer(selected))
+        {
+            _worldProjectionLayerOwner = bounds;
+            return _worldProjectionDefaultLayerIndex = selected;
+        }
         if (!ReferenceEquals(_worldProjectionLayerOwner, bounds) || bounds.WorldProjectionLayers is not { Length: > 0 } layers || (uint)_worldProjectionDefaultLayerIndex >= (uint)layers.Length)
         {
             _worldProjectionLayerOwner = bounds;

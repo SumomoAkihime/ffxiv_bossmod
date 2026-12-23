@@ -65,6 +65,7 @@ public abstract class GenericStackSpread(BossModule module, bool raidwideOnResol
     public const string StackHint = "Stack!";
 
     public bool EnableHints = true;
+    protected virtual bool AllowStackOverlap => false;
 
     public bool Active => Stacks.Count + Spreads.Count > 0;
     public List<Stack> ActiveStacks
@@ -262,7 +263,7 @@ public abstract class GenericStackSpread(BossModule module, bool raidwideOnResol
                     if (a.Position.InCircle(targetPos, s.Radius))
                     {
                         ++numStacked;
-                        stackedWithOtherStackOrAvoid |= s.ForbiddenPlayers[p.Item1] || IsStackTargetFor(a, actor);
+                        stackedWithOtherStackOrAvoid |= s.ForbiddenPlayers[p.Item1] || !AllowStackOverlap && IsStackTargetFor(a, actor);
                     }
                 }
                 hints.Add(StackHint, stackedWithOtherStackOrAvoid || numStacked < s.MinSize || numStacked > s.MaxSize);
@@ -504,6 +505,8 @@ public abstract class GenericStackSpread(BossModule module, bool raidwideOnResol
             var radius = s.Radius;
             if (s.Target != actor)
             {
+                if (AllowStackOverlap && isStackTarget && !s.ForbiddenPlayers[slot] && s.NumInside(Module) <= s.MaxSize)
+                    continue;
                 if (s.ForbiddenPlayers[slot] || isStackTarget)
                 {
                     goto addfz;
@@ -653,7 +656,7 @@ public abstract class GenericStackSpread(BossModule module, bool raidwideOnResol
                 var numInside = s.NumInside(Module);
                 var isInside = s.IsInside(pc);
                 var max = s.MaxSize;
-                dangerColor = !isInside && numInside >= max || isInside && numInside > max || IsStackTargetFor(pc, pc) || IsSpreadTargetFor(pc, pc);
+                dangerColor = !isInside && numInside >= max || isInside && numInside > max || !AllowStackOverlap && IsStackTargetFor(pc, pc) || IsSpreadTargetFor(pc, pc);
             }
         done:
             using (Arena.WorldProjectionLayer(s.ResolveArenaProjectionLayer(Module), s.RestrictToArenaProjectionLayer))

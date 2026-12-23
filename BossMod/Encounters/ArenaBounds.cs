@@ -304,6 +304,7 @@ public sealed class ArenaBoundsCustom : ArenaBounds
 {
     private Pathfinding.Map? _cachedMap;
     private Pathfinding.Map?[]? _cachedLayerMaps;
+    public RelSimplifiedComplexPolygon Polygon => Shape; // V1 logical boundary, independent of the display layer.
     private readonly (RelSimplifiedComplexPolygon Shape, WDir CenterOffset, float Radius)[]? _projectionLayer2DBounds;
     private readonly RelSimplifiedComplexPolygon _worldProjectionClip;
     private readonly RelSimplifiedComplexPolygon[]? _worldProjectionLayerClips;

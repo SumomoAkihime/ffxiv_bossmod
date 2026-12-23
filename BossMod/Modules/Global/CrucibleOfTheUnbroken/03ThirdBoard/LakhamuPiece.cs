@@ -71,6 +71,7 @@ sealed class EarthShaker : Components.BaitAwayIcon
             return;
         }
 
+        eventCastActivation = null;
         CurrentBaits.Clear();
     }
 }

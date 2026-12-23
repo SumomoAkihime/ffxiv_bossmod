@@ -78,6 +78,9 @@ public abstract class GenericGaze(BossModule module, uint aid = default) : CastC
         }
     }
 
+    private bool EyeInDrawRange(WPos position, Eye eye)
+        => !DrawEyeRange || eye.Range >= 100f || position.InCircle(eye.Position, eye.Range * 1.2f);
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         var eyes = ActiveEyes(pcSlot, pc);
@@ -92,15 +95,14 @@ public abstract class GenericGaze(BossModule module, uint aid = default) : CastC
         for (var i = 0; i < len; ++i)
         {
             ref readonly var eye = ref eyes[i];
-            var range = eye.Range;
             var eyePos = eye.Position;
-            if (DrawEyeRange && range < 100f && pcpos.InCircle(eyePos, range * 1.2f)) // draw eye with 20% extra distance for safety
+            if (!EyeInDrawRange(pcpos, eye)) // draw eye with 20% extra distance for safety
             {
                 continue;
             }
             var participantApplies = ArenaProjectionLayerParticipantApplies(pc, eye.ArenaProjectionLayer, eye.RestrictToArenaProjectionLayer);
             var inverted = eye.Inverted;
-            var danger = participantApplies && HitByEye(pc, eye) != inverted;
+            var danger = EnableHints && participantApplies && HitByEye(pc, eye) != inverted;
             using (Arena.WorldProjectionLayer(eye.ArenaProjectionLayer, eye.RestrictToArenaProjectionLayer))
             {
                 Arena.DrawEye(eye.EyeCenter ?? IndicatorWorldPos(eyePos), danger, inverted);

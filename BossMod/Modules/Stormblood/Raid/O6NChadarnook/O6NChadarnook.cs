@@ -454,12 +454,19 @@ sealed class BoulderShadow(BossModule module) : Components.GenericLineOfSightAOE
     private static readonly WPos Boulder = new(-11.37f, -3.68f);
     private const float Radius = 1.0f;
     private bool _water;
+    private Actor? _boulder;
+    private Actor? _wave;
+    private DateTime _activation;
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if ((spell.Action.ID == (uint)AID.Possession || spell.Action.ID == (uint)AID.HauntPossession) && (spell.LocXZ - Painting).LengthSq() < 25)
-        {
             _water = true;
+        else if (spell.Action.ID == (uint)AID.DemonicWave)
+        {
+            _wave = caster;
+            _activation = Module.CastFinishAt(spell);
+            Refresh();
         }
     }
 
@@ -467,17 +474,50 @@ sealed class BoulderShadow(BossModule module) : Components.GenericLineOfSightAOE
     {
         if (_water && actor.OID == (uint)OID.Canvas && (actor.Position - Boulder).LengthSq() < 9)
         {
-            Modify(Painting, [(Boulder, Radius)]);
+            _boulder = actor;
+            Refresh();
         }
+    }
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (caster == _wave && spell.Action.ID == (uint)AID.DemonicWave)
+        {
+            _wave = null;
+            if (!spell.EventHappened && spell.RemainingTime > 0f)
+                Clear(); // cancelled before the visual cast completed
+        }
+    }
+
+    public override void OnActorDestroyed(Actor actor)
+    {
+        if (actor == _boulder || actor == _wave)
+            Clear();
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == (uint)AID.DemonicWaveHit || spell.Action.ID == (uint)AID.Release && (caster.Position - Painting).LengthSq() < 25 || spell.Action.ID == (uint)AID.HauntRelease && (caster.Position - Painting).LengthSq() < 25)
-        {
-            _water = false;
-            Modify(null, []);
-        }
+        if (spell.Action.ID == (uint)AID.DemonicWaveHit
+            || (spell.Action.ID == (uint)AID.Release || spell.Action.ID == (uint)AID.HauntRelease) && (caster.Position - Painting).LengthSq() < 25)
+            Clear();
+    }
+
+    private void Refresh()
+    {
+        Safezones.Clear();
+        Modify(_boulder != null ? Painting : null, _boulder != null ? [(Boulder, Radius)] : [], _activation);
+        if (_boulder != null)
+            AddSafezone(_activation);
+    }
+
+    private void Clear()
+    {
+        _water = false;
+        _boulder = null;
+        _wave = null;
+        _activation = default;
+        Safezones.Clear();
+        Modify(null, []);
     }
 }
 

@@ -103,4 +103,4 @@ sealed class Ozmaspheres(BossModule module) : Components.GenericAOEs(module)
             Arena.ZoneCircleOutline(orbs[i].Position, 1f, pc.Role == Role.Tank ? Colors.Safe : default);
         }
     }
-}
+}

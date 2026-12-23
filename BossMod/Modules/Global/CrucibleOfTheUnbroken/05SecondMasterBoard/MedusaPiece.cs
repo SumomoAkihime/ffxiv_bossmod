@@ -184,7 +184,9 @@ sealed class PetrifyingRegardBait(BossModule module) : Components.BaitAwayIcon(m
 
         var angleGoal = baitAngle + Angle.Asin(closest.HitboxRadius / (closest.Position - source).Length());
         hints.GoalZones.Add(AIHints.GoalSingleTarget(Module.PrimaryActor, 2f));
-        hints.GoalZones.Add(p => new AOEShapeCone(60f, angleGoal).Check(closest.Position, source, Angle.FromDirection(p - source)) ? 5f : 0f);
+        var target = closest.Position;
+        var cone = new AOEShapeCone(60f, angleGoal);
+        hints.GoalZones.Add(p => cone.Check(target, source, Angle.FromDirection(p - source)) ? 5f : 0f);
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)

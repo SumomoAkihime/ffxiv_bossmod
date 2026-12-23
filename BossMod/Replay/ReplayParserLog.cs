@@ -622,6 +622,7 @@ public sealed class ReplayParserLog : IDisposable
             [new("PAR!"u8)] = ParsePartyModify, // legacy (up to v3)
             [new("LB  "u8)] = ParsePartyLimitBreak,
             [new("PALI"u8)] = ParsePartyAllianceIndex,
+            [new("ALGI"u8)] = ParsePartyAllianceIndex, // Fusion V1 used the same signed index.
             [new("CLAR"u8)] = ParseClientActionRequest,
             [new("CLRJ"u8)] = ParseClientActionReject,
             [new("CDN+"u8)] = () => ParseClientCountdown(true),

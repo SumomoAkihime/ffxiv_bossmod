@@ -233,17 +233,23 @@ public sealed class FakeFloatRenderer : TrackRenderer
 {
     public override bool DrawValue(StrategyContext context, StrategyConfigTrack config, ref StrategyValueTrack value)
     {
-        var cur = (value.Option + 10) / 10f;
-        var isOnHitbox = value.Option == 0;
-        var modified = false;
-        if (M3Widgets.Slider("##value", ref cur, 1.1f, 30f, cur.ToString("0.0"), ImGui.CalcItemWidth(), enabled: !isOnHitbox))
+        var enabled = value.Option != 0;
+        var modified = UIMisc.Checkbox("启用距离偏好", ref enabled);
+        if (modified)
+            value.Option = enabled ? MiscAI.ProximityRange.OneYalm : 0;
+        if (!enabled)
+            return modified;
+
+        var isOnHitbox = value.Option == MiscAI.ProximityRange.OnHitbox;
+        var cur = isOnHitbox ? 1f : MiscAI.ProximityRange.Distance(value.Option);
+        if (M3Widgets.Slider("##value", ref cur, 1f, 30f, cur.ToString("0.0"), ImGui.CalcItemWidth(), enabled: !isOnHitbox))
         {
-            value.Option = (int)(cur * 10f - 10f);
+            value.Option = MiscAI.ProximityRange.Option((int)MathF.Round(cur * 10));
             modified = true;
         }
         if (UIMisc.Checkbox(Loc.T("Stay on edge of hitbox"), ref isOnHitbox))
         {
-            value.Option = isOnHitbox ? 0 : 1;
+            value.Option = isOnHitbox ? MiscAI.ProximityRange.OnHitbox : MiscAI.ProximityRange.OneYalm;
             modified = true;
         }
         return modified;

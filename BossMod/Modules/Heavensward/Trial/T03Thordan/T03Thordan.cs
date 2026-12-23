@@ -112,6 +112,7 @@ new AOEShapeDonutSector(12f, 18f, 135f.Degrees()), new AOEShapeDonutSector(18f, 
                 Sequences.RemoveAt(i);
             }
         }
+        base.Update();
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)

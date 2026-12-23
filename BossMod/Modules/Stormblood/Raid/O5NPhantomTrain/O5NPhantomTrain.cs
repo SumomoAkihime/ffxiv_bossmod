@@ -452,9 +452,9 @@ sealed class DiabolicHeadlamp(BossModule module) : Components.GenericAOEs(module
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         var aoes = ActiveAOEs(slot, actor);
-        if (aoes.Length != 0)
+        if (aoes.Length != 0 && !aoes[0].Check(actor.Position))
         {
-            hints.Add("Stack in the line", !aoes[0].Check(actor.Position));
+            hints.Add("Stack in the line");
         }
     }
 }
@@ -563,7 +563,7 @@ sealed class ChasingGhost(BossModule module) : Components.Voidzone(module, 4f, G
         var index = 0;
         for (var i = 0; i < count; ++i)
         {
-            if (!enemies[i].IsDead)
+            if (!enemies[i].IsDeadOrDestroyed && enemies[i].EventState != 7)
             {
                 ghosts[index++] = enemies[i];
             }

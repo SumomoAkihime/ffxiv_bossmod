@@ -48,12 +48,13 @@ class Prey(BossModule module) : BossComponent(module)
             return;
         }
 
-        var partner = WorldState.Party[slot == 0 ? PartyState.MaxAllianceSize : slot]!;
+        if (WorldState.Party[slot == 0 ? PartyState.MaxAllianceSize : slot] is not { } partner)
+            return;
 
         // force debuff swap
         if (IceStacks(prey) == 3)
         {
-            hints.GoalZones.Add(p => p.InCircle(partner.Position, 2) ? 1f : 0f);
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(partner.Position, 2f));
         }
         else
         {

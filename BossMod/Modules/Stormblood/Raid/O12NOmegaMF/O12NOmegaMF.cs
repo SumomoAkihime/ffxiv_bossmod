@@ -107,7 +107,7 @@ sealed class SpawnBladework(BossModule module) : Components.GenericAOEs(module, 
     private DateTime _activation;
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
-        => _source != null ? _oneAOEInstance.Single(new(_shape, _source.Position, activation: _activation)) : [];
+        => _source is { IsDeadOrDestroyed: false } ? _oneAOEInstance.Single(new(_shape, _source.Position, activation: _activation)) : [];
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
@@ -116,16 +116,22 @@ sealed class SpawnBladework(BossModule module) : Components.GenericAOEs(module, 
             _source = caster;
             _activation = WorldState.FutureTime(6.2f);
         }
-        else if (spell.Action.ID == (uint)AID.EfficientBladeworkInstant)
+        else if (spell.Action.ID == (uint)AID.EfficientBladeworkInstant && _source == caster)
         {
             _source = null;
             NumCasts++;
         }
     }
 
+    public override void OnActorDestroyed(Actor actor)
+    {
+        if (_source == actor)
+            _source = null;
+    }
+
     public override void Update()
     {
-        if (_source != null && _activation.AddSeconds(1) < WorldState.CurrentTime)
+        if (_source != null && (_source.IsDeadOrDestroyed || _activation.AddSeconds(1) < WorldState.CurrentTime))
         {
             _source = null;
         }
@@ -134,34 +140,70 @@ sealed class SpawnBladework(BossModule module) : Components.GenericAOEs(module, 
 
 sealed class Discharger(BossModule module) : Components.GenericKnockback(module, (uint)AID.Discharger)
 {
-    private readonly Knockback[] _oneKnockback = new Knockback[1];
-    private const float Distance = 15f;
-    private Actor? _source;
-    private DateTime _activation;
+    private const float Distance = 15;
+    private readonly List<(Actor Source, DateTime Activation)> _sources = [];
+
+    private readonly List<Knockback> _portedKnockbackView = [];
 
     public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
-        => _source != null ? _oneKnockback.Single(new(_source.Position, Distance, _activation)) : [];
+    {
+        _portedKnockbackView.Clear();
+        foreach (var source in _sources.OrderBy(s => s.Activation))
+            _portedKnockbackView.Add(new(source.Source.Position, Distance, source.Activation));
+        return CollectionsMarshal.AsSpan(_portedKnockbackView);
+    }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         if (spell.Action.ID == (uint)AID.DischargerTransform)
         {
-            _source = caster;
-            _activation = WorldState.FutureTime(6.2f);
+            _sources.RemoveAll(s => s.Source == caster);
+            _sources.Add((caster, WorldState.FutureTime(6.2f)));
         }
         else if (spell.Action.ID == (uint)AID.Discharger)
         {
-            _source = null;
-            NumCasts++;
+            if (_sources.RemoveAll(s => s.Source == caster) > 0)
+                ++NumCasts;
         }
     }
 
     public override void Update()
     {
-        if (_source != null && _activation.AddSeconds(1) < WorldState.CurrentTime)
+        _sources.RemoveAll(s => s.Source.IsDeadOrDestroyed || s.Activation.AddSeconds(1) < WorldState.CurrentTime);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        var sources = new List<Knockback>();
+        foreach (var kb in ActiveKnockbacks(slot, actor))
         {
-            _source = null;
+            if (!kb.IgnoreImmunes && IsImmune(slot, kb.Activation))
+                continue;
+            sources.Add(kb);
+            hints.AddForbiddenZone(new UnsafeDischarges(Arena.Center, Arena.Bounds.Radius, [.. sources]), kb.Activation);
         }
+    }
+
+    private sealed class UnsafeDischarges(WPos center, float radius, Knockback[] sources) : ShapeDistance
+    {
+        public override bool Contains(in WPos p)
+        {
+            var projected = p;
+            foreach (var source in sources)
+            {
+                projected = AwayFromSource(projected, source.Origin, source.Distance);
+                if (!projected.InCircle(center, radius))
+                    return true;
+            }
+            return false;
+        }
+
+        public override float Distance(in WPos p) => Contains(p) ? 0f : 1f;
+    }
+
+    public override void OnActorDestroyed(Actor actor)
+    {
+        _sources.RemoveAll(s => s.Source == actor);
     }
 }
 

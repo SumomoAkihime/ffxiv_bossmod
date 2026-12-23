@@ -33,6 +33,7 @@ class BossAdds(BossModule module) : Components.Adds(module, (uint)OID.PalaceHorn
                     break;
                 case (uint)OID.PalaceHornet:
                     e.Priority = 2;
+                    e.ForbidDOTs = true;
                     break;
             }
         }

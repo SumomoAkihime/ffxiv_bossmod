@@ -207,13 +207,19 @@ public sealed class PlanWindow : UIWindow
 
         ImGui.SameLine();
 
-        using (ImRaii.PushColor(ImGuiCol.Button, Colors.ButtonPushColor1, mgr.PlanSuspended))
-        using (ImRaii.PushColor(ImGuiCol.ButtonHovered, Colors.ButtonPushColor3, mgr.PlanSuspended))
-        using (ImRaii.PushColor(ImGuiCol.ButtonActive, Colors.ButtonPushColor4, mgr.PlanSuspended))
+        var disabled = ai?.IsForceDisabled ?? mgr.PlanSuspended;
+        using (ImRaii.PushColor(ImGuiCol.Button, Colors.ButtonPushColor1, disabled))
+        using (ImRaii.PushColor(ImGuiCol.ButtonHovered, Colors.ButtonPushColor3, disabled))
+        using (ImRaii.PushColor(ImGuiCol.ButtonActive, Colors.ButtonPushColor4, disabled))
         {
             if (UIMisc.M3Button(Loc.T("Disabled")))
             {
-                mgr.PlanSuspended = !mgr.PlanSuspended;
+                if (ai == null)
+                    mgr.PlanSuspended = !mgr.PlanSuspended;
+                else if (ai.IsForceDisabled)
+                    ai.Clear();
+                else
+                    ai.SetForceDisabled();
                 modified |= true;
             }
         }
@@ -226,12 +232,15 @@ public sealed class PlanWindow : UIWindow
         foreach (var p in ai.Presets.PresetsForClass(mgr.Player.Class))
         {
             ImGui.SameLine();
-            using var col = ImRaii.PushColor(ImGuiCol.Button, Colors.ButtonPushColor2, ai.Preset == p);
-            using var colHovered = ImRaii.PushColor(ImGuiCol.ButtonHovered, Colors.ButtonPushColor5, ai.Preset == p);
-            using var colActive = ImRaii.PushColor(ImGuiCol.ButtonActive, Colors.ButtonPushColor6, ai.Preset == p);
+            using var col = ImRaii.PushColor(ImGuiCol.Button, Colors.ButtonPushColor2, ai.ActivePresets.Contains(p));
+            using var colHovered = ImRaii.PushColor(ImGuiCol.ButtonHovered, Colors.ButtonPushColor5, ai.ActivePresets.Contains(p));
+            using var colActive = ImRaii.PushColor(ImGuiCol.ButtonActive, Colors.ButtonPushColor6, ai.ActivePresets.Contains(p));
             if (UIMisc.M3Button(p.Name))
             {
-                ai.SetPreset(ai.Preset == p ? null : p, true);
+                if (ai.ActivePresets.Contains(p))
+                    ai.Deactivate(p);
+                else
+                    ai.Activate(p);
                 modified |= true;
             }
         }

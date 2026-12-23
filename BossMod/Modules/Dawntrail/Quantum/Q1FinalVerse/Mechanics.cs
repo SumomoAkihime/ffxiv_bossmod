@@ -360,6 +360,7 @@ sealed class ArcaneFont(BossModule module) : Components.Adds(module, (uint)OID.A
             if (hints.FindEnemy(fonts[i]) is AIHints.Enemy e)
             {
                 e.Priority = jailed ? AIHints.Enemy.PriorityInvincible : 0;
+                e.ForbidDOTs = true;
             }
         }
     }
@@ -492,6 +493,7 @@ sealed class Flameborn(BossModule module) : Components.Adds(module, (uint)OID.Fl
             if (hints.FindEnemy(add) is AIHints.Enemy e)
             {
                 e.Priority = _tethers.ContainsKey(add) ? -1 : AIHints.Enemy.PriorityPointless;
+                e.ForbidDOTs = true;
             }
         }
     }

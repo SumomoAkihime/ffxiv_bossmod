@@ -3,6 +3,7 @@
 sealed class P3BlackfireTrio(BossModule module) : Components.CastCounter(module, (uint)AID.BlackfireTrio)
 {
     private Actor? _nael;
+    private int _numHypernovas;
     public DateTime BaitAt = module.WorldState.FutureTime(8.5d);
     public Angle RelativeNorth;
     private readonly P3BahamutPositioning _positioning = module.FindComponent<P3BahamutPositioning>()!;
@@ -31,12 +32,21 @@ sealed class P3BlackfireTrio(BossModule module) : Components.CastCounter(module,
         }
     }
 
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        base.OnEventCast(caster, spell);
+        if (spell.Action.ID == (uint)AID.Hypernova)
+            ++_numHypernovas;
+    }
+
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
         if (BaitAt != default)
         {
             hints.AddForbiddenZone(new SDInvertedCircle(Arena.Center, 1f), BaitAt);
         }
+        if (_numHypernovas >= 2)
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(Arena.Center, 7.7f, 0.5f));
     }
 }
 
@@ -109,7 +119,7 @@ sealed class P3BlackfireLiquidHell(BossModule module) : LiquidHellBase(module)
             {
                 var relN = _blackfire.RelativeNorth.ToDirection();
                 var safety = actor.Class.IsDD() ? relN.OrthoL() : relN.OrthoR();
-                hints.AddForbiddenZone(new SDInvertedCircle(Arena.Center + relN * 17f + safety * 8f, 2f));
+                hints.AddForbiddenZone(new SDHalfPlane(Arena.Center, safety));
             }
             else
             {
@@ -322,6 +332,7 @@ sealed class P3BlackfireTower(BossModule module) : Components.CastTowers(module,
 sealed class P3MegaflareStack(BossModule module) : Components.UniformStackSpread(module, 5f, 0f, 4, 4)
 {
     private P3BlackfireTrio? _blackfire;
+    private bool _hypernova;
 
     public override void OnEventIcon(Actor actor, uint iconID, ulong targetID)
     {
@@ -340,6 +351,11 @@ sealed class P3MegaflareStack(BossModule module) : Components.UniformStackSpread
         if (spell.Action.ID == (uint)AID.MegaflareStack)
         {
             Stacks.Clear();
+            _hypernova = false;
+        }
+        else if (spell.Action.ID == (uint)AID.Hypernova)
+        {
+            _hypernova = true;
         }
     }
 
@@ -380,7 +396,7 @@ sealed class P3MegaflareStack(BossModule module) : Components.UniformStackSpread
                     return;
                 }
             }
-            hints.AddForbiddenZone(new SDInvertedCircle(Arena.Center + (_blackfire.RelativeNorth + 180f.Degrees()).ToDirection() * 8f, 2.5f), stack.Activation);
+            hints.AddForbiddenZone(new SDInvertedCircle(Arena.Center + (_blackfire.RelativeNorth + 180f.Degrees()).ToDirection() * 8f, _hypernova ? 2.5f : 7.5f), stack.Activation);
         }
     }
 }

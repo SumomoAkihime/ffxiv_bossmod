@@ -32,6 +32,7 @@ class BossAdds(BossModule module) : Components.Adds(module, (uint)OID.DeepPalace
             {
                 case (uint)OID.DeepPalaceHornet:
                     e.Priority = 2;
+                    e.ForbidDOTs = true;
                     break;
                 case (uint)OID.Boss:
                     e.Priority = 1;

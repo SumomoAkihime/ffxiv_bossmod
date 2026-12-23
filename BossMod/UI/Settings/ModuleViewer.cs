@@ -44,7 +44,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
 
         public readonly bool Equals(ModuleGroupInfo other) => this == other;
         public override readonly bool Equals(object? obj) => obj is ModuleGroupInfo other && Equals(other);
-        public override readonly int GetHashCode() => (Name, Id, SortOrder, Icon).GetHashCode();
+        public override readonly int GetHashCode() => Id.GetHashCode();
     }
 
     private sealed class ModuleGroup(ModuleGroupInfo info, int expansion, int category)

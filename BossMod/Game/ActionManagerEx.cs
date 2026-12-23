@@ -1,4 +1,5 @@
 using Dalamud.Game.ClientState.Conditions;
+using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
@@ -485,11 +486,91 @@ public sealed unsafe class ActionManagerEx : IDisposable
         return avoidGaze ?? restored;
     }
 
+    private static bool IsGCD(ActionID action)
+    {
+        if (action.Type != ActionType.Spell || Service.LuminaRow<Lumina.Excel.Sheets.Action>(action.ID) is not { } row)
+            return false;
+
+        return row.CooldownGroup == 58 || row.AdditionalCooldownGroup == 58;
+    }
+
+    private (ActionID Action, ulong Target) _refusedAutoCast;
+
+    private bool IsRefusedAutoCast(bool queuedOrManual, ActionID action, ulong target)
+        => !queuedOrManual && action.ID != 0 && _refusedAutoCast == (action, target);
+
+    private void RememberAutoCastStatus(ActionID action, ulong target, bool manual, uint status)
+        => _refusedAutoCast = status != 0 && !manual ? (action, target) : default;
+
+    private static bool WaitForMovementStop(bool blockInput, bool blockAuto, bool moving, bool manualInput)
+        => moving && (blockInput || blockAuto && !manualInput);
+
+    private static bool CheckActionLoS(ActionID action, ulong targetID)
+    {
+        var row = action.Type == ActionType.Spell ? Service.LuminaRow<Lumina.Excel.Sheets.Action>(action.ID) : null;
+        if (row == null)
+        {
+            return true; // unknown action, assume nothing
+        }
+
+        if (!row.Value.RequiresLineOfSight)
+        {
+            return true;
+        }
+
+        return CheckTargetLoS(targetID);
+    }
+
+    internal static bool CheckTargetLoS(ulong targetID)
+    {
+        var objects = GameObjectManager.Instance();
+        if (objects == null)
+            return true;
+        var player = objects->Objects.IndexSorted[0].Value;
+        if (player == null)
+            return true;
+        var targetObj = objects->Objects.GetObjectByGameObjectId(targetID);
+        if (targetObj == null || targetObj->EntityId == player->EntityId)
+        {
+            return true;
+        }
+
+        var playerPos = *player->GetPosition();
+        var targetPos = *targetObj->GetPosition();
+
+        playerPos.Y += 2;
+        targetPos.Y += 2;
+
+        var offset = targetPos - playerPos;
+        var maxDist = offset.Magnitude;
+        if (maxDist < 0.001f)
+            return true;
+        var direction = offset / maxDist;
+
+        return !BGCollisionModule.RaycastMaterialFilter(playerPos, direction, out _, maxDist);
+    }
+
+    private bool RequiresStillness()
+        => Config.PyreticThreshold > 0 && _hints.ImminentSpecialMode.mode is AIHints.SpecialMode.Pyretic or AIHints.SpecialMode.NoMovement
+            && _hints.ImminentSpecialMode.activation < _ws.FutureTime(Config.PyreticThreshold);
+
+    internal void ReleaseCastMovement()
+    {
+        _movement.AutoMovementBlocked = false;
+        _movement.MovementBlocked = RequiresStillness();
+    }
+
+    private bool ShouldBlockAutoMovementForCast()
+        => MoveMightInterruptCast && _ws.Party.Player()?.MountId == 0
+            && !(_hints.ForcedMovement != null && _hints.HoldCasts);
+
     private void UpdateDetour(ActionManager* self)
     {
         var fwk = Framework.Instance();
         var dt = fwk->GameSpeedMultiplier * fwk->FrameDeltaTime;
-        var imminentAction = _inst->ActionQueued ? QueuedAction : AutoQueue.Action;
+        var queued = _inst->ActionQueued;
+        var imminentAction = queued ? QueuedAction : AutoQueue.Action;
+        ulong imminentTarget = queued ? _inst->QueuedTargetId : AutoQueue.Target?.InstanceID ?? InvalidEntityId;
         var imminentActionAdj = imminentAction.Type == ActionType.Spell ? new(ActionType.Spell, GetAdjustedActionID(imminentAction.ID)) : imminentAction;
         var imminentRecast = imminentActionAdj ? _inst->GetRecastGroupDetail(GetRecastGroup(imminentActionAdj)) : null;
 
@@ -507,13 +588,19 @@ public sealed unsafe class ActionManagerEx : IDisposable
         // check whether movement is safe; block movement if not and if desired
         MoveMightInterruptCast &= CastTimeRemaining > 0; // previous cast could have ended without action effect
         // if we're not casting, but will start soon, moving might interrupt future cast
-        MoveMightInterruptCast |= imminentActionAdj && CastTimeRemaining <= 0 && _inst->AnimationLock < 0.1f && GetAdjustedCastTime(imminentActionAdj) > 0 && !CanMoveWhileCasting(imminentActionAdj) && GCD() < 0.1f;
-
-        var blockMovement = MoveMightInterruptCast && _ws.Party.Player()?.MountId == 0 && PreventMovingWhileCasting;
-        blockMovement |= Config.PyreticThreshold > 0 && _hints.ImminentSpecialMode.mode is AIHints.SpecialMode.Pyretic or AIHints.SpecialMode.NoMovement && _hints.ImminentSpecialMode.activation < _ws.FutureTime(Config.PyreticThreshold);
-
-        // note: if we cancel movement and start casting immediately, it will be canceled some time later - instead prefer to delay for one frame
-        var actionImminent = EffectiveAnimationLock <= 0f && AutoQueue.Action && !IsRecastTimerActive(AutoQueue.Action) && !(blockMovement && _movement.IsMoving());
+        if (imminentActionAdj && CastTimeRemaining <= 0 && _inst->AnimationLock < 0.1f && GetAdjustedCastTime(imminentActionAdj) > 0 && !CanMoveWhileCasting(imminentActionAdj) && (!IsGCD(imminentActionAdj) || GCD() < 0.1f))
+        {
+            // check LoS on target; blocking movement can cause AI mode to get stuck behind a wall trying to cast a spell on an unreachable target forever
+            // A rejected auto cast must not stop navigation every other frame. Retry normally as soon as it becomes usable.
+            var refused = IsRefusedAutoCast(queued || _inst->ActionQueued || AutoQueue.Manual, imminentAction, imminentTarget)
+                && GetActionStatus(NormalizeActionForQueue(imminentAction), imminentTarget) != 0;
+            MoveMightInterruptCast |= !refused && CheckActionLoS(imminentAction, queued ? imminentTarget : AutoQueue.Target?.InstanceID ?? 0);
+        }
+        var blockAutoMovement = ShouldBlockAutoMovementForCast();
+        var blockMovement = blockAutoMovement && PreventMovingWhileCasting;
+        var stillness = RequiresStillness();
+        var actionImminent = EffectiveAnimationLock <= 0f && AutoQueue.Action && !IsRecastTimerActive(AutoQueue.Action)
+            && !WaitForMovementStop(blockMovement || stillness, blockAutoMovement, _movement.IsMoving(), _movement.IsMoveRequested());
         var desiredRotation = CalculateDesiredOrientation(actionImminent);
 
         var autoDismount = false;
@@ -533,6 +620,7 @@ public sealed unsafe class ActionManagerEx : IDisposable
                 var actionAdj = NormalizeActionForQueue(AutoQueue.Action);
                 var targetID = AutoQueue.Target?.InstanceID ?? InvalidEntityId;
                 var status = GetActionStatus(actionAdj, targetID);
+                RememberAutoCastStatus(AutoQueue.Action, targetID, AutoQueue.Manual, status);
                 if (status == 0)
                 {
                     autoRotateConfig->Value.UInt = SmartRotationTweak.Enabled || AI.AIManager.Instance?.Beh != null ? 0 : autoRotateOriginal;
@@ -546,14 +634,15 @@ public sealed unsafe class ActionManagerEx : IDisposable
                 else
                 {
                     Service.Log($"[AMEx] Can't execute prio {AutoQueue.Priority} action {AutoQueue.Action} (=> {actionAdj}) @ {targetID:X}: status {status} '{Service.LuminaRow<Lumina.Excel.Sheets.LogMessage>(status)?.Text}'");
-                    blockMovement = false;
+                    blockMovement = blockAutoMovement = false;
                 }
             }
 
             autoRotateConfig->Value.UInt = autoRotateOriginal;
         }
         _cooldownTweak.StopAdjustment();
-        _movement.MovementBlocked = blockMovement;
+        _movement.AutoMovementBlocked = blockAutoMovement;
+        _movement.MovementBlocked = blockMovement || stillness;
 
         if (!Service.Condition[ConditionFlag.DutyRecorderPlayback] && !Service.Condition[ConditionFlag.InThisState89])
         {
@@ -806,7 +895,8 @@ public sealed unsafe class ActionManagerEx : IDisposable
         }
 
         MoveMightInterruptCast = false; // slidecast window start
-        _movement.MovementBlocked = false; // unblock input unconditionally on successful cast (I assume there are no instances where we need to immediately start next GCD?)
+        _refusedAutoCast = default;
+        ReleaseCastMovement();
         CastTracker.OnEffect(header->SourceSequence);
 
         // animation lock delay update

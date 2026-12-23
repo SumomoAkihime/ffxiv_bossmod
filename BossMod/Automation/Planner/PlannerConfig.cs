@@ -37,6 +37,12 @@ public sealed class PlannerConfig : ConfigNode
     [PropertyDisplay("Resume a suspended cooldown plan when exiting combat")]
     public bool ResumePlanOnCombatEnd = true;
 
+    [PropertyDisplay("战斗结束时清除自动循环预设")]
+    public bool ClearPresetOnCombatEnd = false;
+
+    [PropertyDisplay("隐藏内置预设")]
+    public bool HideDefaultPreset = false;
+
     [SectionStart("Pull safety", icon: FontAwesomeIcon.ShieldAlt)]
     [PropertyDisplay("Early pull threshold", tooltip: "If someone enters combat with a boss while the countdown is longer than this value, it's considered a ninja-pull and the cooldown plan is suspended", format: "%.1f s")]
     [PropertySlider(0, 30, Speed = 1)]

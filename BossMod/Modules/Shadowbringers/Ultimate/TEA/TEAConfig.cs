@@ -15,10 +15,14 @@ public sealed class GroupAssignmentFourUnique : GroupAssignment
 
     public override bool Validate()
     {
+        if (Assignments.Length != (int)PartyRolesConfig.Assignment.Unassigned)
+            return false;
         var assigned = new int[5];
 
         for (var i = 0; i < (int)PartyRolesConfig.Assignment.Unassigned; ++i)
         {
+            if (Assignments[i] >= assigned.Length)
+                return false;
             if (Assignments[i] >= 0)
             {
                 ++assigned[Assignments[i]];

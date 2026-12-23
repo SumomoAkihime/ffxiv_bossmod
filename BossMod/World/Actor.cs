@@ -267,6 +267,9 @@ public sealed class Actor(ulong instanceID, uint oid, int spawnIndex, uint layou
     public WDir LastFrameMovement => Position - PrevPosition;
     public Vector4 LastFrameMovementVec4 => PosRot - PrevPosRot;
     public Angle Rotation => new(ref PosRot);
+    // Optional frame snapshot of the destination facing while the game interpolates a turn.
+    public Angle? PendingRotation;
+    public Angle ActualRotation => PendingRotation ?? Rotation;
     public bool Omnidirectional
     {
         get;
@@ -371,6 +374,9 @@ public sealed class Actor(ulong instanceID, uint oid, int spawnIndex, uint layou
         }
         return null;
     }
+
+    public ActorStatus? FindStatus<SID>(SID sid, ulong source, DateTime? expirationForPending = null) where SID : Enum
+        => FindStatus(EnumCast.ToUInt32(sid), source, expirationForPending);
 
     public ActorStatus? FindStatus<SID>(SID sid, DateTime? expirationForPending = null) where SID : Enum => FindStatus(EnumCast.ToUInt32(sid), expirationForPending);
 

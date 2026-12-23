@@ -76,7 +76,20 @@ class Mini(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Mini, 9f
 {
     private bool WantsHit(Actor actor) => Belly.WantsBelly(actor) && !Belly.IsMini(actor);
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => Belly.InBelly(actor) || WantsHit(actor) ? [] : base.ActiveAOEs(slot, actor);
+    private AOEInstance[] _safe = [];
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        if (Belly.InBelly(actor))
+            return [];
+        var active = base.ActiveAOEs(slot, actor);
+        if (!WantsHit(actor))
+            return active;
+        if (_safe.Length < active.Length)
+            _safe = new AOEInstance[active.Length];
+        for (var i = 0; i < active.Length; ++i)
+            _safe[i] = active[i] with { Risky = false, Color = Colors.SafeFromAOE };
+        return _safe.AsSpan(0, active.Length);
+    }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
