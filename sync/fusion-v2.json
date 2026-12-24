@@ -193,5 +193,36 @@
       "restoredExpressions": 780,
       "matchingRebornText": 535
     }
+  },
+  "lastTestingRelease": {
+    "date": "2026-12-24",
+    "channel": "Dalamud testing",
+    "version": "7.5.8.3501",
+    "stableVersion": "7.5.8.1501",
+    "branch": "rebuild/fusion-v2",
+    "sourceCommit": "040d6f7a327adf4aa71c54e1228fb3cd1a9c9cf6",
+    "packageCommit": "db990764ed027036d9eee00dd6451bee3f64bebe",
+    "repositoryCommit": "b414ffc1f3eb9f7460e38cfed89278d1edeff0c9",
+    "zipSha256": "2342e67fbeb8083408d10c8114276a84b6da99fa4fa972c93eea8153fe1644a5",
+    "bossModSha256": "37958dbdd55e94c475c0698b548ee86fc514a307e1b58fe2c4568d908d94868e",
+    "stableZipSha256": "68e5852e182dfa9cc55dd7375fe47579e708a2f10be658f2afdd3d76b4fdebca",
+    "dalamudApiLevel": 15,
+    "rawIndexVerified": true,
+    "rawTestingZipVerified": true,
+    "otherEntriesUnchanged": 5,
+    "gameVerified": false,
+    "validation": {
+      "buildErrors": 0,
+      "buildWarnings": 0,
+      "FusionV2": "passed",
+      "RotationMovement": 2412,
+      "RotationMovementV2": 1008,
+      "SupportJobs": 331,
+      "PolygonQueries": [
+        33959,
+        33963
+      ],
+      "failedSuites": 0
+    }
   }
 }

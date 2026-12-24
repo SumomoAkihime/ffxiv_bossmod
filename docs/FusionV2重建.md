@@ -2,7 +2,7 @@
 
 ## 范围与基线
 
-本次按已确认的重建范围，以 Reborn 7.5.8.35 主体承接原版职业循环、移动和外部接口，保留自建雷达与已有修复。首轮重建只做静态检查，后续已获准在独立工作树编译、修复和执行离线回归。原工作树、master、发布仓、已安装插件和用户实际配置不变。除 V1 本地备份外不提交，不推送或发布。
+本次按已确认的重建范围，以 Reborn 7.5.8.35 主体承接原版职业循环、移动和外部接口，保留自建雷达与已有修复。首轮重建只做静态检查，后续已获准在独立工作树编译、修复和执行离线回归。后续按测试发布授权推送独立分支并更新卫月测试通道。原工作树、源码 master、稳定版、已安装插件和用户实际配置不变。
 
 | 用途 | 固定版本 |
 | --- | --- |
@@ -12,7 +12,7 @@
 | awgil v7.5.8.29 | 116430bae442174c87baca1f5dbe968de7736170 |
 | awgil #842 | f078ceb299fa9513e9fea13dd7e705fbdd81cbe6 |
 
-备份包含 388 个已有文件的修改和 88 个新增项目文件，直接继承原提交及历史。两份受保护的用户制作记录随原工作树保留，独立工作树有同字节的未跟踪副本。临时目录、缓存与构建输出不进入备份。重建改动尚未提交，仅切到分支名无法得到这些改动，请在 D:/mod-source/ffxiv_bossmod-fusion-v2 中查看。
+备份包含 388 个已有文件的修改和 88 个新增项目文件，直接继承原提交及历史。两份受保护的用户制作记录随原工作树保留，独立工作树有同字节的未跟踪副本。临时目录、缓存与构建输出不进入备份。本次发布的源码和制品可从 rebuild/fusion-v2 分支获取。
 
 [sync/fusion-v2.json](../sync/fusion-v2.json) 保存 V2 基线与 V1 模块和接口名称。同步历史、旧发布证明、[旧补丁清单](../sync/reborn.json)及 Tests 下原有项目来自 V1。旧验收数字不能用于 V2，旧测试已迁移到 V2 接口，历史行为覆盖范围和剩余失败见下文。
 
@@ -42,7 +42,7 @@
 
 ## 2026-12-24 本地编译和离线回归
 
-本节取代旧入口 29 个编译错误及其后 5 组失败的验收记录。使用 .NET SDK 10.0.203、国服 Dalamud 15.0.3.9、FFXIVClientStructs 7.57.0.9618 及本机国服 sqpack。Release 主项目编译 0 错误、0 警告。五个测试项目输出目录中的 BossMod.dll 与主项目输出的 SHA-256 一致，详见 [验证记录](../sync/fusion-v2.json)。程序集保持本地版本 0.0.0.0。
+本节取代旧入口 29 个编译错误及其后 5 组失败的验收记录。使用 .NET SDK 10.0.203、国服 Dalamud 15.0.3.9、FFXIVClientStructs 7.57.0.9618 及本机国服 sqpack。Release 主项目编译 0 错误、0 警告。五个测试项目输出目录中的 BossMod.dll 与主项目输出的 SHA-256 一致，详见 [验证记录](../sync/fusion-v2.json)。以上为发布前的本地版本 0.0.0.0，测试包的独立验收见下文。
 
 | 入口 | 实测结果 | 覆盖重点 |
 | --- | --- | --- |
@@ -66,7 +66,7 @@
 
 [团队副本和神龙测试](../Tests/RotationMovement/Reborn20261024Tests.cs)、[泰坦测试](../Tests/RotationMovement/Upstream20261105Tests.cs)、[伊弗利特测试](../Tests/RotationMovement/Upstream20261217Tests.cs) 使用本机构造的世界事件。未提供新的战斗回放。游戏同步沿用现有 PlayerMove 插值结构，只在本帧读取敌人转身目标，没有更改回放格式。离线断言验证了两种朝向输入，不能证明当前客户端的实际内存值与转身时机。缺少该快照的回放使用移动朝向。实机重点为泰坦转身、幻神龙掉层与觉醒四冲锋分支。
 
-迁移时改用 V2 的 PlanManager、实际注册模块、分层边界、实体事件与回放操作。部分 V1 专属功能没有等价验证，例如旧窗口和时间轴持久化、原始朝向回放与动态延迟、快捷栏及部分自动建议、旧治疗与死亡宣告截止时间。历史测试原文可从 archive/fusion-v1 对照。未载入用户配置，未进行游戏内测试、回放、合并或发布。离线代理无法验证真实 AutoDuty 的下发顺序和实时帧耗时。
+迁移时改用 V2 的 PlanManager、实际注册模块、分层边界、实体事件与回放操作。部分 V1 专属功能没有等价验证，例如旧窗口和时间轴持久化、原始朝向回放与动态延迟、快捷栏及部分自动建议、旧治疗与死亡宣告截止时间。历史测试原文可从 archive/fusion-v1 对照。此阶段未载入用户配置，未进行游戏内测试、回放、合并或发布。离线代理无法验证真实 AutoDuty 的下发顺序和实时帧耗时。
 
 ### 工具链和修复
 
@@ -105,3 +105,13 @@ dotnet run --project Tests/RotationMovement -c Release --no-build -- --sqpack $s
 [融合检查](../tools/check_fusion_v2.py)、项目规则检查及 git diff --check 通过。融合检查覆盖 67 个预设模块声明、3 份内置预设、77 个旧 IPC 名称。名称匹配无法证明所有接口行为兼容。
 
 [保护清单](../sync/local-radars.json) 仍为 18 项雷达和 3 项共享支撑。本轮五组修复前后 40 份保护源码逐字节一致。与原工作树 temp/fusion-v2-bootstrap/before-radars.json 比较，40 份源码中 36 份逐字节相同。check_local_radars.py --compare 返回 1，未改写基准。逐项审查确认 FTMN1TwoHeadedAevisConfig.cs、FTMN4IndexConfig.cs 仅增加 ConfigKey，FTMN4Index.cs 仅补新版 AddGlobalHints 的 Actor 参数。NavigationDecision.cs 保留寻路准备与搜索分离，并补充同步查询的地图失效处理。实际地图、跨层和旧路径丢弃仍需实机核对。
+
+## 2026-12-24 卫月测试版 7.5.8.3501
+
+本次通过原有 BossMod 条目的测试开关发布。稳定版保留 7.5.8.1501，安装和更新仍指向 latest.zip。开启插件测试并为 BossMod 单独选择测试版后，可从 testing.zip 获取 V2。切换前请备份配置、预设和计划。关闭订阅不会恢复配置。
+
+- 源码提交 040d6f7a327adf4aa71c54e1228fb3cd1a9c9cf6，测试包提交 db990764ed027036d9eee00dd6451bee3f64bebe，均位于 rebuild/fusion-v2。
+- [发布仓提交](https://github.com/SumomoAkihime/dalamud-plugin-repo/commit/b414ffc1f3eb9f7460e38cfed89278d1edeff0c9) 仅更新测试包、四个测试字段与聚合脚本。隔离验证了定时聚合保留新版测试入口，以及稳定版追平时移除测试字段。本次未触发全仓聚合。
+- Release 构建零错误、零警告。针对发布 DLL 重跑 FusionV2、RotationMovement（2412 项）、RotationMovementV2（1008 项）、SupportJobs（331 项）、PolygonQueries（33959 和 33963 项），全部通过。
+- 线上 Raw 索引与发布仓一致，原稳定字段和其余五个插件保持不变。线上重新下载的 ZIP 与构建输出和双仓制品一致，SHA-256 为 2342e67fbeb8083408d10c8114276a84b6da99fa4fa972c93eea8153fe1644a5。清单和程序集均为 7.5.8.3501，API 15。
+- [状态记录](../sync/fusion-v2.json) 中 validation 为早期本地验证，lastTestingRelease 为本次发布验证。尚未在游戏中安装、切换或验证实战行为。
