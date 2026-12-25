@@ -115,3 +115,12 @@ dotnet run --project Tests/RotationMovement -c Release --no-build -- --sqpack $s
 - Release 构建零错误、零警告。针对发布 DLL 重跑 FusionV2、RotationMovement（2412 项）、RotationMovementV2（1008 项）、SupportJobs（331 项）、PolygonQueries（33959 和 33963 项），全部通过。
 - 线上 Raw 索引与发布仓一致，原稳定字段和其余五个插件保持不变。线上重新下载的 ZIP 与构建输出和双仓制品一致，SHA-256 为 2342e67fbeb8083408d10c8114276a84b6da99fa4fa972c93eea8153fe1644a5。清单和程序集均为 7.5.8.3501，API 15。
 - [状态记录](../sync/fusion-v2.json) 中 validation 为早期本地验证，lastTestingRelease 为本次发布验证。尚未在游戏中安装、切换或验证实战行为。
+
+## 2026-12-25 卫月测试版 7.5.8.3502
+
+修复循环窗口和状态栏弹窗中预设选中及总停用状态的显示。每个预设独立读取激活状态，沿用原有多选、点击及总停用行为。
+
+- 源码 c6ca9c20b89ba6b92ac8eb2f3dc8853e31040ebb，测试包 8536f6bf155d27033d473860a791f0086adfec76，均位于 rebuild/fusion-v2。[发布仓提交](https://github.com/SumomoAkihime/dalamud-plugin-repo/commit/f6dd2d6f0f33ce72d95731d03e392565b5f13c65) 只更新 testing.zip、测试版本和测试说明。稳定版 7.5.8.1501 和其他 5 个插件未变。
+- 使用 .NET SDK 10.0.203、国服 Dalamud 15.0.3.9、FFXIVClientStructs 7.57.0.9618 和本地 sqpack。使用锁定依赖进行 Release 构建，零警告、零错误。FusionV2、RotationMovement（2412 项）、RotationMovementV2（1008 项，含 AutoDuty 48 项）、SupportJobs（331 项）、PolygonQueries（33959 和 33963 项）均通过。五个测试项目引用的 DLL 与发布包一致，SHA-256 为 5f9db9be6b403edd0cddeccfb0c97a336a162b4c042f88691a3adddaffa52ab4。
+- 静态检查通过。模拟预设与总停用按钮丢失高亮，新增检查均能检出。尚未在游戏中验证视觉效果。
+- 线上 Raw 索引与发布仓一致。线上下载、构建输出和双仓测试 ZIP 的 SHA-256 均为 6bb21cfc83fae234889a7ad86845eda961ce6a64744a141f2f27bfc4ba2e89f7。清单和程序集均为 7.5.8.3502，API 15。
