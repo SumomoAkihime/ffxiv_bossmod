@@ -2,6 +2,7 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
+using RebornMaterial;
 
 namespace BossMod.Autorotation;
 
@@ -208,20 +209,15 @@ public sealed class PlanWindow : UIWindow
         ImGui.SameLine();
 
         var disabled = ai?.IsForceDisabled ?? mgr.PlanSuspended;
-        using (ImRaii.PushColor(ImGuiCol.Button, Colors.ButtonPushColor1, disabled))
-        using (ImRaii.PushColor(ImGuiCol.ButtonHovered, Colors.ButtonPushColor3, disabled))
-        using (ImRaii.PushColor(ImGuiCol.ButtonActive, Colors.ButtonPushColor4, disabled))
+        if (UIMisc.M3Button(Loc.T("Disabled"), style: disabled ? M3ButtonStyle.Danger : M3ButtonStyle.Outlined))
         {
-            if (UIMisc.M3Button(Loc.T("Disabled")))
-            {
-                if (ai == null)
-                    mgr.PlanSuspended = !mgr.PlanSuspended;
-                else if (ai.IsForceDisabled)
-                    ai.Clear();
-                else
-                    ai.SetForceDisabled();
-                modified |= true;
-            }
+            if (ai == null)
+                mgr.PlanSuspended = !mgr.PlanSuspended;
+            else if (ai.IsForceDisabled)
+                ai.Clear();
+            else
+                ai.SetForceDisabled();
+            modified = true;
         }
 
         if (ai == null)
@@ -232,16 +228,14 @@ public sealed class PlanWindow : UIWindow
         foreach (var p in ai.Presets.PresetsForClass(mgr.Player.Class))
         {
             ImGui.SameLine();
-            using var col = ImRaii.PushColor(ImGuiCol.Button, Colors.ButtonPushColor2, ai.ActivePresets.Contains(p));
-            using var colHovered = ImRaii.PushColor(ImGuiCol.ButtonHovered, Colors.ButtonPushColor5, ai.ActivePresets.Contains(p));
-            using var colActive = ImRaii.PushColor(ImGuiCol.ButtonActive, Colors.ButtonPushColor6, ai.ActivePresets.Contains(p));
-            if (UIMisc.M3Button(p.Name))
+            var selected = ai.ActivePresets.Contains(p);
+            if (UIMisc.M3Button(p.Name, style: selected ? M3ButtonStyle.Filled : M3ButtonStyle.Outlined))
             {
-                if (ai.ActivePresets.Contains(p))
+                if (selected)
                     ai.Deactivate(p);
                 else
                     ai.Activate(p);
-                modified |= true;
+                modified = true;
             }
         }
 

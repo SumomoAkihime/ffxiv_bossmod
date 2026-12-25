@@ -2,7 +2,7 @@
   "Author": "veyn&Sumomo",
   "Name": "Boss Mod",
   "InternalName": "BossMod",
-  "AssemblyVersion": "7.5.8.3501",
+  "AssemblyVersion": "7.5.8.3502",
   "RepoUrl": "https://github.com/SumomoAkihime/ffxiv_bossmod",
   "Description": "Integrated Boss encounter toolkit with radar, mechanic hints, and combat assistance.",
   "ApplicableVersion": "any",

@@ -84,6 +84,12 @@ def main():
     take = movement.split("private bool TakePathfindResult", 1)[1].split("private Targeting", 1)[0]
     require(take.index("_pathfindTaskGeneration != _pathfindGeneration") < take.index("decision = task.Result"), "失效路径可能被采用")
     require("if (!task.IsCompletedSuccessfully)" in take and "++_pathfindGeneration;" in movement, "异步错误或代次隔离缺失")
+    selector = read("BossMod/Automation/Planner/PlanWindow.cs").split("internal static bool DrawRotationSelector(", 1)[1].split("private void DrawPositional(", 1)[0]
+    require("var selected = ai.ActivePresets.Contains(p);" in selector
+            and "M3Button(p.Name, style: selected ? M3ButtonStyle.Filled : M3ButtonStyle.Outlined)" in selector,
+            "预设按钮必须按各自的激活状态绘制")
+    require('M3Button(Loc.T("Disabled"), style: disabled ? M3ButtonStyle.Danger : M3ButtonStyle.Outlined)' in selector,
+            "总停用按钮必须显示实际暂停状态")
     manager = read("BossMod/Automation/Movement/AIManager.cs")
     require("if (!next.Contains(p))" in manager and "PresetDeactivated?.Invoke(p)" in manager, "退出事件必须按实际移除项触发")
     require("movement.ForbidMovement" in manager and "_movement.FollowPathActive()" in manager, "停止或外部导航让出缺失")
